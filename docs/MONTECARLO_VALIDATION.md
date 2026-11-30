@@ -1132,27 +1132,14 @@ When run n of a configuration is the benchmark, run n of **every**
 configuration is dropped from that benchmark's loss matrix, not just the
 benchmark's own.
 
-The benchmark's own cell is the obvious part: a run scored against itself
-sits at a loss of essentially zero and would win by construction. The rest is
-about the seeds. The first dataset ran every configuration on the same seeds,
-`seed = mc + 1`, so run n of every configuration was seed n + 1 of the model,
-and leaving those in would have let every configuration be judged partly on a
-draw the benchmark also used. `simulation/abm_system_simulate.c` now gives every
-run a seed of its own (`abm_system_seed`, `docs/ABM_SYSTEM_SIMULATION.md`,
-"Seeds"), so on a dataset it writes that reason no longer applies; the grids
-still hold the run out.
+The benchmark plays the role of the calibration data. Kept in its own
+configuration, it would sit in that configuration's simulation sample, so the
+calibration data would be part of the sample it is compared against, and a run
+scored against itself sits at a loss of essentially zero. Run n is not the
+calibration data in the other configurations, but it is dropped there as well,
+so that every configuration is compared on the same number of runs.
 
 The matrices therefore have 999 rows rather than 1000, and every configuration
 loses the same one, so the comparison between configurations is unchanged.
 The same 999 runs are the ones each configuration's response variance is
 estimated on (`docs/MCS_VALIDATION_PROCEDURE.md`, "The steps").
-
-In practice the second part of this is a precaution rather than a correction.
-The project already measured what the shared seeds buy:
-`docs/ABM_SYSTEM_SIMULATION.md`, "Common random numbers", reports a mean-loss
-correlation across configuration pairs of 0.0017 at the same seed against
--0.0001 at a shifted one, because the model consumes a different number of
-draws per period at different parameters and the streams desynchronise. So run
-n of one configuration has almost nothing in common with run n of another
-beyond its label. The hold-out costs one observation in a thousand and removes
-the question entirely.

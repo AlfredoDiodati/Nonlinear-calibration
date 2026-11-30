@@ -75,9 +75,7 @@ configurations. The experiment compares configurations through an auxiliary
 model fitted to the simulated series; a process that is identical in
 distribution at every design point contributes nothing to that comparison and
 widens the spread each configuration's own replications show, which is the
-denominator the comparison is read against. It would also consume random draws
-and so weaken the common random numbers described below, which the mechanism
-already makes fragile.
+denominator the comparison is read against.
 
 Turning them on is a different experiment - the climate damage question the DSK
 model was built for - and it would need the shock distribution's parameters in

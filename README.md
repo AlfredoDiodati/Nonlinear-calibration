@@ -543,8 +543,8 @@ configuration that run was drawn from.
 It is a pipeline of its own under `montecarlo/`, sharing no source with
 `applications/`, and it fits nothing: every run's parameters come from the fit
 cache of step 6. When run n is the benchmark, run n of every configuration is
-held out, a rule from the first dataset, whose configurations shared their
-seeds; every run now has a seed of its own. It runs under the
+held out, so the run playing the calibration data is never part of a
+simulation sample it is compared against. It runs under the
 t-QVARMA and under local projections (et_al's `lp/lp.h`, which follows the R
 package `lpirfs`): linear, each of two states of a state-dependent model, and
 both states' responses stacked into one vector. The local-projection fits come
@@ -643,9 +643,6 @@ twelve of the simulator. The five:
                                             the variance-corrected loss, and
                                             the correction removes the bias
                                             of the uncorrected one
-    make test-marginal_laws_correctness     the densities and fits of
-                                            studies/marginal_laws.h,
-                                            docs/ABM_SYSTEM_DISTRIBUTION.md
 
 The simulator's twelve are the gate on any change to it:
 

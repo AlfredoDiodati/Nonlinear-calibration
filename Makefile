@@ -106,13 +106,8 @@ HEADERS :=
 # The tests' own shared headers: where every DSK test runs the model, so a
 # change there has to rebuild every test.
 TEST_HEADERS := tests/dsk_scratch.h tests/dsk_upstream_scratch.h
-# The laws and their fits live in one header, so editing it has to rebuild
-# the test that checks them and the study that uses them. The generic rules
-# below know about tests/ and studies/ sources only.
-MARGINAL_LAWS_HEADER := studies/marginal_laws.h
 # Most stems here are the DSK simulator's. The auxiliary model lives in the
 # installed et_al. and its correctness suite lives there with it.
-# marginal_laws_correctness checks the densities of studies/marginal_laws.h,
 # lp_system_transform the series applications/lp_system.h builds,
 # lp_system_state_weight_correctness that header's fits and archives under each
 # state weight of the state-dependent projections, and
@@ -142,7 +137,7 @@ TEST_STEMS := abm_system_layout abm_system_dataset_finiteness dsk_long_path \
                dsk_memory_safety dsk_ulp_sensitivity dsk_redenomination_invariance \
                dsk_machine_lot_rebase dsk_good_unit_invariance dsk_max_horizon \
                dsk_dataset_reproduction dsk_tail_replicate_reproduction \
-               marginal_laws_correctness lp_system_transform lp_system_state_weight_correctness \
+               lp_system_transform lp_system_state_weight_correctness \
                recovery_loss_correctness \
                own_deviation_loss_correctness response_cache_state_weight_correctness \
                response_cache_state_weight_archive_agreement progress_file_torn_tail_repair \
@@ -165,7 +160,7 @@ BENCH_STEMS := qvarma_fit_cost qvarma_fit_io qvarma_iteration_budget \
 STUDY_STEMS := qvarma_stuck_fits qvarma_conditioning qvarma_convergence_criteria \
                abm_system_tail_origin \
                abm_system_gaussian_convergence abm_system_micro_clt \
-               abm_system_stable_tails abm_system_marginal_fit \
+               abm_system_stable_tails \
                abm_system_garch_effect lp_response_persistence \
                growth_state_weight_against_causal_hp qvarma_growth_state_jacobian_gap \
                response_variance_run_count
@@ -315,7 +310,6 @@ all: $(TEST_BINARIES)
 $(BIN) $(OUT):
 	mkdir -p $@
 
-$(BIN)/marginal_laws_correctness: $(MARGINAL_LAWS_HEADER)
 $(BIN)/lp_system_transform: applications/lp_system.h
 $(BIN)/lp_system_state_weight_correctness: applications/lp_system.h
 $(BIN)/recovery_loss_correctness: montecarlo/recovery_loss.h montecarlo/response_cache.h $(APPLICATION_HEADERS)
@@ -329,7 +323,6 @@ $(BIN)/own_deviation_loss_held_out_mean_correctness: montecarlo/own_deviation_lo
     montecarlo/response_cache.h $(APPLICATION_HEADERS)
 $(BIN)/own_deviation_loss_correctness: montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h \
     montecarlo/response_cache.h $(APPLICATION_HEADERS)
-$(BIN)/abm_system_marginal_fit: $(MARGINAL_LAWS_HEADER)
 
 $(BIN)/%: tests/%.c $(HEADERS) $(TEST_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
 	$(CC) $(CFLAGS) $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
