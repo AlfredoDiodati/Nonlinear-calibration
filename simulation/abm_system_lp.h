@@ -1,7 +1,7 @@
 #ifndef ABM_SYSTEM_LP_H
 #define ABM_SYSTEM_LP_H
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 #include "applications/lp_system.h"
 #include <dirent.h>
 #include <sys/stat.h>
@@ -11,7 +11,7 @@
 
 /*
 One configuration's impulse responses under the three local projections, read
-back from the archive applications/abm_system_fit_lp.c writes, for the loss
+back from the archive simulation/abm_system_fit_lp.c writes, for the loss
 tables of old/naive_mae_loss/applications/abm_system_lp_irf_loss.c against the US data and of
 montecarlo/response_cache.h against a simulated run.
 
@@ -36,8 +36,8 @@ static inline const char *lp_loss_name(int loss) {
 
 #define LP_RESPONSE_DIM LP_SYSTEM_RESPONSE_DIM
 
-#define LP_FIT_DIR_DEFAULT "out/applications/abm_system_fit_lp"
-#define LP_INPUT_DIR_DEFAULT "out/dataset/abm_system"
+#define LP_FIT_DIR_DEFAULT "out/simulation/abm_system_fit_lp"
+#define LP_INPUT_DIR_DEFAULT "out/simulation/abm_system"
 
 /* One configuration, indexed by replicate. row[replicate] is the stored row, or
    NULL when the archive has none for it or the one it has was fitted on other

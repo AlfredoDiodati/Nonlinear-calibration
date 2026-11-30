@@ -4,7 +4,7 @@ build away from the baseline calibration.
 
 tests/dsk_build_equivalence.c runs the model at one parameter vector, the one
 model/dsk_sfc/dsk_sfc_inputs.json ships with. The experiment runs it at a
-thousand others: out/dataset/abm_system_design.csv is a Latin hypercube over nine
+thousand others: out/simulation/abm_system_design.csv is a Latin hypercube over nine
 parameters, and every one of the million runs uses a point of that design. A
 change can be exact at the baseline and wrong elsewhere, because the parameters
 decide how many firms enter and exit, how many machines a firm holds, and
@@ -30,7 +30,7 @@ count is given as the first argument.
 
 #define _XOPEN_SOURCE 700
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./frame/csv.h>
 #include <et_al./json.h>
@@ -49,14 +49,14 @@ count is given as the first argument.
 #define MODIFIED "model/dsk_sfc/dsk_SFC"
 #define UPSTREAM "bin/dsk_SFC_upstream"
 #define INPUTS "model/dsk_sfc/dsk_sfc_inputs.json"
-#define DESIGN "out/dataset/abm_system_design.csv"
+#define DESIGN "out/simulation/abm_system_design.csv"
 #define REPORT "out/tests/dsk_design_equivalence.txt"
 #define RUN_NAME "design"
 #define N_POINTS 4
 #define DEFAULT_SEEDS 1
 
 /* The baseline parameter file with the nine design parameters overwritten,
-   which is what applications/abm_system_simulate.c writes for a run. */
+   which is what simulation/abm_system_simulate.c writes for a run. */
 static void write_inputs(const char *base_json, const char *path, const double *point) {
     JsonValue *inputs = json_parse_file(base_json);
     JsonValue *params = json_object_get(inputs, "params");
@@ -137,7 +137,7 @@ int main(int argc, char **argv) {
     assert(realpath(INPUTS, base_json) && "dsk_design_equivalence: the model's own inputs JSON is missing");
 
     DataFrame design = df_read_csv(DESIGN, csv_read_options_default());
-    assert(design.r >= 1 && "dsk_design_equivalence: the design is empty - run make app-abm_system_design");
+    assert(design.r >= 1 && "dsk_design_equivalence: the design is empty - run make sim-abm_system_design");
 
     Mat column[ABM_SYSTEM_N_PARAMETERS];
     for (int p = 0; p < ABM_SYSTEM_N_PARAMETERS; p++)

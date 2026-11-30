@@ -39,7 +39,8 @@ out/tests/ that it removes on the way out. Exits 1 on any failure.
 
 #define REPORT "out/tests/lp_system_transform_report.txt"
 #define SCRATCH_ARCHIVE "out/tests/lp_system_transform_scratch.npz"
-#define T_STORED 400
+/* The stored length of a simulated run, simulation/abm_system.h's ABM_SYSTEM_N_STORED. */
+#define T_STORED 187
 
 static int failures = 0;
 
@@ -99,7 +100,7 @@ int main(void) {
     Mat switching = lp_system_switching(stored);
     Mat switching_ref = reference_switching(stored);
     check(report, switching.r == T_STORED - 3 && switching.c == 1,
-          "1. shape: 397 x 1 from 400 stored periods");
+          "1. shape: 184 x 1 from 187 stored periods");
     double gap_s = largest_relative_gap(switching, switching_ref);
     fprintf(report, "      largest relative gap: switching %.2e, tolerance %.2e\n", gap_s, tolerance);
     check(report, gap_s <= tolerance, "1. every element against the reference");

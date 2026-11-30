@@ -2,7 +2,7 @@
 Fits the auxiliary model t-QVARMA(1,1,2) (the driftless base model, not the
 drift-carrying variant), the same K_star 3, K_dagger 2, R 1 partition
 applications/us_qvarma_spec_choice.c's own grid fits to the real
-data - to every replicate under out/dataset/abm_system/, and caches every fitted
+data - to every replicate under out/simulation/abm_system/, and caches every fitted
 parameter set the moment it is estimated, not once at the end: each replicate
 writes its own JSON the instant its fit finishes - the same caching discipline
 every other application in this project already uses, applied per (sample,
@@ -41,7 +41,7 @@ refit are spelled out here so the three cases can be told apart and counted.
 Resuming is per run, not to convergence. One run gives every unconverged fit one
 more budget; running it again gives them another. The consequence is that the
 estimates depend on how many times this has been run, which
-out/applications/abm_system_fit_qvarma_manifest.txt records per fit in its
+out/simulation/abm_system_fit_qvarma_manifest.txt records per fit in its
 origin and gain columns.
 
 Parallelized with OpenMP over the million (sample, replicate) pairs -
@@ -67,10 +67,10 @@ Naming: this file fits the driftless t-QVARMA, which is what
 <et_al./sd/qvarma.h> provides. The drift-carrying variant belongs to an earlier
 stage of the project whose code is not part of this repository, and
 docs/MCS_VALIDATION_PROCEDURE.md records why it is not used here. Output mirrors
-out/dataset/abm_system/'s own structure exactly, so which sample and which
+out/simulation/abm_system/'s own structure exactly, so which sample and which
 replicate a cached fit belongs to is never in question - a replicate read out of
-out/dataset/abm_system/<sample>/batch_<NNN>.npz becomes
-out/applications/abm_system_fit_qvarma/<sample>/replicate_<NNN>_p1q1r2_fit.json.
+out/simulation/abm_system/<sample>/batch_<NNN>.npz becomes
+out/simulation/abm_system_fit_qvarma/<sample>/replicate_<NNN>_p1q1r2_fit.json.
 Rerunning this script after an interruption resumes rather than redoes: a cache
 file with the same data fingerprint is loaded rather than refitted, and refitted
 from its own parameters rather than from build_start when it did not converge.
@@ -80,7 +80,7 @@ applications/us_qvarma_spec_choice.c's own build_start(), r fixed at 2 rather
 than grid-searched, for direct comparability against that file's own output
 rather than a fresh search on simulated data.
 
-out/applications/abm_system_fit_qvarma_manifest.txt records, per (sample,
+out/simulation/abm_system_fit_qvarma_manifest.txt records, per (sample,
 replicate, spec): converged, log-likelihood, gradient norm and AIC, plus whether
 the fit was reused from the cache, carried on from it, or estimated from
 build_start, and what carrying it on was worth. Written once at the end - a
@@ -128,29 +128,15 @@ Not a final implementation: no genuine-maximum curvature check per fit
 by hand elsewhere), no multi-start battery per replicate - one fixed
 starting point, matching the real-data grid's own convention, is what
 runs here. Whether any of the million fits need either is a question for
-whoever consumes out/applications/abm_system_fit_qvarma_manifest.txt next.
+whoever consumes out/simulation/abm_system_fit_qvarma_manifest.txt next.
 
-Built with -DESTIMATION_PERIODS=188, every fit sees only the first 188 stored
-periods of each replicate, the length of the US sample applications/us_data.h
-reads, and everything this script writes goes under
-out/applications/abm_system_fit_qvarma_t188 instead, so the two lengths keep
-separate caches. The Makefile builds that variant as
-bin/abm_system_fit_qvarma_t188. Without the define the whole stored series is
-fitted, as before.
-
-Adding -DESTIMATION_FIRST_PERIOD=188 moves that window to stored periods 188
-to 375 (0-based), the 188 observations right after the first window, and the
-output goes under out/applications/abm_system_fit_qvarma_t188_from188. The
-Makefile builds that variant as bin/abm_system_fit_qvarma_t188_from188.
-
-Not part of `make applications` or EXPERIMENT_STEMS - meant to be run
-explicitly, once (or resumed after an interruption), not on every routine
-build. Requires out/dataset/abm_system/ to already exist
-(`make bin/abm_system_convert_rdata && ./bin/abm_system_convert_rdata` first). Nothing
-printed.
+Run with `make sim-abm_system_fit_qvarma`, explicitly and once (or resumed after
+an interruption), never as part of a routine build. Requires
+out/simulation/abm_system/, which simulation/abm_system_simulate_all.sh writes.
+Nothing printed.
 */
 
-#include "abm_system.h"
+#include "simulation/abm_system.h"
 #include <et_al./frame/npz.h>
 #include <et_al./sd/qvarma.h>
 #include <et_al./stats.h>
@@ -175,25 +161,8 @@ printed.
 #define P 1
 #define Q 1
 
-#define INPUT_DIR_DEFAULT "out/dataset/abm_system"
-#define FULL_SAMPLE_OUTPUT_DIR "out/applications/abm_system_fit_qvarma"
-#define QUOTED_VALUE(x) #x
-#define QUOTED(x) QUOTED_VALUE(x)
-#ifdef ESTIMATION_FIRST_PERIOD
-#ifndef ESTIMATION_PERIODS
-#error "ESTIMATION_FIRST_PERIOD needs ESTIMATION_PERIODS: it says where the window of that length starts"
-#endif
-#define OUTPUT_DIR_DEFAULT FULL_SAMPLE_OUTPUT_DIR "_t" QUOTED(ESTIMATION_PERIODS) "_from" QUOTED(ESTIMATION_FIRST_PERIOD)
-#elif defined(ESTIMATION_PERIODS)
-#define OUTPUT_DIR_DEFAULT FULL_SAMPLE_OUTPUT_DIR "_t" QUOTED(ESTIMATION_PERIODS)
-#else
-#define OUTPUT_DIR_DEFAULT FULL_SAMPLE_OUTPUT_DIR
-#endif
-#ifdef ESTIMATION_FIRST_PERIOD
-#define ESTIMATION_WINDOW_START ESTIMATION_FIRST_PERIOD
-#else
-#define ESTIMATION_WINDOW_START 0
-#endif
+#define INPUT_DIR_DEFAULT "out/simulation/abm_system"
+#define OUTPUT_DIR_DEFAULT "out/simulation/abm_system_fit_qvarma"
 
 /* Both directories are overridable so the whole procedure can be exercised on a
    copy of a configuration or two before it is turned loose on the real cache,
@@ -211,7 +180,7 @@ static void make_directory(const char *path) {
 
 static char **list_subdirs(const char *dir, int *count) {
     DIR *handle = opendir(dir);
-    assert(handle && "abm_system_fit_qvarma: cannot open out/dataset/abm_system/ - run abm_system_convert_rdata first");
+    assert(handle && "abm_system_fit_qvarma: cannot open out/simulation/abm_system/ - run simulation/abm_system_simulate_all.sh first");
 
     char **names = NULL;
     int n = 0, cap = 0;
@@ -246,21 +215,6 @@ static int *list_replicates(const char *sample_dir, int *count) {
     char path[560];
     snprintf(path, sizeof path, "%s/%s", INPUT_DIR, sample_dir);
     return abm_system_list_replicates(path, count);
-}
-
-/* One replicate as the fits see it: its first ESTIMATION_PERIODS stored periods
-   when the build sets that, the whole stored series otherwise. Caller must
-   mat_free. */
-static Mat read_estimation_sample(const char *sample_dir, int replicate) {
-    Mat y = abm_system_read_replicate(sample_dir, replicate);
-#ifdef ESTIMATION_PERIODS
-    assert(y.c >= ESTIMATION_WINDOW_START + ESTIMATION_PERIODS
-           && "abm_system_fit_qvarma: replicate shorter than ESTIMATION_FIRST_PERIOD + ESTIMATION_PERIODS");
-    Mat head = mat_copy(mat_slice(y, 0, y.r, ESTIMATION_WINDOW_START, ESTIMATION_WINDOW_START + ESTIMATION_PERIODS));
-    mat_free(y);
-    y = head;
-#endif
-    return y;
 }
 
 static mreal first_difference_sd(Mat y, int row) {
@@ -397,12 +351,6 @@ int main(void) {
     if (!INPUT_DIR) INPUT_DIR = INPUT_DIR_DEFAULT;
     OUTPUT_DIR = getenv("ABM_SYSTEM_FIT_DIR");
     if (!OUTPUT_DIR) OUTPUT_DIR = OUTPUT_DIR_DEFAULT;
-#ifdef ESTIMATION_PERIODS
-    /* A shortened fit does not match the full-sample cache's data fingerprint,
-       so pointed at that cache it would refit and overwrite every file in it. */
-    assert(strcmp(OUTPUT_DIR, FULL_SAMPLE_OUTPUT_DIR) != 0
-           && "abm_system_fit_qvarma: a shortened build must not write into the full-sample cache");
-#endif
 
     /* See this file's own header comment for why. */
     openblas_set_num_threads(1);
@@ -411,7 +359,7 @@ int main(void) {
 
     int n_samples;
     char **samples = list_subdirs(INPUT_DIR, &n_samples);
-    assert(n_samples > 0 && "abm_system_fit_qvarma: no sample subdirectories under out/dataset/abm_system/");
+    assert(n_samples > 0 && "abm_system_fit_qvarma: no sample subdirectories under out/simulation/abm_system/");
 
     int *n_replicates = malloc((size_t)n_samples * sizeof(int));
     int **replicates = malloc((size_t)n_samples * sizeof(int*));
@@ -452,7 +400,7 @@ int main(void) {
 
         char sample_dir[560];
         snprintf(sample_dir, sizeof sample_dir, "%s/%s", INPUT_DIR, sample);
-        Mat y = read_estimation_sample(sample_dir, task.replicate);
+        Mat y = abm_system_read_replicate(sample_dir, task.replicate);
 
         for (int spec = 0; spec < N_SPECS; spec++) {
             int out_idx = i * N_SPECS + spec;
@@ -601,7 +549,7 @@ int main(void) {
             snprintf(donor_path, sizeof donor_path, "%s/%s/replicate_%03d_%s_fit.json",
                      OUTPUT_DIR, samples[s], tasks[first + best].replicate, spec_list[spec].label);
             QvarmaFitResult source = qvarma_fit_result_new(&shape);
-            Mat donor_y = read_estimation_sample(sample_dir, tasks[first + best].replicate);
+            Mat donor_y = abm_system_read_replicate(sample_dir, tasks[first + best].replicate);
             int have_donor = qvarma_load_fit(&source, donor_y, donor_path);
             mat_free(donor_y);
             if (!have_donor) {
@@ -618,7 +566,7 @@ int main(void) {
                 if (donor[r] == tasks[first + best].replicate) continue;
 
                 int idx = (first + r) * N_SPECS + spec;
-                Mat y = read_estimation_sample(sample_dir, tasks[first + r].replicate);
+                Mat y = abm_system_read_replicate(sample_dir, tasks[first + r].replicate);
 
                 double gradient_at, value = likelihood_of(theta, &shape, y, &gradient_at);
                 if (value > log_lik[idx]) {
@@ -671,10 +619,6 @@ int main(void) {
     FILE *manifest = fopen(manifest_path, "w");
     assert(manifest && "cannot open the manifest path for writing");
     fprintf(manifest, "%d samples, %d total (replicate, spec) fits\n\n", n_samples, total_tasks);
-#ifdef ESTIMATION_PERIODS
-    fprintf(manifest, "each fit on %d stored periods of its replicate, starting at stored period %d (0 is the first)\n\n",
-            ESTIMATION_PERIODS, ESTIMATION_WINDOW_START);
-#endif
     fprintf(manifest, "origin is what this run did with the cache: cached, a converged fit "
                       "reused untouched;\nresumed, an unconverged one carried on from its own "
                       "parameters for another %d iterations;\nfresh, no usable cache, estimated "

@@ -68,7 +68,7 @@ error log into an `output/` directory beside the path it was invoked as.
 `-s` is a positive integer seed. `-f 1` writes the model's extended output
 instead of the single results file, `-c 1` prints error messages to the
 console as well as the log, `-v 1` prints progress. All five are optional and
-default to `test`, 1, 0, 0, 0. `applications/abm_system_simulate.c` passes
+default to `test`, 1, 0, 0, 0. `simulation/abm_system_simulate.c` passes
 `-f 0 -c 0 -v 0` and one seed per run.
 
 That the output lands beside the *invocation* path rather than the working
@@ -779,7 +779,7 @@ run off the end into whatever global follows.
   at 101 bytes of error-file name.
 - The optimised build: segmentation fault at 66 bytes.
 
-`applications/abm_system_simulate.c` invokes the model through a symlink in a
+`simulation/abm_system_simulate.c` invokes the model through a symlink in a
 scratch directory, which on a cluster is `$SLURM_TMPDIR/dsk_<pid>`, squarely
 in the range that fails. A million runs would have come back as nonzero exit
 statuses, and the failure log would have recorded a crash with no cause.
@@ -925,7 +925,7 @@ firms enter and leave, how many machines a firm holds, and therefore which
 branches the code takes. Several of the changes turn on precisely that.
 
 `tests/dsk_design_equivalence.c` runs both programs at four points of
-`out/dataset/abm_system_design.csv`: the smallest and the largest value the design
+`out/simulation/abm_system_design.csv`: the smallest and the largest value the design
 reached in each of the nine parameters, which are the corners of the box, and
 two rows the experiment will really simulate. Each point is compared on the exit
 status, the results file and the error log.
@@ -1073,8 +1073,8 @@ authors' build on the same configuration and seed - seeds are the replication
 number plus one, the same in every configuration, as the experiment was run -
 and requires the 83-column results file and the error log to match byte for
 byte. It then rebuilds the five series from this build's results file exactly as
-`applications/abm_system_simulate.c` does and requires every one of the 5 x 400
-numbers to equal the one stored in `out/dataset/abm_system`, which was written by
+`simulation/abm_system_simulate.c` does and requires every one of the 5 x 400
+numbers to equal the one stored in `out/simulation/abm_system`, which was written by
 the simulator as it stood when the 1000 x 1000 experiment was run. Equality, not
 a tolerance: the stored values came through the same arithmetic from the same
 printed file.
@@ -1180,7 +1180,7 @@ not checked by them either.
 **The shock flags are off.** All the comparisons run with the model's seven
 shock flags at zero. That is how `dsk_sfc_inputs.json` ships, and how every run
 of this project's experiment is configured:
-`applications/abm_system_simulate.c` writes only the `params` block and never
+`simulation/abm_system_simulate.c` writes only the `params` block and never
 the `flags` block. `docs/ABM_SYSTEM_SIMULATION.md` sets out why they should stay
 there. The gap is deliberate: a test at settings the experiment will not use
 would guard code the experiment will not run.

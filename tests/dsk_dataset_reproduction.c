@@ -1,10 +1,10 @@
 /*
 Whether the model as it stands still computes what the authors' model computes,
-and still produces the archives the 1000 x 1000 experiment was run on.
+and still produces the archives the experiment was run on.
 
-Everything done to model/dsk_sfc is meant to leave a 600-period run exactly
-where it was and to change what happens only past thresholds no 600-period run
-reaches; docs/DSK_LONG_HORIZON.md lists each one and what it takes to fire. The
+Everything done to model/dsk_sfc is meant to leave a run of the experiment's
+length (ABM_SYSTEM_N_STEPS periods) exactly where it was and to change what
+happens only past thresholds no such run reaches; docs/DSK_LONG_HORIZON.md lists each one and what it takes to fire. The
 other equivalence tests check that against upstream at the model's own parameter
 settings and at four points of the design. This one checks it where the
 experiment actually ran, and against two references at once:
@@ -12,22 +12,21 @@ experiment actually ran, and against two references at once:
   - the authors' code, built unchanged by `make model-upstream`, run on the same
     configuration and seed. The 83-column results file and the error log must
     match byte for byte.
-  - the archives in out/dataset/abm_system, which applications/abm_system_simulate.c
+  - the archives in out/simulation/abm_system, which simulation/abm_system_simulate.c
     wrote from the simulator as it was then. The five series are rebuilt from
-    this run exactly as the driver rebuilds them, and every one of the 5 x 400
+    this run exactly as the driver rebuilds them, and every one of the 5 x 187
     numbers must equal the stored one exactly. Not to a tolerance: the stored
     values came through the same arithmetic from the same printed file, so
     anything but equality means the model now computes something else.
 
 It also requires that no long-horizon mechanism fired: a run that redenominated,
 changed the machine lot or changed the good's unit writes a log beside its
-results file, and a 600-period run must write none.
+results file, and a run of the experiment's length must write none.
 
 The sample is configurations spread evenly across the design, and the first
-replications of each. Replications carry the same seeds in every configuration -
-seed = replication + 1 - which is how the experiment was run, so a replication
-number means the same draw everywhere. Both builds are run on every sampled
-pair, in parallel: the upstream build is unoptimised and takes about 35 seconds
+replications of each. Every run carries the seed abm_system_seed gives its
+configuration and replication, which is how the experiment was run. Both builds
+are run on every sampled pair, in parallel: the upstream build is unoptimised and takes about 35 seconds
 a run, so the work is divided over the threads OpenMP gives it.
 
     ./bin/dsk_dataset_reproduction [CONFIGURATIONS [REPLICATIONS]]
@@ -36,7 +35,7 @@ Default 20 and 5, which is 100 pairs. Nothing is written anywhere but a scratch
 directory of this process's own and out/tests/dsk_dataset_reproduction.txt; the
 archives are only read.
 
-Needs `make model`, `make model-upstream`, and out/dataset/abm_system.
+Needs `make model`, `make model-upstream`, and out/simulation/abm_system.
 */
 
 #define _XOPEN_SOURCE 700
@@ -53,7 +52,7 @@ Needs `make model`, `make model-upstream`, and out/dataset/abm_system.
 #include <assert.h>
 #include <omp.h>
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./frame/csv.h>
 #include <et_al./json.h>
@@ -62,17 +61,16 @@ Needs `make model`, `make model-upstream`, and out/dataset/abm_system.
 #define MODEL "model/dsk_sfc/dsk_SFC"
 #define UPSTREAM "bin/dsk_SFC_upstream"
 #define INPUTS "model/dsk_sfc/dsk_sfc_inputs.json"
-#define DESIGN "out/dataset/abm_system_design.csv"
-#define DATASET "out/dataset/abm_system"
+#define DESIGN "out/simulation/abm_system_design.csv"
+#define DATASET "out/simulation/abm_system"
 #define REPORT "out/tests/dsk_dataset_reproduction.txt"
 #define RUN_NAME "r"
-#define N_STEPS 600
 #define N_MODEL_COLUMNS 83
 #define DEFAULT_CONFIGURATIONS 20
 #define DEFAULT_REPLICATIONS 5
 
 /* The model's own columns the five series are built from, as
-   applications/abm_system_simulate.c reads them. */
+   simulation/abm_system_simulate.c reads them. */
 static const int model_column[ABM_SYSTEM_K] = {
     [LEVEL_GDP] = 2,
     [LEVEL_ENERGY] = 8,
@@ -87,7 +85,7 @@ typedef struct {
     int ran;                 /* both builds produced a results file */
     int results_differ;      /* against the upstream build, byte for byte */
     int errors_differ;
-    int long_horizon_logs;   /* a mechanism that must not fire in 600 periods */
+    int long_horizon_logs;   /* a mechanism that must not fire in a run this short */
     Mat series;              /* the five series this run produces */
 } Pair;
 
@@ -102,7 +100,7 @@ static void write_inputs(const char *base_json, const char *path, const Mat *par
     for (int p = 0; p < ABM_SYSTEM_N_PARAMETERS; p++)
         json_object_set(block, abm_system_parameter_names()[p],
                         json_number((double)AT(parameter[p], design_row, 0)));
-    json_object_set(block, "T", json_number(N_STEPS));
+    json_object_set(block, "T", json_number(ABM_SYSTEM_N_STEPS));
 
     json_write_file(inputs, path);
     json_free(inputs);
@@ -137,8 +135,8 @@ static Mat series_from_results(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return empty;
 
-    Mat levels = mat_new(ABM_SYSTEM_K, N_STEPS);
-    for (int t = 0; t < N_STEPS; t++) {
+    Mat levels = mat_new(ABM_SYSTEM_K, ABM_SYSTEM_N_STEPS);
+    for (int t = 0; t < ABM_SYSTEM_N_STEPS; t++) {
         for (int c = 1; c <= N_MODEL_COLUMNS; c++) {
             double value;
             if (fscanf(f, "%lf", &value) != 1) { fclose(f); mat_free(levels); return empty; }
@@ -212,7 +210,7 @@ int main(int argc, char **argv) {
     #pragma omp parallel for schedule(dynamic)
     for (int k = 0; k < n_pairs; k++) {
         const int thread = omp_get_thread_num();
-        const int seed = pair[k].replicate + 1;
+        const int seed = abm_system_seed(pair[k].cop, pair[k].replicate);
 
         char json_path[256], mine[192], theirs[192];
         snprintf(json_path, sizeof json_path, "%s/c%d.json", root, pair[k].cop);
@@ -269,11 +267,11 @@ int main(int argc, char **argv) {
     FILE *report = fopen(REPORT, "w");
     assert(report && "dsk_dataset_reproduction: cannot open the report path");
     fprintf(report, "The model as it stands against the authors' build and against the archives\n"
-                    "of the 1000 x 1000 experiment.\n\n");
+                    "of the experiment.\n\n");
     fprintf(report, "%d configurations spread across the design, replications 0 to %d of each,\n"
-                    "%d pairs, 600 periods, %d threads, %.1f minutes of wall clock.\n",
-            configurations, replications - 1, n_pairs, threads, elapsed / 60.0);
-    fprintf(report, "Seeds are the replication number plus one, the same in every configuration,\n"
+                    "%d pairs, %d periods, %d threads, %.1f minutes of wall clock.\n",
+            configurations, replications - 1, n_pairs, ABM_SYSTEM_N_STEPS, threads, elapsed / 60.0);
+    fprintf(report, "Seeds from abm_system_seed, one per configuration and replication,\n"
                     "as the experiment was run.\n\n");
 
     for (int k = 0; k < n_pairs; k++) {

@@ -2,10 +2,12 @@
 # LC_ALL is fixed so the numbers in the provenance file do not change decimal
 # separator with the shell that launched it.
 export LC_ALL=C
-# The whole 1000 x 1000 experiment on one machine.
+# The whole experiment, every configuration of the design times N_MC
+# replications, on one machine.
 #
 # bin/abm_system_simulate runs configurations one after another inside a single
-# process, which is 147 core-hours for the full design. The machine finishes
+# process, which was 147 core-hours for a 1000 x 1000 design of 600-period runs
+# (runs are now 387 periods). The machine finishes
 # more runs per minute with several of those processes at once, and the measured
 # peak on the machine docs/ABM_SYSTEM_SIMULATION.md describes is eight: past
 # that the runs compete for the same memory system and throughput falls. This
@@ -14,7 +16,7 @@ export LC_ALL=C
 # Nothing here decides how results are stored. Each process writes compressed
 # .npz archives through abm_system_write_batch, ten replications to an archive,
 # which is the same layout applications/abm_system_convert_rdata.c produces and
-# applications/abm_system_fit_qvarma.c reads.
+# simulation/abm_system_fit_qvarma.c reads.
 #
 # Resuming is re-running. An archive already on disk is skipped whole, so an
 # interrupted run, a re-submitted job and a deliberate extension to more
@@ -22,22 +24,23 @@ export LC_ALL=C
 #
 # Usage:
 #
-#   ./applications/abm_system_simulate_all.sh [SHARDS [FIRST LAST [N_MC]]]
+#   ./simulation/abm_system_simulate_all.sh [SHARDS [FIRST LAST [N_MC]]]
 #
-# Defaults: 8 shards over configurations 1 to 1000, 1000 replications each.
+# Defaults: 8 shards over every configuration of the design, 1000 replications
+# each.
 # A pilot is the same script over a few configurations with a few replications.
 #
 # ABM_SYSTEM_OUTPUT_DIR chooses where the archives go and defaults to
-# out/dataset/abm_system. The script refuses to start if that directory already
+# out/simulation/abm_system. The script refuses to start if that directory already
 # holds subdirectories some other writer produced, because the fitting stage
 # reads every subdirectory it finds and cannot tell two datasets apart.
 #
-# Writes out/applications/abm_system_simulate_all_provenance.txt and one log per
-# shard under out/applications/abm_system_simulate/.
+# Writes out/simulation/abm_system_simulate_all_provenance.txt and one log per
+# shard under out/simulation/abm_system_simulate/.
 set -u
 
 BIN=./bin/abm_system_simulate
-DESIGN=out/dataset/abm_system_design.csv
+DESIGN=out/simulation/abm_system_design.csv
 
 # The design decides how many configurations there are, so that number is read
 # from it rather than repeated here.
@@ -48,12 +51,12 @@ SHARDS="${1:-8}"
 FIRST="${2:-1}"
 LAST="${3:-$n_design}"
 N_MC="${4:-1000}"
-OUTPUT_DIR="${ABM_SYSTEM_OUTPUT_DIR:-out/dataset/abm_system}"
-REPORT_DIR=out/applications/abm_system_simulate
-STAMP=out/applications/abm_system_simulate_all_provenance.txt
+OUTPUT_DIR="${ABM_SYSTEM_OUTPUT_DIR:-out/simulation/abm_system}"
+REPORT_DIR=out/simulation/abm_system_simulate
+STAMP=out/simulation/abm_system_simulate_all_provenance.txt
 
 [ -x "$BIN" ] || { echo "$BIN is not built: run make bin/abm_system_simulate" >&2; exit 1; }
-[ -f "$DESIGN" ] || { echo "$DESIGN is missing: run make app-abm_system_design" >&2; exit 1; }
+[ -f "$DESIGN" ] || { echo "$DESIGN is missing: run make sim-abm_system_design" >&2; exit 1; }
 [ -x model/dsk_sfc/dsk_SFC ] || { echo "the model is not built: run make model" >&2; exit 1; }
 
 if [ "$LAST" -lt "$FIRST" ] || [ "$FIRST" -lt 1 ]; then
@@ -74,7 +77,7 @@ if [ -d "$OUTPUT_DIR" ]; then
     echo "two datasets apart. Move the old one aside, or point this run elsewhere:" >&2
     echo >&2
     echo "  mkdir -p out/dataset/abm_system_rdata && mv $OUTPUT_DIR/EstimationSeries* out/dataset/abm_system_rdata/" >&2
-    echo "  ABM_SYSTEM_OUTPUT_DIR=out/dataset/abm_system_design_runs $0 $*" >&2
+    echo "  ABM_SYSTEM_OUTPUT_DIR=out/simulation/abm_system_design_runs $0 $*" >&2
     exit 1
   fi
 fi
@@ -130,7 +133,7 @@ START_EPOCH=$(date +%s)
   echo "design           $DESIGN  md5 $design_md5"
   echo "base parameters  model/dsk_sfc/dsk_sfc_inputs.json  md5 $(md5sum model/dsk_sfc/dsk_sfc_inputs.json | cut -d' ' -f1)"
   echo "host             $(uname -srm), $(nproc) hardware threads"
-  echo "scratch          out/applications/s<pid>, one per shard"
+  echo "scratch          out/simulation/s<pid>, one per shard"
   echo
   echo "shard ranges"
 } > "$STAMP"
@@ -185,13 +188,13 @@ written=$((archives - archives_before))
   if [ "$ELAPSED" -gt 0 ] && [ "$written" -gt 0 ]; then
     # An upper bound: every archive is assumed full at ten replications, which a
     # batch with a failed run is not.
-    # out/applications/abm_system_simulate_manifest.txt holds the completed and
+    # out/simulation/abm_system_simulate_manifest.txt holds the completed and
     # failed counts per configuration.
     printf "throughput       %.1f runs per minute over this launch, at most\n" \
            "$(awk -v a=$written -v s=$ELAPSED 'BEGIN{print a*10*60/s}')"
   fi
   echo
-  echo "completion per configuration is in out/applications/abm_system_simulate_manifest.txt,"
+  echo "completion per configuration is in out/simulation/abm_system_simulate_manifest.txt,"
   echo "and the reason for every rejected replication in $REPORT_DIR."
 } >> "$STAMP"
 

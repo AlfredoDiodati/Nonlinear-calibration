@@ -35,7 +35,7 @@ parameters. Writes out/tests/dsk_ulp_sensitivity.txt.
 
 #define _XOPEN_SOURCE 700
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./json.h>
 

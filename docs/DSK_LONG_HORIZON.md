@@ -21,13 +21,13 @@ the end gives that machine and the run.
 
 Every run below used the build `make model` produces, the parameter file
 `model/dsk_sfc/dsk_sfc_inputs.json` with the nine design parameters of one row
-of `out/dataset/abm_system_design.csv` written into it, the horizon `T`
+of `out/simulation/abm_system_design.csv` written into it, the horizon `T`
 overwritten, and `-f 0 -c 0 -v 0`. The row is `cop_0191`, the only configuration
 left in `out/old/naive_mae_loss/applications/abm_system_mcs.txt`, unless a table
 says otherwise. Runs were made one or four at a time on the machine
 `docs/DSK_MODEL_CHANGES.md` describes, with nothing else of note running.
 
-A run counts as failed on the same rule `applications/abm_system_simulate.c`
+A run counts as failed on the same rule `simulation/abm_system_simulate.c`
 applies: a non-empty error log, or a results file with fewer rows than `T`.
 
 Horizon, `cop_0191`, seed 1:
@@ -106,7 +106,7 @@ the climate columns of the results file (column 47, the temperature, is the
 first to go NaN). It does not reach the economy in this experiment. The climate
 block feeds the economy only through the shock functions, and all seven shock
 flags are 0 in `dsk_sfc_inputs.json` and are never written by
-`applications/abm_system_simulate.c`. The five columns the pipeline reads stay
+`simulation/abm_system_simulate.c`. The five columns the pipeline reads stay
 finite in the same run to period 8,888.
 
 **Changed.** The iteration now also stops when an iterate lands on the same

@@ -2,12 +2,12 @@
 Whether the tails studies/abm_system_tail_origin.c measures are the model's or
 this project's.
 
-That study reads every replicate under out/dataset/abm_system and reports that the
-simulated series are thinner tailed than the US ones: over 400 periods the
-median configuration has excess kurtosis near 0.61 in GDP growth against 2.87
-in the US series, and 0.17 in the first difference of the interest rate against
-16.09. The archives it reads were written by this project's build of the DSK
-simulator, which is upstream's code with the rewrites docs/DSK_MODEL_CHANGES.md
+That study reads every replicate under out/simulation/abm_system and reports
+that the simulated series are thinner tailed than the US ones: in the 400-period
+runs of the first dataset the median configuration had excess kurtosis near 0.61
+in GDP growth against 2.87 in the US series, and 0.17 in the first difference of
+the interest rate against 16.09. The archives it reads were written by this
+project's build of the DSK simulator, which is upstream's code with the rewrites docs/DSK_MODEL_CHANGES.md
 records. If any of those rewrites thinned a tail, the study would be reporting
 on the rewrites rather than on the model.
 
@@ -43,7 +43,8 @@ unless given as the first argument. The two sets overlap, so the number of runs
 compared is between N and 2N.
 
 Each selected replicate is then run in both builds at the configuration it
-belongs to, 600 periods, seed = replicate + 1 as the experiment was run, and
+belongs to, ABM_SYSTEM_N_STEPS periods, with the seed abm_system_seed gives it
+as the experiment was run, and
 four things are required of it:
 
     the 83-column results file equals upstream's byte for byte
@@ -54,7 +55,7 @@ four things are required of it:
         the same printed file, so anything but equality means the model now
         computes something else
     no long-horizon log was written, since none of those mechanisms may fire
-        within 600 periods
+        within a run this short
 
 A pass says the tail-carrying replicates are upstream's own runs, so the
 thinness the study reports is the model's. It does not say the study's reading
@@ -66,7 +67,7 @@ comparisons are spread over the cores with OpenMP, as is the sweep.
 
     ./bin/dsk_tail_replicate_reproduction [SELECTED]
 
-Needs `make model`, `make model-upstream` and out/dataset/abm_system. Nothing is
+Needs `make model`, `make model-upstream` and out/simulation/abm_system. Nothing is
 written anywhere but a scratch directory of this process's own and
 out/tests/dsk_tail_replicate_reproduction.txt; the archives are only read.
 */
@@ -85,7 +86,7 @@ out/tests/dsk_tail_replicate_reproduction.txt; the archives are only read.
 #include <assert.h>
 #include <omp.h>
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./frame/csv.h>
 #include <et_al./json.h>
@@ -94,11 +95,10 @@ out/tests/dsk_tail_replicate_reproduction.txt; the archives are only read.
 #define MODEL "model/dsk_sfc/dsk_SFC"
 #define UPSTREAM "bin/dsk_SFC_upstream"
 #define INPUTS "model/dsk_sfc/dsk_sfc_inputs.json"
-#define DESIGN "out/dataset/abm_system_design.csv"
-#define DATASET "out/dataset/abm_system"
+#define DESIGN "out/simulation/abm_system_design.csv"
+#define DATASET "out/simulation/abm_system"
 #define REPORT "out/tests/dsk_tail_replicate_reproduction.txt"
 #define RUN_NAME "r"
-#define N_STEPS 600
 #define N_MODEL_COLUMNS 83
 #define DEFAULT_SELECTED 12
 
@@ -106,7 +106,7 @@ out/tests/dsk_tail_replicate_reproduction.txt; the archives are only read.
 #define N_SERIES (ABM_SYSTEM_K + 1)
 
 /* The model's own columns the five series are built from, one per row and in
-   the same order, as applications/abm_system_simulate.c reads them. */
+   the same order, as simulation/abm_system_simulate.c reads them. */
 static const int model_column[ABM_SYSTEM_K] = {
     [LEVEL_GDP] = 2,
     [LEVEL_ENERGY] = 8,
@@ -131,7 +131,7 @@ typedef struct {
     int ran;                 /* both builds produced a results file */
     int results_differ;      /* against the upstream build, byte for byte */
     int errors_differ;
-    int long_horizon_logs;   /* a mechanism that must not fire in 600 periods */
+    int long_horizon_logs;   /* a mechanism that must not fire in a run this short */
     Mat series;              /* the five series this run produces */
 } Comparison;
 
@@ -199,7 +199,7 @@ static void block_tails(Mat y, double *scratch, double *heaviest_kurtosis,
    ascending. Caller must free. */
 static int *list_configurations(int *count) {
     DIR *handle = opendir(DATASET);
-    assert(handle && "dsk_tail_replicate_reproduction: cannot open out/dataset/abm_system");
+    assert(handle && "dsk_tail_replicate_reproduction: cannot open out/simulation/abm_system");
 
     int *cop = NULL, n = 0, cap = 0;
     struct dirent *entry;
@@ -266,7 +266,7 @@ static void write_inputs(const char *base_json, const char *path, const Mat *par
     for (int p = 0; p < ABM_SYSTEM_N_PARAMETERS; p++)
         json_object_set(block, abm_system_parameter_names()[p],
                         json_number((double)AT(parameter[p], design_row, 0)));
-    json_object_set(block, "T", json_number(N_STEPS));
+    json_object_set(block, "T", json_number(ABM_SYSTEM_N_STEPS));
 
     json_write_file(inputs, path);
     json_free(inputs);
@@ -304,8 +304,8 @@ static Mat series_from_results(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return empty;
 
-    Mat levels = mat_new(ABM_SYSTEM_K, N_STEPS);
-    for (int t = 0; t < N_STEPS; t++) {
+    Mat levels = mat_new(ABM_SYSTEM_K, ABM_SYSTEM_N_STEPS);
+    for (int t = 0; t < ABM_SYSTEM_N_STEPS; t++) {
         for (int c = 1; c <= N_MODEL_COLUMNS; c++) {
             double value;
             if (fscanf(f, "%lf", &value) != 1) { fclose(f); mat_free(levels); return empty; }
@@ -471,7 +471,7 @@ int main(int argc, char **argv) {
     #pragma omp parallel for schedule(dynamic)
     for (int k = 0; k < n_chosen; k++) {
         const int thread = omp_get_thread_num();
-        const int seed = chosen[k].tail.replicate + 1;
+        const int seed = abm_system_seed(chosen[k].tail.configuration, chosen[k].tail.replicate);
 
         char json_path[256], mine[192], theirs[192];
         snprintf(json_path, sizeof json_path, "%s/c%d.json", root, chosen[k].tail.configuration);
@@ -542,7 +542,7 @@ int main(int argc, char **argv) {
             deviation_quantile[0], deviation_quantile[1], deviation_quantile[2]);
 
     fprintf(report, "the runs compared, with their rank on each criterion\n");
-    fprintf(report, "  configuration replicate seed  kurtosis  rank  deviation  rank  verdict\n");
+    fprintf(report, "  configuration replicate      seed  kurtosis  rank  deviation  rank  verdict\n");
 
     for (int k = 0; k < n_chosen; k++) {
         const Tail *here = &chosen[k].tail;
@@ -616,8 +616,8 @@ int main(int argc, char **argv) {
             mat_free(chosen[k].series);
         }
 
-        fprintf(report, "  cop_%04d      %9d %4d %9.4g %5d %10.4g %5d  %s\n",
-                here->configuration, here->replicate, here->replicate + 1,
+        fprintf(report, "  cop_%04d      %9d %9d %9.4g %5d %10.4g %5d  %s\n",
+                here->configuration, here->replicate, abm_system_seed(here->configuration, here->replicate),
                 here->heaviest_kurtosis, here->kurtosis_rank,
                 here->largest_deviation, here->deviation_rank, verdict);
     }

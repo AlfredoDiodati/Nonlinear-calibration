@@ -3,7 +3,7 @@
 How this project decides which ABM configurations cannot be told apart from
 the one closest to a benchmark series. A configuration, a "CoP" (Configuration
 of Parameters), is one row of the parameter design in
-`out/dataset/abm_system_design.csv`, simulated for 1000 replicates under the seeds
+`out/simulation/abm_system_design.csv`, simulated for 1000 replicates under the seeds
 1 to 1000 and named `cop_0001` to `cop_1000`; `docs/ABM_SYSTEM_SIMULATION.md`
 describes the design. The same procedure runs in two places, and only the
 benchmark differs between them:
@@ -89,8 +89,8 @@ is the same for every replicate of a configuration, so it moves the
 configuration's mean loss and leaves the bootstrap variance of that mean
 unchanged; the bootstrap treats $\hat\sigma^2_{ih}$ as known.
 
-`applications/abm_system_fit_qvarma.c` does step 1 for the t-QVARMA and
-`applications/abm_system_fit_lp.c` for the local projections. The confidence
+`simulation/abm_system_fit_qvarma.c` does step 1 for the t-QVARMA and
+`simulation/abm_system_fit_lp.c` for the local projections. The confidence
 set's test statistic is standardised by a nonparametric bootstrap of the
 resampled mean loss (Hansen, Lunde and Nason's own estimator,
 `MCS_VARIANCE_BOOTSTRAP` in et_al's `mcs.h`), so no normality of the mean
@@ -254,7 +254,7 @@ all (1,1,2), and no (1,1,4) configuration survived.
 their residual checks in `out/applications/us_qvarma_spec_choice.txt`.
 
 Putting (1,1,4) back starts with one entry in `spec_list` in
-`applications/abm_system_fit_qvarma.c`, which fits it to every simulation.
+`simulation/abm_system_fit_qvarma.c`, which fits it to every simulation.
 
 The drift-carrying variant of the model is not used. It was dropped at an
 earlier stage of the project, before the loss moved to impulse responses, and
@@ -290,9 +290,9 @@ and one confidence set over the design takes seconds.
 
 The losses use every one of the 1,000,000 fits, whether or not the solver
 reported convergence. The fitting stage was run eight times with the iteration
-cap raised from 2,000 to 1,000,000; `applications/abm_system_fit_qvarma.c`
+cap raised from 2,000 to 1,000,000; `simulation/abm_system_fit_qvarma.c`
 records what each raise bought. Where it ended, per
-`out/applications/abm_system_fit_qvarma_manifest.txt` of 2026-09-10:
+`out/simulation/abm_system_fit_qvarma_manifest.txt` of 2026-09-10:
 
 | why the solver last stopped | fits |
 |---|---|

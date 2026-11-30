@@ -10,16 +10,16 @@ old/naive_mae_loss/montecarlo/.
 
 Nineteen models. The first five: the t-QVARMA (p1q1r2, horizon 20, the stacked
 total responses, 525 entries per run, computed from the cached fits in
-out/applications/abm_system_fit_qvarma/), the three local projections (linear,
+out/simulation/abm_system_fit_qvarma/), the three local projections (linear,
 state 1, state 2, 400 entries per run, read from
-out/applications/abm_system_fit_lp/), and lp_nl, the state-dependent local
+out/simulation/abm_system_fit_lp/), and lp_nl, the state-dependent local
 projection with its two states in one vector, state 1's 400 entries followed by
 state 2's. Their state weight is lpirfs', the two-sided HP cycle at lambda
 1600. The other nine are state 1, state 2 and both states under each of the
 three other weights of applications/lp_system.h: the causal HP cycle at lambda
 1600, the two-sided cycle at the estimated lambda, and the causal cycle at the
 estimated lambda, read from the tree of fits carrying that weight's suffix,
-out/applications/abm_system_fit_lp_causal_hp_estimated_lambda/ for the last
+out/simulation/abm_system_fit_lp_causal_hp_estimated_lambda/ for the last
 and out/old/montecarlo_other_state_weights/abm_system_fit_lp_causal_hp/ and
 ..._estimated_lambda/ for the first two, whose experiment is discarded. The
 linear projection does not depend on the weight, so it has no model under the
@@ -61,7 +61,7 @@ read them back, instead of the machine running out of memory with a cache
 larger than the memory left.
 */
 
-#include "applications/abm_system_lp.h"
+#include "simulation/abm_system_lp.h"
 #include <et_al./sd/qvarma.h>
 #include <math.h>
 #include <omp.h>
@@ -84,7 +84,7 @@ larger than the memory left.
    recession. */
 #define RESPONSE_QVARMA_STATE_WINDOW 4
 #define RESPONSE_QVARMA_RECESSION_QUANTILE 0.2
-#define RESPONSE_QVARMA_FIT_DIR "out/applications/abm_system_fit_qvarma"
+#define RESPONSE_QVARMA_FIT_DIR "out/simulation/abm_system_fit_qvarma"
 #define RESPONSE_CACHE_DIR_DEFAULT "out/montecarlo/sweep_grid_response_cache"
 
 /* New models go at the end: a cache file's header records the model's index.

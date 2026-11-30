@@ -1,7 +1,7 @@
 /*
 The parameter design every simulation run is indexed by: 1000 configurations
 of the nine DSK parameters this project varies, drawn as a Latin hypercube
-over the box below and written to out/dataset/abm_system_design.csv, one row per
+over the box below and written to out/simulation/abm_system_design.csv, one row per
 configuration and one column per parameter.
 
 Latin hypercube rather than independent uniform sampling because every
@@ -23,7 +23,7 @@ is named by, so regenerating after any simulation has run would renumber all
 of them against results already on disk. Pass --force to overwrite anyway.
 */
 
-#include "abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./frame/csv.h>
 #include <et_al./random/lhs.h>
@@ -34,7 +34,7 @@ of them against results already on disk. Pass --force to overwrite anyway.
 #include <unistd.h>
 #include <assert.h>
 
-#define DESIGN_PATH "out/dataset/abm_system_design.csv"
+#define DESIGN_PATH "out/simulation/abm_system_design.csv"
 #define N_COP 1000
 #define DESIGN_SEED 1
 
@@ -53,7 +53,7 @@ int main(int argc, char **argv) {
     int force = argc > 1 && strcmp(argv[1], "--force") == 0;
 
     if (!force && access(DESIGN_PATH, F_OK) == 0) {
-        FILE *note = fopen("out/applications/abm_system_design.txt", "w");
+        FILE *note = fopen("out/simulation/abm_system_design.txt", "w");
         assert(note && "abm_system_design: cannot open the report path");
         fprintf(note, "%s already exists and was kept.\n", DESIGN_PATH);
         fprintf(note, "Run with --force to draw a new design, which renumbers every "
@@ -77,7 +77,7 @@ int main(int argc, char **argv) {
 
     /* What the design is, recorded next to it rather than left to be
        recovered from the numbers. */
-    FILE *report = fopen("out/applications/abm_system_design.txt", "w");
+    FILE *report = fopen("out/simulation/abm_system_design.txt", "w");
     assert(report && "abm_system_design: cannot open the report path");
     fprintf(report, "%s: %d configurations, Latin hypercube, seed %d\n\n",
             DESIGN_PATH, N_COP, DESIGN_SEED);

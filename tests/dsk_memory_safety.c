@@ -30,7 +30,7 @@ out/tests/dsk_memory_safety.txt.
 
 #define _XOPEN_SOURCE 700
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./frame/csv.h>
 #include <et_al./json.h>
@@ -48,7 +48,7 @@ out/tests/dsk_memory_safety.txt.
 #define SANITIZED "bin/dsk_SFC_sanitized"
 #define ORDINARY "model/dsk_sfc/dsk_SFC"
 #define INPUTS "model/dsk_sfc/dsk_sfc_inputs.json"
-#define DESIGN "out/dataset/abm_system_design.csv"
+#define DESIGN "out/simulation/abm_system_design.csv"
 #define REPORT "out/tests/dsk_memory_safety.txt"
 #define RUN_NAME "safety"
 #define DEFAULT_SEEDS 3
@@ -68,7 +68,7 @@ static void prepare(const char *dir, const char *executable) {
 }
 
 /* The parameter file with the nine design parameters overwritten, as
-   applications/abm_system_simulate.c writes it for a run. */
+   simulation/abm_system_simulate.c writes it for a run. */
 static void write_inputs(const char *base_json, const char *path, const double *point) {
     JsonValue *inputs = json_parse_file(base_json);
     JsonValue *params = json_object_get(inputs, "params");
@@ -241,7 +241,7 @@ int main(int argc, char **argv) {
     }
 
     if (!have_design)
-        fprintf(report, "out/dataset/abm_system_design.csv is missing, so only the baseline was used\n");
+        fprintf(report, "out/simulation/abm_system_design.csv is missing, so only the baseline was used\n");
     fprintf(report, "%d runs under the sanitizers\n%s\n", runs, failures == 0 ? "PASSED" : "FAILED");
     fclose(report);
 

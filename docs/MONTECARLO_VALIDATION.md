@@ -90,7 +90,7 @@ Settings read from the environment:
   time, t-QVARMA first).
 - `ABM_SYSTEM_LP_FIT_DIR`, `ABM_SYSTEM_INPUT_DIR`: where the local-projection
   fits and the dataset are read from, default
-  `out/applications/abm_system_fit_lp` and `out/dataset/abm_system`.
+  `out/simulation/abm_system_fit_lp` and `out/simulation/abm_system`.
 
 Compile-time overrides for a test build over part of the grid: `BOOTSTRAP`,
 `FIRST_MODEL`, `LAST_MODEL`, `RUN_LIMIT`, `BENCHMARK_LIMIT`, `PROGRESS_PATH`,
@@ -964,7 +964,7 @@ deleted.
 ## The local projections
 
 Every one of the 1,000,000 simulated runs (1000 configurations, 1000 runs each,
-`out/dataset/abm_system/`) goes through two steps.
+`out/simulation/abm_system/`) goes through two steps.
 
 The series are the five the t-QVARMA is fitted on, as stored: GDP growth,
 energy growth, employment change, inflation and the interest rate, in that
@@ -992,14 +992,14 @@ of the two states' losses, since the two halves have the same length; measured
 on the single-benchmark tables of `docs/OLD_MONTECARLO_LP_VALIDATION.md`, the
 largest relative difference between the two is 4.8e-15.
 
-`applications/abm_system_fit_lp.c` writes the fits to one compressed archive per
-configuration, `out/applications/abm_system_fit_lp/cop_NNNN.npz`, one row per
+`simulation/abm_system_fit_lp.c` writes the fits to one compressed archive per
+configuration, `out/simulation/abm_system_fit_lp/cop_NNNN.npz`, one row per
 run, with the responses, the shock matrix, the fit diagnostics, the settings and
 a checksum of the data each row was fitted on; 8.6 GB in all. No run failed:
 every fit has responses, every regression at every horizon and the VAR behind
 the shocks were solved by ordinary least squares at full rank (none used the
 minimum-norm solution et_al falls back on), and no state series was constant
-(`out/applications/abm_system_fit_lp_manifest.txt`). Fitting all 1,000,000 runs
+(`out/simulation/abm_system_fit_lp_manifest.txt`). Fitting all 1,000,000 runs
 from scratch takes 402 seconds on this machine (AMD Ryzen 7 4800H, 16 threads);
 the rerun that replaced the R-level fits took 1680 seconds, since it first read
 and refused every stored archive.
@@ -1019,8 +1019,7 @@ them, each by the same script with a flag and into its own tree
 - both flags: the causal cycle at that estimated lambda;
   `abm_system_fit_lp_causal_hp_estimated_lambda/`.
 
-`make app-abm_system_fit_lp<window>_<weight>` runs one, `<window>` empty for
-the full sample or `_t188` or `_t188_from188`. Each row of an estimated-lambda
+`make sim-abm_system_fit_lp_<weight>` runs one. Each row of an estimated-lambda
 archive stores its own lambda and the search's flags, and the manifest gives
 their quantiles. `tests/lp_system_state_weight_correctness.c` checks every
 weight's rows against et_al called directly and the archives' round trip.
@@ -1107,8 +1106,8 @@ the main pipeline stays exactly as it is, and a change here cannot affect a
 real-data result.
 
 What is reused is that pipeline's **output**:
-`out/applications/abm_system_fit_qvarma/`, the million cached t-QVARMA fits, and
-`out/applications/abm_system_fit_lp/`, the million local-projection fits. No
+`out/simulation/abm_system_fit_qvarma/`, the million cached t-QVARMA fits, and
+`out/simulation/abm_system_fit_lp/`, the million local-projection fits. No
 model is estimated anywhere in this experiment.
 
 `montecarlo/response_cache.h` holds every run's response vector under one model
@@ -1135,10 +1134,13 @@ benchmark's own.
 
 The benchmark's own cell is the obvious part: a run scored against itself
 sits at a loss of essentially zero and would win by construction. The rest is
-about the seeds. `applications/abm_system_simulate.c` runs every configuration
-on the same seeds, `seed = mc + 1`, so run n of every configuration is seed
-n + 1 of the model. Leaving those in would let every configuration be judged
-partly on a draw the benchmark also used.
+about the seeds. The first dataset ran every configuration on the same seeds,
+`seed = mc + 1`, so run n of every configuration was seed n + 1 of the model,
+and leaving those in would have let every configuration be judged partly on a
+draw the benchmark also used. `simulation/abm_system_simulate.c` now gives every
+run a seed of its own (`abm_system_seed`, `docs/ABM_SYSTEM_SIMULATION.md`,
+"Seeds"), so on a dataset it writes that reason no longer applies; the grids
+still hold the run out.
 
 The matrices therefore have 999 rows rather than 1000, and every configuration
 loses the same one, so the comparison between configurations is unchanged.

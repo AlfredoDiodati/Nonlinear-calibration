@@ -9,18 +9,18 @@ which original sample and which replicate is never in question.
 
 This is the older of the two ways to fill a dataset directory. The design
 experiment the project now reports is filled by
-applications/abm_system_simulate.c instead, which runs the simulator over
-out/dataset/abm_system_design.csv and writes cop_NNNN directories. The two
-cannot share an output directory: applications/abm_system_fit_qvarma.c fits
+simulation/abm_system_simulate.c instead, which runs the simulator over
+out/simulation/abm_system_design.csv and writes cop_NNNN directories. The two
+cannot share an output directory: simulation/abm_system_fit_qvarma.c fits
 every subdirectory it finds whatever wrote it, so two datasets sitting
 there at once would be fitted together with nothing in the results to say
 so. This script refuses to start when the directory it is about to write
 into already holds cop_* directories, which is the same refusal
-applications/abm_system_simulate_all.sh makes in the other direction.
+simulation/abm_system_simulate_all.sh makes in the other direction.
 
 ABM_SYSTEM_RDATA_DIR overrides where the archives go. It defaults to
 out/dataset/abm_system_rdata, which is where this route's output was moved when
-the design runs took out/dataset/abm_system over, so a plain run now rebuilds
+the design runs took out/simulation/abm_system over, so a plain run now rebuilds
 that copy in place rather than landing on top of the design experiment.
 
 Naming, so there is no doubt which simulation a given archive came from:
@@ -60,7 +60,7 @@ run explicitly, once, before the fitting stage, not on every routine build.
 Nothing printed.
 */
 
-#include "abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./frame/npz.h>
 #include <et_al./frame/csv.h>
@@ -98,7 +98,7 @@ static int output_dir_is_free(const char *dir) {
     if (occupied) {
         fprintf(stderr,
                 "%s already holds cop_* directories, which the parameter design wrote.\n"
-                "applications/abm_system_fit_qvarma.c fits every subdirectory it finds and\n"
+                "simulation/abm_system_fit_qvarma.c fits every subdirectory it finds and\n"
                 "cannot tell two datasets apart, so this script will not add to that one.\n\n"
                 "Write somewhere else instead:\n\n"
                 "  ABM_SYSTEM_RDATA_DIR=out/dataset/abm_system_rdata ./bin/abm_system_convert_rdata\n",

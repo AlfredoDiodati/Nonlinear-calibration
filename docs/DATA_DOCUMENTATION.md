@@ -53,7 +53,7 @@ quarters, where the four-quarter moving average of log GDP that decides their
 state does not exist: 184 quarters, 1974Q1 to 2019Q4.
 
 Every simulated run is stored in this second form, by the same arithmetic
-applied to the model's own levels (`applications/abm_system.h`;
+applied to the model's own levels (`simulation/abm_system.h`;
 `docs/ABM_SYSTEM_SIMULATION.md`, "The observables").
 `tests/abm_system_layout.c` checks that the simulated route and the US route
 agree.

@@ -1,7 +1,7 @@
 /*
 Fits the linear and the state-dependent local projections, at the settings of
 the R code (package lpirfs) they were first run with, to every
-replicate under out/dataset/abm_system/, and stores the fits the way the t-QVARMA
+replicate under out/simulation/abm_system/, and stores the fits the way the t-QVARMA
 fits are stored: once, beside the dataset, for every later comparison to read
 rather than refit, the real data's included.
 
@@ -14,7 +14,7 @@ the HP cycle of that moving average.
 
 A configuration's fits go into one compressed archive,
 
-    out/applications/abm_system_fit_lp/<sample>.npz
+    out/simulation/abm_system_fit_lp/<sample>.npz
 
 one row per replicate, in the layout lp_system.h describes: the three response
 tensors, d, the fit notes, the specification and the fingerprints of the data
@@ -52,7 +52,7 @@ abm_system_fit_lp_differenced_causal_hp_estimated_lambda.
 
 Each weight writes its own tree, the directory name followed by
 _causal_hp, _estimated_lambda or _causal_hp_estimated_lambda, so
-out/applications/abm_system_fit_lp_causal_hp_estimated_lambda for both flags
+out/simulation/abm_system_fit_lp_causal_hp_estimated_lambda for both flags
 on the full sample. The trees of --causal-hp alone and --estimate-lambda alone
 belong to a discarded experiment and go to
 out/old/montecarlo_other_state_weights/ under the same names
@@ -61,21 +61,10 @@ do not depend on the weight, so only the tree of lpirfs' weight stores them; a
 reader of another weight's tree takes them from the lpirfs tree of the same
 sample.
 
-Built with -DESTIMATION_PERIODS=188, each replicate is cut to its first 188
-stored periods before lp_system_from_stored, the length of the US sample
-applications/us_data.h reads, so the projections see 185 periods as the US fit
-does, and everything goes under out/applications/abm_system_fit_lp_t188
-instead. The Makefile builds that variant as bin/abm_system_fit_lp_t188.
-
-Adding -DESTIMATION_FIRST_PERIOD=188 moves that window to stored periods 188
-to 375 (0-based), the 188 observations right after the first window, and
-everything goes under out/applications/abm_system_fit_lp_t188_from188. The
-Makefile builds that variant as bin/abm_system_fit_lp_t188_from188.
-
 One task per configuration. openblas_set_num_threads(1) for the reason
-applications/abm_system_fit_qvarma.c gives: the parallelism is the outer loop.
+simulation/abm_system_fit_qvarma.c gives: the parallelism is the outer loop.
 
-out/applications/abm_system_fit_lp_manifest.txt records per replicate whether
+out/simulation/abm_system_fit_lp_manifest.txt records per replicate whether
 its configuration was loaded or fitted, the VAR's statuses, how many horizons of
 each model went through the rank-deficient fallback, whether the switching
 series was constant, and whether it has responses; under --estimate-lambda
@@ -84,8 +73,8 @@ bound of its interval. Each weight's manifest sits beside its tree, named
 after it. Nothing printed.
 */
 
-#include "abm_system.h"
-#include "lp_system.h"
+#include "simulation/abm_system.h"
+#include "applications/lp_system.h"
 #include <et_al./stats.h>
 #include <cblas.h>
 #include <dirent.h>
@@ -95,25 +84,8 @@ after it. Nothing printed.
 #include <errno.h>
 #include <assert.h>
 
-#define INPUT_DIR_DEFAULT "out/dataset/abm_system"
-#define FULL_SAMPLE_OUTPUT_DIR "out/applications/abm_system_fit_lp"
-#define QUOTED_VALUE(x) #x
-#define QUOTED(x) QUOTED_VALUE(x)
-#ifdef ESTIMATION_FIRST_PERIOD
-#ifndef ESTIMATION_PERIODS
-#error "ESTIMATION_FIRST_PERIOD needs ESTIMATION_PERIODS: it says where the window of that length starts"
-#endif
-#define OUTPUT_DIR_DEFAULT FULL_SAMPLE_OUTPUT_DIR "_t" QUOTED(ESTIMATION_PERIODS) "_from" QUOTED(ESTIMATION_FIRST_PERIOD)
-#elif defined(ESTIMATION_PERIODS)
-#define OUTPUT_DIR_DEFAULT FULL_SAMPLE_OUTPUT_DIR "_t" QUOTED(ESTIMATION_PERIODS)
-#else
-#define OUTPUT_DIR_DEFAULT FULL_SAMPLE_OUTPUT_DIR
-#endif
-#ifdef ESTIMATION_FIRST_PERIOD
-#define ESTIMATION_WINDOW_START ESTIMATION_FIRST_PERIOD
-#else
-#define ESTIMATION_WINDOW_START 0
-#endif
+#define INPUT_DIR_DEFAULT "out/simulation/abm_system"
+#define OUTPUT_DIR_DEFAULT "out/simulation/abm_system_fit_lp"
 
 static const char *INPUT_DIR;
 static const char *OUTPUT_DIR;
@@ -195,14 +167,6 @@ static Series read_series(const char *sample) {
         int replicate[ABM_SYSTEM_BATCH];
         int count = abm_system_read_batch(dir, batch, block, replicate);
         for (int b = 0; b < count; b++) {
-#ifdef ESTIMATION_PERIODS
-            assert(block[b].c >= ESTIMATION_WINDOW_START + ESTIMATION_PERIODS
-                   && "abm_system_fit_lp: replicate shorter than ESTIMATION_FIRST_PERIOD + ESTIMATION_PERIODS");
-            Mat head = mat_copy(mat_slice(block[b], 0, block[b].r, ESTIMATION_WINDOW_START,
-                                          ESTIMATION_WINDOW_START + ESTIMATION_PERIODS));
-            mat_free(block[b]);
-            block[b] = head;
-#endif
             s.replicate[s.count] = replicate[b];
             lp_system_fitted_series(block[b], DIFFERENCE_COINTEGRATED, &s.y[s.count], &s.switching[s.count]);
             s.count++;
@@ -280,23 +244,17 @@ int main(int argc, char **argv) {
                        sizeof weighted_output_dir);
     OUTPUT_DIR = getenv("ABM_SYSTEM_LP_FIT_DIR");
     if (!OUTPUT_DIR) OUTPUT_DIR = weighted_output_dir;
-#ifdef ESTIMATION_PERIODS
-    /* A shortened fit does not match the full-sample archives' fingerprints, so
-       pointed at them it would refit and rewrite every one. */
-    assert(strcmp(OUTPUT_DIR, FULL_SAMPLE_OUTPUT_DIR) != 0
-           && "abm_system_fit_lp: a shortened build must not write into the full-sample fits");
-#endif
     /* An archive of lpirfs' weight reads as a miss under any other, so pointed
        at those a run would refit and rewrite every one. */
     assert((lp_system_state_weight_is_lpirfs(weight)
-            || (strcmp(OUTPUT_DIR, OUTPUT_DIR_DEFAULT) != 0 && strcmp(OUTPUT_DIR, FULL_SAMPLE_OUTPUT_DIR) != 0))
+            || strcmp(OUTPUT_DIR, OUTPUT_DIR_DEFAULT) != 0)
            && "abm_system_fit_lp: another state weight must not write into the fits of lpirfs' weight");
     /* A fit on the differenced series reads as a miss in a tree of the
        undifferenced ones and would rewrite it. */
     if (DIFFERENCE_COINTEGRATED) {
         char undifferenced_output_dir[512];
         lp_system_fit_path(OUTPUT_DIR_DEFAULT, weight, 0, undifferenced_output_dir, sizeof undifferenced_output_dir);
-        assert(strcmp(OUTPUT_DIR, undifferenced_output_dir) != 0 && strcmp(OUTPUT_DIR, FULL_SAMPLE_OUTPUT_DIR) != 0
+        assert(strcmp(OUTPUT_DIR, undifferenced_output_dir) != 0 && strcmp(OUTPUT_DIR, OUTPUT_DIR_DEFAULT) != 0
                && "abm_system_fit_lp: a fit on the differenced series must not write into the undifferenced fits");
     }
 
@@ -384,10 +342,6 @@ int main(int argc, char **argv) {
     if (DIFFERENCE_COINTEGRATED)
         fprintf(manifest, "Inflation and InterestRate, the series the t-QVARMA treats as co-integrated, in first "
                           "differences; the other three and the state series as stored\n");
-#ifdef ESTIMATION_PERIODS
-    fprintf(manifest, "each replicate cut to its first %d stored periods, %d after the moving average\n",
-            ESTIMATION_PERIODS, lp_system_n_periods(ESTIMATION_PERIODS));
-#endif
     char lambda_text[256];
     if (weight.estimate_lambda)
         snprintf(lambda_text, sizeof lambda_text,

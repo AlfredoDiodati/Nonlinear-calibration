@@ -12,7 +12,7 @@ was a segmentation fault, and both builds crashed once the path was long
 enough - measured at 101 bytes of error-file path for the unoptimised build
 and 66 for the optimised one.
 
-This is not a hypothetical. applications/abm_system_simulate.c reaches the
+This is not a hypothetical. simulation/abm_system_simulate.c reaches the
 model through a symlink in a scratch directory, and on a cluster that
 directory is $SLURM_TMPDIR/dsk_<pid>, which is exactly the length that
 triggers it. A million runs would have failed as nonzero exit statuses.

@@ -76,7 +76,7 @@ Writes out/tests/dsk_max_horizon.txt.
 #define PROGRESS_STEP 2000
 #define MAX_PROGRESS_MARKS 1024
 
-/* The five columns applications/abm_system_simulate.c keeps: real GDP, energy
+/* The five columns simulation/abm_system_simulate.c keeps: real GDP, energy
    demand, employment, the price level and the policy rate. */
 static const int pipeline_column[] = {2, 8, 5, 34, 50};
 #define PIPELINE_COLUMNS (int)(sizeof pipeline_column / sizeof pipeline_column[0])

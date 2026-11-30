@@ -190,11 +190,11 @@ it changed no number.
 The whole experiment goes through the driver rather than through that command;
 these are steps 1 and 3 of "The main pipeline" below:
 
-    make app-abm_system_design            draws out/dataset/abm_system_design.csv
+    make sim-abm_system_design            draws out/simulation/abm_system_design.csv
     make bin/abm_system_simulate          builds the driver, does not run it
 
-    ./applications/abm_system_simulate_all.sh          the whole design, 8 at a time
-    ./applications/abm_system_simulate_all.sh 8 1 16 20   a pilot, 16 configurations
+    ./simulation/abm_system_simulate_all.sh          the whole design, 8 at a time
+    ./simulation/abm_system_simulate_all.sh 8 1 16 20   a pilot, 16 configurations
 
 Building the driver and running it are separate because with no arguments it
 simulates the whole design, a million model runs and about two days of one
@@ -204,7 +204,7 @@ machine. That is not something a make target should start.
 (`./bin/abm_system_simulate 1 10 100` is configurations 1 to 10, 100
 replications each), so one invocation is the whole design on one machine and one
 configuration per job on a cluster. It writes
-`out/dataset/abm_system/cop_NNNN/batch_NNN.npz`, ten replications to a compressed
+`out/simulation/abm_system/cop_NNNN/batch_NNN.npz`, ten replications to a compressed
 archive, and skips any archive already on disk, which is what makes an
 interrupted run resumable and a re-submitted job harmless. `DSK_EXECUTABLE`,
 `DSK_BASE_JSON` and `ABM_SYSTEM_OUTPUT_DIR` override which binary, which
@@ -214,7 +214,7 @@ baseline parameter file and which output directory it uses.
 the design, because one process is serial and this machine finishes most runs
 per minute with eight at once. It holds the machine awake for the duration and
 writes what it used and what it produced to
-`out/applications/abm_system_simulate_all_provenance.txt`. The full experiment
+`out/simulation/abm_system_simulate_all_provenance.txt`. The full experiment
 has been run: 1,000,000 replications, none rejected, 41.6 hours and 15 GB at 400
 runs a minute. `docs/ABM_SYSTEM_SIMULATION.md` has the setup behind those
 numbers.
@@ -329,7 +329,7 @@ What has to change to build and run:
   Silicon machine it has to go. On an Intel Mac it can stay.
 - The same script calls `nproc`, which is GNU coreutils and is not present.
   `sysctl -n hw.ncpu` is the equivalent, or install coreutils and use `gnproc`.
-- `applications/abm_system_simulate_all.sh` uses `readlink -f`, `stat -c`,
+- `simulation/abm_system_simulate_all.sh` uses `readlink -f`, `stat -c`,
   `md5sum`, `du -sh`, `date -d @epoch` and `systemd-inhibit`. Only the last is
   optional in the script, which already skips it when it is missing; the other
   five are GNU spellings that BSD userland writes differently (`stat -f`,
@@ -451,12 +451,12 @@ under `old/naive_mae_loss/applications/`.
 
 | step | script | command |
 |---|---|---|
-| 1. Draw the parameter design | `applications/abm_system_design.c` | `make app-abm_system_design` |
+| 1. Draw the parameter design | `simulation/abm_system_design.c` | `make sim-abm_system_design` |
 | 2. Build the simulator | `model/dsk_sfc/` | `make model` |
-| 3. Simulate every configuration | `applications/abm_system_simulate_all.sh`, which runs `applications/abm_system_simulate.c` | `make bin/abm_system_simulate`, then `./applications/abm_system_simulate_all.sh` |
+| 3. Simulate every configuration | `simulation/abm_system_simulate_all.sh`, which runs `simulation/abm_system_simulate.c` | `make bin/abm_system_simulate`, then `./simulation/abm_system_simulate_all.sh` |
 | 4. Prepare the US data | `applications/us_prepare_data.c` | `make app-us_prepare_data` |
 | 5. Fit the auxiliary model to the US data | `applications/us_qvarma_spec_choice.c` | `make app-us_qvarma_spec_choice` |
-| 6. Fit the auxiliary model to every simulation | `applications/abm_system_fit_qvarma.c` | `make app-abm_system_fit_qvarma` |
+| 6. Fit the auxiliary model to every simulation | `simulation/abm_system_fit_qvarma.c` | `make sim-abm_system_fit_qvarma` |
 
 What each step is for:
 
@@ -487,18 +487,18 @@ never printed.
 
 | file | step | what it holds |
 |---|---|---|
-| `out/dataset/abm_system_design.csv` | 1 | the 1000 configurations, one row each, nine parameters |
-| `out/applications/abm_system_design.txt` | 1 | what the last run of step 1 did |
-| `out/dataset/abm_system/cop_NNNN/batch_NNN.npz` | 3 | the five simulated series, ten replicates per compressed archive; 15 GB, not tracked by git |
-| `out/applications/abm_system_simulate_all_provenance.txt` | 3 | checksums of the model and the design, shard ranges, wall time, stored size |
-| `out/applications/abm_system_simulate_manifest.txt` | 3 | replicates completed and rejected, per configuration |
-| `out/applications/abm_system_simulate/` | 3 | one log per shard, and the reason for any rejected replicate |
+| `out/simulation/abm_system_design.csv` | 1 | the 1000 configurations, one row each, nine parameters |
+| `out/simulation/abm_system_design.txt` | 1 | what the last run of step 1 did |
+| `out/simulation/abm_system/cop_NNNN/batch_NNN.npz` | 3 | the five simulated series, ten replicates per compressed archive; 15 GB, not tracked by git |
+| `out/simulation/abm_system_simulate_all_provenance.txt` | 3 | checksums of the model and the design, shard ranges, wall time, stored size |
+| `out/simulation/abm_system_simulate_manifest.txt` | 3 | replicates completed and rejected, per configuration |
+| `out/simulation/abm_system_simulate/` | 3 | one log per shard, and the reason for any rejected replicate |
 | `out/applications/us_system.csv` | 4 | the US series |
 | `out/applications/us_qvarma_spec_choice_p1q1r2_fit.json` | 5 | the US benchmark fit |
 | `out/applications/us_qvarma_spec_choice.txt` | 5 | the (1,1,2) against (1,1,4) comparison, with residual checks |
-| `out/applications/abm_system_fit_qvarma/cop_NNNN/replicate_NNN_p1q1r2_fit.json` | 6 | one fitted parameter set per replicate, which is also the cache; not tracked by git |
-| `out/applications/abm_system_fit_qvarma/cop_NNNN/lineage.txt` | 6 | which replicates took another replicate's parameters |
-| `out/applications/abm_system_fit_qvarma_manifest.txt` | 6 | per fit: log-likelihood, gradient, convergence, cumulative iterations, why the solver stopped |
+| `out/simulation/abm_system_fit_qvarma/cop_NNNN/replicate_NNN_p1q1r2_fit.json` | 6 | one fitted parameter set per replicate, which is also the cache; not tracked by git |
+| `out/simulation/abm_system_fit_qvarma/cop_NNNN/lineage.txt` | 6 | which replicates took another replicate's parameters |
+| `out/simulation/abm_system_fit_qvarma_manifest.txt` | 6 | per fit: log-likelihood, gradient, convergence, cumulative iterations, why the solver stopped |
 
 ### The score route, discarded
 
@@ -543,11 +543,12 @@ configuration that run was drawn from.
 It is a pipeline of its own under `montecarlo/`, sharing no source with
 `applications/`, and it fits nothing: every run's parameters come from the fit
 cache of step 6. When run n is the benchmark, run n of every configuration is
-held out, because every configuration shares the same seeds. It runs under the
+held out, a rule from the first dataset, whose configurations shared their
+seeds; every run now has a seed of its own. It runs under the
 t-QVARMA and under local projections (et_al's `lp/lp.h`, which follows the R
 package `lpirfs`): linear, each of two states of a state-dependent model, and
 both states' responses stacked into one vector. The local-projection fits come
-from their own step, `make app-abm_system_fit_lp`, all 1,000,000 runs in a few
+from their own step, `make sim-abm_system_fit_lp`, all 1,000,000 runs in a few
 minutes.
 
 `make mc-true_configuration_recovery` runs every run of every configuration as
@@ -562,7 +563,7 @@ earlier Monte Carlo experiments used subsets of the grid's benchmarks;
 `applications/lp_system.h` builds the series the fits use, the stored series the
 t-QVARMA is fitted on plus a 4-quarter moving average of log GDP to set the
 state, and defines the archive layout the fits are stored in, one compressed
-`out/applications/abm_system_fit_lp/cop_NNNN.npz` per configuration.
+`out/simulation/abm_system_fit_lp/cop_NNNN.npz` per configuration.
 `applications/us_lp_fit.c` fits the same local projections to the US data,
 `out/applications/us_lp_fit.npz`. `docs/MONTECARLO_VALIDATION.md`, "The local
 projections", describes the fits. The same local projections fitted on levels
@@ -579,7 +580,7 @@ Scripts in `applications/` that the six steps do not use:
   subdirectory of the dataset directory regardless of what wrote it, so two
   datasets sitting there at once would be fitted together with nothing in the
   results to say so. It writes `out/dataset/abm_system_rdata/`, which is where its
-  output was moved when the design runs took `out/dataset/abm_system/` over, and it
+  output was moved when the design runs took `out/simulation/abm_system/` over, and it
   refuses to start if the directory it is about to write into already holds
   `cop_*` directories. `ABM_SYSTEM_RDATA_DIR` overrides where it writes.
 - `throughput_dataset.c`, `throughput_fit.c` and
@@ -618,18 +619,18 @@ Files under `out/` the six steps do not write:
 
 The auxiliary model is et_al's and is tested there, not here: `make test` in an
 et_al clone runs its correctness suite, including the cache and resume
-behaviour `applications/abm_system_fit_qvarma.c` relies on.
+behaviour `simulation/abm_system_fit_qvarma.c` relies on.
 
 What `make test` runs is five tests of this project's own code and data and
 twelve of the simulator. The five:
 
-    make test-abm_system_layout             applications/abm_system.h stores and
+    make test-abm_system_layout             simulation/abm_system.h stores and
                                             returns what it says it does: the
                                             transformation against its closed
                                             form, agreement with the route the
                                             US data takes, the burn-in, and an
                                             archive round trip
-    make test-abm_system_dataset_finiteness every value in out/dataset/abm_system is a
+    make test-abm_system_dataset_finiteness every value in out/simulation/abm_system is a
                                             finite number, every block has the
                                             shape the layout promises, and every
                                             configuration holds each replication

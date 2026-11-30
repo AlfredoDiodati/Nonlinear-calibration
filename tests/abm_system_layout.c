@@ -1,8 +1,8 @@
 /*
-Whether applications/abm_system.h stores and returns what it says it does.
+Whether simulation/abm_system.h stores and returns what it says it does.
 
 That header is the one place the layout of the simulated dataset is defined.
-Two writers go through it - applications/abm_system_simulate.c from the model
+Two writers go through it - simulation/abm_system_simulate.c from the model
 and applications/abm_system_convert_rdata.c from the .Rdata files - and four readers
 come back out of it: the fitting stage, the loss table, the winner's impulse
 responses and every robustness study. A disagreement there about units, about
@@ -28,8 +28,9 @@ anything; it takes a few hundredths of a second.
    on the same raw levels, rather than argued.
 
 3. Does the burn-in keep the periods it claims? ABM_SYSTEM_BURN_IN is 200 and a
-   600-period run must come back with 400 periods, not 399: period 200 is spent
-   anchoring period 201's difference rather than being reported.
+   run of ABM_SYSTEM_N_STEPS = 387 periods must come back with 187, not 186:
+   period 200 is spent anchoring period 201's difference rather than being
+   reported.
 
 4. Does an archive give back what was put into it? Write, read, compare every
    element. Including a short batch, which is what a configuration whose runs
@@ -43,7 +44,7 @@ Writes out/tests/abm_system_layout_report.txt and scratches in
 out/tests/abm_system_layout_scratch/, which it removes on the way out.
 */
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./linalg/mat.h>
 #include <stdio.h>
@@ -215,18 +216,17 @@ static void test_agrees_with_the_real_data_route(void) {
 }
 
 static void test_burn_in_keeps_the_periods_it_claims(void) {
-    const int model_periods = 600;
+    const int model_periods = ABM_SYSTEM_N_STEPS;
     fprintf(report, "\n3. the burn-in\n");
     printf("the burn-in\n");
 
     Mat levels = known_levels(model_periods);
     Mat y = abm_system_transform(levels, ABM_SYSTEM_BURN_IN);
 
-    /* 600 periods with the first 200 discarded leaves 400, not 399: period 200
+    /* 387 periods with the first 200 discarded leaves 187, not 186: period 200
        is the anchor for period 201's difference rather than a reported period. */
-    CHECK(y.c == model_periods - ABM_SYSTEM_BURN_IN,
-          "a %d-period run must give %d periods, got %d", model_periods,
-          model_periods - ABM_SYSTEM_BURN_IN, y.c);
+    CHECK(y.c == model_periods - ABM_SYSTEM_BURN_IN && y.c == ABM_SYSTEM_N_STORED,
+          "a %d-period run must give %d periods, got %d", model_periods, ABM_SYSTEM_N_STORED, y.c);
 
     fprintf(report, "   %d model periods, burn-in %d, reported %d\n", model_periods,
             ABM_SYSTEM_BURN_IN, y.c);
@@ -367,7 +367,7 @@ int main(void) {
 
     report = fopen(REPORT, "w");
     assert(report && "abm_system_layout: cannot open the report path");
-    fprintf(report, "applications/abm_system.h: the stored layout of the simulated dataset\n");
+    fprintf(report, "simulation/abm_system.h: the stored layout of the simulated dataset\n");
     fprintf(report, "%s build\n\n", sizeof(mreal) == sizeof(double) ? "float64" : "float32");
 
     printf("abm_system.h layout, %s build\n\n",

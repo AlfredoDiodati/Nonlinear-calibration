@@ -7,8 +7,8 @@ both states' 800 under the causal HP cycle at the lambda estimated on each
 run's own switching series. On each horizon's own rows those caches are the
 grids' own, so this program is for the common-rows setting only.
 
-Reads the stored runs of out/dataset/abm_system/ (400 periods, 397 fitted);
-the archives of applications/abm_system_fit_lp.c only list the configurations.
+Reads the stored runs of out/simulation/abm_system/ (187 periods, 184 fitted);
+the archives of simulation/abm_system_fit_lp.c only list the configurations.
 Writes out/montecarlo/bias_expansion/common_rows/response_cache/ and
 lp_common_rows_response_cache_report.txt beside it: runs without a response and
 the wall time. Skips when both caches exist with the expected headers; --refit

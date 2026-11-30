@@ -18,7 +18,7 @@
 
 /*
 The series the local projections are fitted on, built from the five stored
-series every dataset of this project holds (applications/abm_system.h's rows:
+series every dataset of this project holds (simulation/abm_system.h's rows:
 GDP_growth, EN_growth, Employment_change, Inflation, InterestRate).
 
 lp_system_from_stored gives the fitted series: the five stored series
@@ -106,7 +106,7 @@ static inline void lp_system_from_stored(Mat stored, Mat *y, Mat *switching) {
 
 /*
 The stored series the t-QVARMA treats as co-integrated: with K_star = 3
-(applications/abm_system_fit_qvarma.c) its first three rows are I(0) and the
+(simulation/abm_system_fit_qvarma.c) its first three rows are I(0) and the
 last two, inflation and the interest rate, are I(1) and co-integrated with
 rank one. Every row from LP_SYSTEM_FIRST_COINTEGRATED on is one of them.
 */
@@ -225,8 +225,8 @@ static inline const char *lp_system_old_output_dir(LpSystemStateWeight weight, i
     return NULL;
 }
 
-/* Where fits are stored: base, a path under out/applications/ such as
-   out/applications/abm_system_fit_lp_t188 or out/applications/us_lp_fit,
+/* Where fits are stored: base, a path such as
+   out/simulation/abm_system_fit_lp or out/applications/us_lp_fit,
    followed by the data suffix and the weight suffix. A discarded experiment's
    fits keep the same name under its out/old/ folder. */
 static inline void lp_system_fit_path(const char *base, LpSystemStateWeight weight, int difference_cointegrated,

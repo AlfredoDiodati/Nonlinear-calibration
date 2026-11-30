@@ -1,6 +1,6 @@
 /*
 Fits the linear and the state-dependent local projections to the US data, the
-real-data benchmark the simulated fits of applications/abm_system_fit_lp.c are
+real-data benchmark the simulated fits of simulation/abm_system_fit_lp.c are
 compared against.
 
 The series are the ones the t-QVARMA is fitted on: applications/us_data.h's
@@ -25,7 +25,7 @@ these series, and fits again otherwise.
 
 The state weight is lpirfs' by default, the two-sided HP cycle at lambda 1600.
 --causal-hp and --estimate-lambda change it, alone or together, exactly as in
-applications/abm_system_fit_lp.c, so the US data are fitted under each of the
+simulation/abm_system_fit_lp.c, so the US data are fitted under each of the
 four weights the simulated replicates are (applications/lp_system.h,
 LpSystemStateWeight). Under --estimate-lambda the lambda is the maximum
 likelihood estimate on the US switching series itself.

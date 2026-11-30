@@ -1,13 +1,13 @@
 /*
-Whether every value stored in out/dataset/abm_system is a finite number, and
+Whether every value stored in out/simulation/abm_system is a finite number, and
 whether the archives hold the runs the experiment claims to have stored.
 
-The 1000 x 1000 experiment writes 5 x 400 numbers per (configuration,
+The experiment writes 5 x ABM_SYSTEM_N_STORED numbers per (configuration,
 replication) pair, grouped ABM_SYSTEM_BATCH to an archive. The only finiteness
-check it makes is at write time: applications/abm_system_simulate.c's own
+check it makes is at write time: simulation/abm_system_simulate.c's own
 all_finite refuses a replication whose model output or transformed series
 carries a NaN or an infinity, logs the seed in
-out/applications/abm_system_simulate/ and stores nothing for it. Everything
+out/simulation/abm_system_simulate/ and stores nothing for it. Everything
 downstream reads the archives back and carries its own guards against a
 non-finite loss, which is a different quantity. Nothing reads the stored series
 themselves and asks whether they are numbers, so a value damaged after the check
@@ -41,10 +41,10 @@ Configurations are independent, so the sweep is divided over the threads
 OpenMP gives it; the work is reading and decompressing 15 GB of archives.
 
 Writes out/tests/abm_system_dataset_finiteness_report.txt. Needs
-out/dataset/abm_system.
+out/simulation/abm_system.
 */
 
-#include "applications/abm_system.h"
+#include "simulation/abm_system.h"
 
 #include <et_al./linalg/mat.h>
 #include <et_al./frame/csv.h>
@@ -59,8 +59,8 @@ out/dataset/abm_system.
 #include <assert.h>
 #include <omp.h>
 
-#define DATASET "out/dataset/abm_system"
-#define DESIGN "out/dataset/abm_system_design.csv"
+#define DATASET "out/simulation/abm_system"
+#define DESIGN "out/simulation/abm_system_design.csv"
 #define REPORT "out/tests/abm_system_dataset_finiteness_report.txt"
 #define DEFAULT_N_MC 1000
 

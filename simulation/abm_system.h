@@ -93,7 +93,7 @@ enum { LEVEL_GDP, LEVEL_ENERGY, LEVEL_EMPLOYMENT, LEVEL_PRICE, LEVEL_INTEREST };
 /* levels is ABM_SYSTEM_K x n_obs of the model's own series in the units it
    writes them; start is the index of the first period reported, and period
    start - 1 anchors its first difference. Caller must mat_free the result.
-   The .Rdata reader below and applications/abm_system_simulate.c both come
+   The .Rdata reader below and simulation/abm_system_simulate.c both come
    through here. */
 static inline Mat abm_system_transform(Mat levels, int start) {
     int n_obs = levels.c;
@@ -147,21 +147,30 @@ static inline int _abm_system_variable_index(const RValue *v, const char *name) 
 }
 
 /* Periods 1..ABM_SYSTEM_BURN_IN (1-indexed, matching R's own convention)
-   are discarded as transient before anything else, so periods 201 to 600
-   are kept, 400 of them, the window the R code that first analysed this
-   simulated data used. Period 200 (1-indexed), the one immediately before
-   the kept window, is still used as the anchor for period 201's first
-   difference, the same way the real-data series anchor their first
-   differenced period on the observation immediately before the reported
-   sample rather than losing an extra one, so the output below has exactly
-   400 periods, not 399.
+   are discarded as transient before anything else, and every later period is
+   kept. Period 200 (1-indexed), the one immediately before the kept window,
+   is still used as the anchor for period 201's first difference, the same way
+   the real-data series anchor their first differenced period on the
+   observation immediately before the reported sample rather than losing an
+   extra one. A run of simulation/abm_system_simulate.c is 200 + 187 periods
+   and gives ABM_SYSTEM_N_STORED = 187; a 600-period .Rdata file gives 400.
 
    A file does not have to carry the transient for this to work. The files
    dataset/simulated/ was populated with hold every period from the first
    and carry no period labels; a file written with the transient already
    dropped labels its second dimension with the model periods it does hold,
-   and both give the same 400 periods here. */
+   and both give the same periods here. */
 #define ABM_SYSTEM_BURN_IN 200
+
+/* Transformed periods a run of the simulator stores: as many as the series
+   every model is fitted on in the real data, which are first differences of
+   applications/us_data.h's ESTIMATION_PERIODS = 188 quarters, so 187.
+   simulation/abm_system_simulate.c checks the two agree at compile time. */
+#define ABM_SYSTEM_N_STORED 187
+
+/* Periods the model runs for one stored run: the transient, whose last period
+   anchors the first difference, then the stored ones. */
+#define ABM_SYSTEM_N_STEPS (ABM_SYSTEM_BURN_IN + ABM_SYSTEM_N_STORED)
 
 /* The model period this file's first stored period is, 1-indexed. Absent
    labels mean the file starts at period 1. */
@@ -231,7 +240,7 @@ static inline Mat abm_system_block(const char *path, int replicate) {
 
 /* How the transformed replicates are stored, which both writers -
    applications/abm_system_convert_rdata.c from the .Rdata files and
-   applications/abm_system_simulate.c from the model itself - and every reader
+   simulation/abm_system_simulate.c from the model itself - and every reader
    go through, so the layout is written down once.
 
    Replicates are grouped ABM_SYSTEM_BATCH to an archive. Grouping is purely
@@ -247,9 +256,32 @@ static inline Mat abm_system_block(const char *path, int replicate) {
    replicate correctly. */
 #define ABM_SYSTEM_BATCH 10
 
+/* The model's seed for replicate `replicate` (0-based) of design row `cop`
+   (1-based). Every run of the experiment gets a seed of its own, so no two runs,
+   in the same configuration or in different ones, start the model's generator
+   from the same state. The seeds form one block starting past
+   ABM_SYSTEM_SEED_BASE, clear of every other seed the project uses: the tests
+   and applications/abm_system_micro_simulate.c pass the model seeds 1 to a few
+   dozen, and et_al's generator is seeded with 1, 2026, 2027, 20260830,
+   20261125 and 20261128. Each configuration owns ABM_SYSTEM_SEED_STRIDE
+   consecutive seeds, so adding replicates later never reuses another
+   configuration's. The model reads its seed as a positive int, which bounds the
+   design at 2047 configurations. The simulator and the tests that reproduce a
+   stored run both take the seed from here. */
+#define ABM_SYSTEM_SEED_BASE 100000000
+#define ABM_SYSTEM_SEED_STRIDE 1000000
+
+static inline int abm_system_seed(int cop, int replicate) {
+    assert(cop >= 1 && replicate >= 0 && replicate < ABM_SYSTEM_SEED_STRIDE
+           && "abm_system: replicate or configuration outside the seed block");
+    long long seed = (long long)ABM_SYSTEM_SEED_BASE + (long long)(cop - 1) * ABM_SYSTEM_SEED_STRIDE + replicate + 1;
+    assert(seed <= 2147483647LL && "abm_system: seed past the largest int the model reads");
+    return (int)seed;
+}
+
 /* The nine structural parameters of the ABM this project varies, under the
-   names the model's own JSON uses for them. applications/abm_system_design.c
-   samples them and applications/abm_system_simulate.c writes them back into
+   names the model's own JSON uses for them. simulation/abm_system_design.c
+   samples them and simulation/abm_system_simulate.c writes them back into
    that JSON, and both reach the list here so a design column and the field it
    ends up in cannot drift apart. The bounds are not here: only the design
    needs them. */

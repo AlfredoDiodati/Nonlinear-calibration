@@ -54,7 +54,7 @@ static inline Mat load_us_system(void) {
 
 /*
 The US series in the layout the simulated dataset is stored in
-(applications/abm_system.h's rows): GDP growth, energy growth, employment
+(simulation/abm_system.h's rows): GDP growth, energy growth, employment
 change, inflation, the interest rate, one period shorter than original because
 the first period anchors the first difference. The same arithmetic as
 applications/us_qvarma_spec_choice.c's build_block, whose output the t-QVARMA

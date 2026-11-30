@@ -9,7 +9,7 @@ Fits every series applications/throughput_dataset.c wrote under
 out/dataset/throughput/ - 500 folders of 1000 - with the single spec the
 pipeline settled on: t-QVARMA(1,1,2), K_star 3, R 1, shared beta, the same
 K_dagger 2 partition and the same build_start convention
-applications/abm_system_fit_qvarma.c and
+simulation/abm_system_fit_qvarma.c and
 applications/us_qvarma_spec_choice.c use. One spec, not the two of
 abm_system_fit_qvarma.c, because 500 x 1000 is the size being timed and r
 = 4 is not part of it.
@@ -83,7 +83,7 @@ to depend on app-throughput_dataset in the Makefile: that step writes
 21 GB and rerunning the fits must not rewrite it. Nothing printed.
 */
 
-#include "abm_system.h"
+#include "simulation/abm_system.h"
 #include <et_al./sd/qvarma.h>
 #include <et_al./stats.h>
 #include <et_al./frame/csv.h>

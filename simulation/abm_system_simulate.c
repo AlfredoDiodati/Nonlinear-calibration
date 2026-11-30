@@ -1,12 +1,12 @@
 /*
 Runs the DSK stock-flow-consistent model over the parameter design in
-out/dataset/abm_system_design.csv and writes, for every (configuration,
+out/simulation/abm_system_design.csv and writes, for every (configuration,
 replication) pair, the five series the auxiliary model is fitted on:
 
-    out/dataset/abm_system/cop_0001/batch_000.npz
+    out/simulation/abm_system/cop_0001/batch_000.npz
 
 That is the layout and the five series applications/abm_system_convert_rdata.c
-produces from the older .Rdata dataset, so applications/abm_system_fit_qvarma.c
+produces from the older .Rdata dataset, so simulation/abm_system_fit_qvarma.c
 reads either without knowing which wrote it and no extraction pass is needed
 after this one. Both writers go through abm_system_write_batch, so the layout
 is defined in one place.
@@ -29,7 +29,12 @@ its output into the directory holding the executable it was invoked as. Each
 process therefore reaches it through a symlink in its own scratch directory,
 which is what lets several of these run at once against one build.
 
-The design is read, not generated here: applications/abm_system_design.c
+Each run is ABM_SYSTEM_BURN_IN periods of transient followed by as many periods
+as the real data's differenced sample holds, 187, and those 187 transformed
+periods are what is stored. Each run's seed is abm_system_seed(configuration,
+replicate), different for every run of the experiment.
+
+The design is read, not generated here: simulation/abm_system_design.c
 draws it, and separating the two is what lets a thousand simulation processes
 share one design without any of them being able to redraw it.
 
@@ -45,15 +50,17 @@ is what a cluster array wants.
 The model itself is model/dsk_sfc, built by `make model` -
 docs/DSK_MODEL_CHANGES.md says what this project changed in it and what those
 changes are tested to leave alone. DSK_EXECUTABLE and DSK_BASE_JSON in the
-environment point this at a different build, which is what the equivalence
-test's reference binary is for.
+environment point this at another build of that model and another base
+parameter file.
 
-Writes dataset/, not out/, apart from the failure logs and the manifest.
+Writes everything under out/simulation/: the archives, the failure logs and the
+manifest.
 */
 
 #define _XOPEN_SOURCE 700
 
-#include "abm_system.h"
+#include "simulation/abm_system.h"
+#include "applications/us_data.h"
 
 #include <et_al./frame/csv.h>
 #include <et_al./frame/npz.h>
@@ -69,14 +76,18 @@ Writes dataset/, not out/, apart from the failure logs and the manifest.
 #include <errno.h>
 #include <assert.h>
 
-#define DESIGN_PATH "out/dataset/abm_system_design.csv"
+#define DESIGN_PATH "out/simulation/abm_system_design.csv"
 #define MODEL_PATH "model/dsk_sfc/dsk_SFC"
 #define MODEL_INPUTS "model/dsk_sfc/dsk_sfc_inputs.json"
-#define OUTPUT_DIR "out/dataset/abm_system"
-#define REPORT_DIR "out/applications/abm_system_simulate"
-#define MANIFEST_PATH "out/applications/abm_system_simulate_manifest.txt"
+#define OUTPUT_DIR "out/simulation/abm_system"
+#define REPORT_DIR "out/simulation/abm_system_simulate"
+#define MANIFEST_PATH "out/simulation/abm_system_simulate_manifest.txt"
 
-#define N_STEPS 600
+/* The stored length is the real data's differenced sample, so a change to one
+   without the other is a build error rather than a silent mismatch. */
+_Static_assert(ABM_SYSTEM_N_STORED == ESTIMATION_PERIODS - 1,
+               "the stored length must equal the real data's differenced sample");
+
 #define N_MODEL_COLUMNS 83
 #define DEFAULT_N_MC 1000
 
@@ -129,11 +140,12 @@ static void append_line(const char *path, const char *line) {
 }
 
 /* Scratch directories live inside the repository, like every other output. The
-   path is relative and the directory name short because DSK_EXECUTABLE may name
-   the upstream build, which stores every output filename in a 64-byte buffer:
-   out/applications/s<pid>/output/errors/Errors_cop0001_1000.txt is 62
-   characters. */
-#define SCRATCH_ROOT "out/applications"
+   path is relative and the directory name short because the model builds every
+   output filename from it. This project's build has no limit on that length; the
+   upstream build stores each name in a 64-byte buffer, which
+   out/simulation/s<pid>/output/errors/Errors_cop0001_<nine-digit seed>.txt
+   exceeds, so DSK_EXECUTABLE cannot name the upstream build here. */
+#define SCRATCH_ROOT "out/simulation"
 
 static const char *scratch_root(void) {
     make_directory("out");
@@ -155,7 +167,7 @@ static void write_inputs(const char *base_json, const char *path,
                "abm_system_simulate: the base JSON has no such parameter");
         json_object_set(block, abm_system_parameter_names()[p], json_number((double)AT(parameter[p], design_row, 0)));
     }
-    json_object_set(block, "T", json_number(N_STEPS));
+    json_object_set(block, "T", json_number(ABM_SYSTEM_N_STEPS));
 
     json_write_file(inputs, path);
     json_free(inputs);
@@ -167,11 +179,11 @@ static void write_inputs(const char *base_json, const char *path,
 static int read_levels(const char *raw_path, Mat *levels) {
     DataFrame raw = df_read_txt(raw_path, txt_read_options_default());
 
-    int usable = (raw.r == N_STEPS && raw.n_cols == N_MODEL_COLUMNS && raw.n_string == 0);
+    int usable = (raw.r == ABM_SYSTEM_N_STEPS && raw.n_cols == N_MODEL_COLUMNS && raw.n_string == 0);
     if (usable) {
-        *levels = mat_new(ABM_SYSTEM_K, N_STEPS);
+        *levels = mat_new(ABM_SYSTEM_K, ABM_SYSTEM_N_STEPS);
         for (int series = 0; series < ABM_SYSTEM_K; series++)
-            for (int t = 0; t < N_STEPS; t++)
+            for (int t = 0; t < ABM_SYSTEM_N_STEPS; t++)
                 AT(*levels, series, t) = AT(raw.numeric, t, model_column[series] - 1);
     }
 
@@ -192,7 +204,7 @@ int main(int argc, char **argv) {
     const char *model_inputs = getenv("DSK_BASE_JSON");
     if (!model_inputs) model_inputs = MODEL_INPUTS;
 
-    /* applications/abm_system_fit_qvarma.c fits every subdirectory of the output
+    /* simulation/abm_system_fit_qvarma.c fits every subdirectory of the output
        directory whatever wrote it, so a run of this design cannot share one with
        the older .Rdata-derived dataset. */
     const char *output_dir = getenv("ABM_SYSTEM_OUTPUT_DIR");
@@ -274,17 +286,9 @@ int main(int argc, char **argv) {
                 }
             }
 
-            /* The same seeds for every configuration, which makes a stored
-               replication traceable to the run that produced it. It was meant
-               as a variance reduction too, and that part was measured and did
-               not happen: the model consumes a different number of draws per
-               period at different parameters, so two configurations' streams
-               desynchronise and the losses end up uncorrelated. Mean loss
-               correlation across configuration pairs is 0.0017 at the same seed
-               against -0.0001 at a shifted one, and the variance of a
-               difference is 0.9988 of the independent sum. See "Common random
-               numbers" in docs/ABM_SYSTEM_SIMULATION.md. */
-            int seed = mc + 1;
+            /* A seed of its own for every run, so the runs are drawn
+               independently across configurations and across replicates. */
+            int seed = abm_system_seed(cop, mc);
 
             /* Truncation checked rather than assumed: a long scratch path would
                otherwise cut the command short and the model would be run with

@@ -8,14 +8,14 @@ parameter configuration.
 | index | size | what it is |
 |---|---:|---|
 | variable | 5 | the series the auxiliary model is fitted on |
-| time | 400 | periods 201 to 600 of a 600-period simulation |
-| replication | 1000 | independent seeds of the model's own randomness |
+| time | 187 | periods 201 to 387 of a 387-period simulation |
+| replication | 1000 | a seed of its own for every run |
 | configuration | 1000 | points of the structural parameter space |
 
-One replication is one $400 \times 5$ table. One configuration - a CoP,
+One replication is one $187 \times 5$ table. One configuration - a CoP,
 Configuration of Parameters - is 1000 of them, and the design is 1000
 configurations, so the experiment is a conceptual
-$5 \times 400 \times 1000 \times 1000$ object that exists nowhere as one
+$5 \times 187 \times 1000 \times 1000$ object that exists nowhere as one
 thing: it is a million small files, and the two outer indices are what the
 work is split along.
 
@@ -64,7 +64,7 @@ firm's capital stock, the energy sector's capital, inventories, output,
 population, and the two productivity series respectively. All seven are zero in
 `model/dsk_sfc/dsk_sfc_inputs.json` and every run of this experiment leaves
 them there: the simulator's `flags` block is not written by
-`applications/abm_system_simulate.c`, which rewrites the nine design parameters
+`simulation/abm_system_simulate.c`, which rewrites the nine design parameters
 and `T` in the `params` block and nothing else.
 
 They should stay off, for a reason that belongs to the design rather than to
@@ -87,8 +87,8 @@ has only ever been run with the flags at zero.
 
 ## The design
 
-The design is a file, `out/dataset/abm_system_design.csv`, drawn by
-`applications/abm_system_design.c` and read by everything else. Splitting the
+The design is a file, `out/simulation/abm_system_design.csv`, drawn by
+`simulation/abm_system_design.c` and read by everything else. Splitting the
 two is what lets a thousand simulation processes share one design without any
 of them being able to redraw it. The sampler is et_al's `lhs_random`; the
 design is a deterministic function of the seed, the bounds and that sampler,
@@ -158,74 +158,28 @@ pre-averaged scalar supplies none. Any configuration-level quantity computed
 from $R$ replications carries a sampling error of order $R^{-1/2}$, and $R$ is
 a free parameter of the experiment in a way the model's own dynamics are not.
 
-## Common random numbers
+## Seeds
 
-The same seeds, $1$ through $R$, are used for every configuration. This is the
-common random numbers variance reduction: what the experiment is ultimately
-about is differences across configurations, and for two random quantities
+Every run of the experiment has a seed of its own, so the runs are drawn
+independently across configurations and across replications:
 
-$$\operatorname{Var}(X - Y) = \operatorname{Var}(X) + \operatorname{Var}(Y) - 2\operatorname{Cov}(X, Y),$$
+    seed = 100,000,000 + (configuration - 1) * 1,000,000 + replication + 1
 
-so inducing positive correlation between configurations shrinks the variance of
-their comparison without touching either marginal distribution.
+with the configuration numbered from 1 and the replication from 0
+(`abm_system_seed`, `simulation/abm_system.h`). Each configuration owns a block
+of a million consecutive seeds, so adding replications later never reuses
+another configuration's, and the whole block lies above every other seed the
+project uses: the tests and `applications/abm_system_micro_simulate.c` pass the
+model seeds 1 to a few dozen, and et_al's generator is seeded with 1, 2026, 2027,
+20260830, 20261125 and 20261128. The model reads its seed as a positive int,
+which bounds the design at 2047 configurations. The archive records each run's
+replication index beside its series, and with the configuration that gives the
+seed back.
 
-The size of that gain is not guaranteed. Common random numbers work through
-synchronisation: the same seed must drive the same shocks in both runs. In an
-agent-based model whose parameters change how many draws are consumed per
-period, the two streams desynchronise after the first divergence, and the
-induced correlation can be small. Nothing is biased when that happens - within
-a configuration the replications remain a valid sample from that
-configuration's path distribution - only the variance reduction is lost.
-
-### It was measured, and the gain is nothing
-
-`old/naive_mae_loss/studies/abm_system_seed_correlation.c` reads
-`out/old/naive_mae_loss/applications/abm_system_irf_loss.csv`, the loss table of
-the naive loss (`docs/OLD_EXPERIMENTS.md`), 1000 replicates by 1000
-configurations, and computes the Pearson correlation of the per-replicate losses
-for every one of the 499,500 configuration pairs. The reference for no shared
-randomness is the same correlation with the second configuration's rows shifted
-down by one, pairing seed $n$ with seed $n+1$ and wrapping at the end. Under
-independence both have mean zero and standard deviation about $1/\sqrt{1000} =
-0.032$. Output:
-`out/old/naive_mae_loss/studies/abm_system_seed_correlation_report.txt`.
-
-| over all 499,500 pairs | mean | p05 | p50 | p95 |
-|---|---:|---:|---:|---:|
-| loss correlation, same seed | $0.0017$ | $-0.0431$ | $-0.0015$ | $0.0546$ |
-| loss correlation, shifted seed | $-0.0001$ | $-0.0449$ | $-0.0031$ | $0.0522$ |
-| variance ratio, same seed | $0.9988$ | $0.9609$ | $1.0007$ | $1.0306$ |
-
-The variance ratio is $\operatorname{Var}(L_i - L_j) / (\operatorname{Var}(L_i)
-+ \operatorname{Var}(L_j))$, which is $1$ when the seeds bought nothing. It is
-$0.9988$. The share of pairs correlated above $2/\sqrt{1000} = 0.063$ is 3.27
-per cent at the same seed against 2.93 per cent at the shifted one, which is
-the difference between two numbers that would both be about 2.3 per cent if
-nothing were shared at all. Correlation does not fall with distance in the
-design either: the Spearman rank correlation between a pair's design distance
-and its loss correlation is $0.0009$ over the 71,357 pairs sampled, and the
-mean loss correlation by distance quartile, nearest first, is $0.0021$,
-$0.0017$, $0.0016$, $0.0019$.
-
-On the pair the confidence set separated last, `cop_0191` against `cop_0148`,
-the standard error of the mean loss difference is $0.000151$ treating
-replicates as independent and $0.000149$ using the paired differences, so the
-shared seeds moved the test statistic from $3.34$ to $3.37$ standard errors.
-
-This is the desynchronisation described above, and it is complete: the
-streams share a seed and nothing else. The convention costs nothing and is kept
-because it makes a replication traceable to its seed, not because it reduces
-any variance.
-
-The seed a replication came from is its own index plus one, and the archive
-records that index beside the series, so a stored replication can always be
-traced back to the run that produced it.
-
-The dependence across configurations that this creates is compatible with the
-resampling scheme downstream: the Model Confidence Set bootstrap resamples the
-replication index jointly for all configurations, so whatever cross-
-configuration correlation the shared seeds induce is carried into the bootstrap
-draws rather than destroyed by them.
+Distinct seeds are distinct starting points of one generator. The model's
+uniform generator (`model/dsk_sfc/auxiliary/ran1.cpp`) is Park and Miller's
+minimal standard with a Bays-Durham shuffle, whose period is 2^31 - 2, about
+2.1 billion draws, and every seed starts somewhere on that one cycle.
 
 ## The observables
 
@@ -240,7 +194,7 @@ Five are kept:
 | Interest rate | `r` | 50 |
 | Energy | `D_en_TOT` | 8 |
 
-The names are the ones `applications/abm_system.h` resolves its variables by,
+The names are the ones `simulation/abm_system.h` resolves its variables by,
 not descriptions chosen here. One of them is a misnomer inherited from the
 existing files rather than a claim: the series stored as `Gross inflation` is
 the price level $cpi_t$, and the header reads it as a level, differencing its
@@ -275,18 +229,20 @@ same way, giving inflation, the employment rate as $100$ times its first
 difference, and the interest rate as $100$ times its level, which turns the
 model's decimal into the percentage points the real US data is measured in.
 
-That transformation lives in one place, `applications/abm_system.h`, and both
+That transformation lives in one place, `simulation/abm_system.h`, and both
 this simulator and the reader for the older `.Rdata` files call it. Storing
 the levels instead would keep the transformation revisable, at the price of
 1.5 times the disk and a second pass over a million files; the transformation
 has been fixed since the older dataset was built, and this makes the
 simulator's output directly fittable with nothing in between.
 
-The transient goes the same way. Each configuration is simulated for 600
+The transient goes the same way. Each run is simulated for 387
 periods and the first 200 are discarded as convergence to the model's own
 attractor rather than the dynamics of interest; period 200 is the anchor for
-period 201's first difference, so what is written is periods 201 to 600, 400
-of them. The cut is 200 because that is where the auxiliary model's sample
+period 201's first difference, so what is written is periods 201 to 387, 187
+of them: as many as the first differences of the 188 US quarters every model is
+fitted on (`ABM_SYSTEM_N_STORED`, `simulation/abm_system.h`). The cut is 200
+because that is where the auxiliary model's sample
 starts.
 
 The burn-in can still be lengthened after the fact by dropping rows from what
@@ -297,7 +253,7 @@ re-simulation.
 
 A replication is accepted into the array only if all four of the following
 hold: the executable exits with status zero, its error log is empty, the output
-contains exactly $600 \times 83$ numbers, and every extracted value is finite.
+contains exactly $387 \times 83$ numbers, and every extracted value is finite.
 A replication that fails any of them is stored as missing, and its seed and the
 reason are written to a failure table beside the array.
 
@@ -316,22 +272,22 @@ average.
 
 ## What is written, and when
 
-`applications/abm_system_simulate.c`, in C, reads the design, runs the model,
+`simulation/abm_system_simulate.c`, in C, reads the design, runs the model,
 transforms each run and writes it. Nothing between the model executable and
 the auxiliary model's fit is anything but C, the standard library and et_al.
 
 Replications are written ten at a time into one `.npz` archive:
 
-    out/dataset/abm_system/cop_0001/batch_000.npz
+    out/simulation/abm_system/cop_0001/batch_000.npz
 
 holding six members: the five series, `GDP_growth`, `EN_growth`,
 `Employment_change`, `Inflation` and `InterestRate`, stacked one replication
 after another down the rows, and `replicate`, the index each row belongs to.
 That is exactly what `applications/abm_system_convert_rdata.c` produces from the
-older `.Rdata` dataset and exactly what `applications/abm_system_fit_qvarma.c`
+older `.Rdata` dataset and exactly what `simulation/abm_system_fit_qvarma.c`
 reads, so the fit does not know or care which of the two wrote a given file,
 and there is no extraction pass after this one. Both writers and every reader
-go through the same four functions in `applications/abm_system.h`, so the
+go through the same four functions in `simulation/abm_system.h`, so the
 layout is written down once.
 
 That header is the one place the layout is defined, and every output of the
@@ -392,6 +348,10 @@ file is rewritten in full rather than patched textually, and the 101 fields of
 the baseline that the design does not touch come through unchanged.
 
 ## Cost, and what the cost estimate rests on
+
+Everything in this section and the ones below it was measured on the first
+dataset, 600-period runs with seeds shared across configurations; a run is now
+387 periods.
 
 Before the run, storage was projected from the first configuration of the
 older dataset: its 108 replications, re-extracted through the current writer,
@@ -464,31 +424,31 @@ other's results and put a million small writes on a shared filesystem.
 ### Running it
 
 `bin/abm_system_simulate` is the whole experiment in one process, which is the
-serial 147 core-hours. `applications/abm_system_simulate_all.sh` is that
+serial 147 core-hours. `simulation/abm_system_simulate_all.sh` is that
 process run several times over disjoint stretches of the design, at the
 concurrency the table above says this machine peaks at:
 
-    ./applications/abm_system_simulate_all.sh                   8 shards, the whole design, 1000 replications
-    ./applications/abm_system_simulate_all.sh 8 1 16 20         a pilot: 16 configurations, 20 replications
+    ./simulation/abm_system_simulate_all.sh                   8 shards, the whole design, 1000 replications
+    ./simulation/abm_system_simulate_all.sh 8 1 16 20         a pilot: 16 configurations, 20 replications
 
 The script splits the configuration range into contiguous shards, starts one
 process per shard, holds the machine awake for the duration with
 `systemd-inhibit`, waits, and writes
-`out/applications/abm_system_simulate_all_provenance.txt`: which model binary
+`out/simulation/abm_system_simulate_all_provenance.txt`: which model binary
 and which design were used with their checksums, the shard boundaries, the wall
 time, the number of archives on disk and the size they take. One log per shard
-goes to `out/applications/abm_system_simulate/`.
+goes to `out/simulation/abm_system_simulate/`.
 
 Nothing about how results are stored is decided there. Every process writes
 through `abm_system_write_batch`, so the archives are the same compressed `.npz`
 files with the same six columns whichever route produced them.
 
 Two things the script refuses, both because
-`applications/abm_system_fit_qvarma.c` fits every subdirectory it finds and
+`simulation/abm_system_fit_qvarma.c` fits every subdirectory it finds and
 cannot tell one dataset from another.
 
 It refuses an output directory holding subdirectories this experiment did not
-write. `out/dataset/abm_system` now holds the thousand `cop_NNNN` directories of
+write. `out/simulation/abm_system` now holds the thousand `cop_NNNN` directories of
 the design run; the hundred the older `.Rdata` route produced were moved to
 `out/dataset/abm_system_rdata`, which is where
 `applications/abm_system_convert_rdata.c` writes by default now and which it
@@ -496,7 +456,7 @@ refuses to leave. Either move an old dataset aside or set
 `ABM_SYSTEM_OUTPUT_DIR` to somewhere else.
 
 It also refuses an output directory filled under a different parameter design. A
-configuration number is a row index into `out/dataset/abm_system_design.csv` and
+configuration number is a row index into `out/simulation/abm_system_design.csv` and
 means nothing without it, so a design redrawn with `abm_system_design --force`
 renumbers every stored replication, every fit and every confidence set entry at
 once. The launcher writes the design's md5 to `<output>/.design_md5` the first
@@ -504,7 +464,7 @@ time it fills a directory and compares it on every later run, so adding to a
 directory under a redrawn design stops rather than mixing two meanings of
 `cop_NNNN`. The dataset this experiment produced carries
 `c844833d45ae7e18df857527ffefbab3`, the same checksum
-`out/applications/abm_system_simulate_all_provenance.txt` recorded at the time.
+`out/simulation/abm_system_simulate_all_provenance.txt` recorded at the time.
 Redrawing the design is refused by `abm_system_design` itself unless forced, so
 this is the second of two locks on the same door rather than the only one.
 
@@ -556,7 +516,7 @@ macOS or Windows a run that hangs would hang indefinitely, and the driver
 waiting on it would wait with it. Whatever runs this on those platforms needs
 its own timeout.
 
-`applications/abm_system_simulate_all.sh` is written against GNU userland:
+`simulation/abm_system_simulate_all.sh` is written against GNU userland:
 `readlink -f`, `stat -c`, `md5sum`, `du -sh`, `date -d @epoch` and
 `systemd-inhibit`. The inhibitor is already optional, the rest are not.
 `bin/abm_system_simulate` itself uses no Linux-only interface, so on a platform
@@ -585,7 +545,7 @@ The projections from the pilot were 42.5 hours and 14.1 GB against 41.6 and 15,
 so the rate carried and the size was 6% light. Not one replication was rejected:
 no configuration in the design produced a run that exited badly, wrote to the
 model's error log, came back the wrong shape, or contained a missing or infinite
-value. `out/applications/abm_system_simulate_all_provenance.txt` holds the same
+value. `out/simulation/abm_system_simulate_all_provenance.txt` holds the same
 numbers alongside the checksums of the design and the model binary that produced
 them.
 
