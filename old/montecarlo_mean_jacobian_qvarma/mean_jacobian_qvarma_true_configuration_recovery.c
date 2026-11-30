@@ -52,7 +52,7 @@ smallest mean loss, and the configurations in the set, space separated.
 Requires out/applications/abm_system_fit_qvarma/,
 out/applications/abm_system_fit_lp/ and out/dataset/abm_system/, and rebuilds
 none of them. Progress goes to stderr. Each model's response cache is read from
-out/montecarlo/sweep_grid_response_cache/, and built there when missing.
+out/old/montecarlo_mean_jacobian_qvarma/sweep_grid_response_cache/, and built there when missing.
 */
 
 #include "montecarlo/recovery_loss.h"

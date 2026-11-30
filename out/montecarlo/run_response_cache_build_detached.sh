@@ -5,7 +5,7 @@
 # Capped at 12 GB of address space, since no systemd user session is reachable
 # to cap resident memory; the cache file is mapped, so its 4.2 GB count towards
 # that cap.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 MODEL=${1:?give a model label}
 LOG=out/montecarlo/response_cache_build/run_response_cache_build_$MODEL.log
 mkdir -p out/montecarlo/response_cache_build

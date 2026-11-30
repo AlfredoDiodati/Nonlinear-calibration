@@ -16,7 +16,7 @@ Whether old/naive_mae_loss/montecarlo/fit_metric.h computes the fit metric it de
 4. The responses of one real series, cop_0191 run 706 (the single benchmark of
    docs/MONTECARLO_VALIDATION.md): the four local-projection vectors
    fit_metric_responses builds against the ones stored in
-   out/montecarlo/sweep_grid_response_cache/, and the t-QVARMA vector from the
+   the cache folders of response_cache_model_dir, and the t-QVARMA vector from the
    cached fit's own parameters against the stored one. The t-QVARMA refitted
    from those parameters is reported, not checked, since the solver may still
    move.
@@ -122,8 +122,8 @@ static void d_holds_out(FILE *report) {
 
 /* The stored response of one run, read from its cache file directly. */
 static int stored_response(int model, int sample, int n_samples, int n_replicates, int run, float *out) {
-    char path[256];
-    snprintf(path, sizeof path, "%s/%s.f32", RESPONSE_CACHE_DIR_DEFAULT, model_label[model]);
+    char path[640];
+    response_cache_path(model, RESPONSE_CACHE_DIR_DEFAULT, path, sizeof path);
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
     int header[4];

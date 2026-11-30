@@ -15,7 +15,7 @@
 # Outputs in out/montecarlo/mean_jacobian_qvarma_split/. Capped at 14 GB of
 # address space, since no systemd user session is reachable to cap resident
 # memory; the mapped response caches count towards it.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../../.." || exit 1
 export LC_ALL=C
 CHECK=out/montecarlo/mean_jacobian_qvarma_split
 LOG=$CHECK/run_mean_jacobian_qvarma_split.log

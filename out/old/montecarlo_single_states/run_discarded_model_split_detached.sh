@@ -16,7 +16,7 @@
 #
 # Outputs in out/montecarlo/discarded_model_split/. Capped at 7 GB of address
 # space, since no systemd user session is reachable to cap resident memory.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../../.." || exit 1
 export LC_ALL=C
 CHECK=out/montecarlo/discarded_model_split
 LOG=$CHECK/run_discarded_model_split.log

@@ -21,7 +21,7 @@
 #
 # Capped at 12 GB of address space, since no systemd user session is reachable
 # to cap resident memory; the mapped caches count towards it.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../../.." || exit 1
 LOG=out/montecarlo/differenced_lp_seri_grids.log
 step() { echo "$1 $(date '+%F %T')" >> "$LOG"; }
 step "started"

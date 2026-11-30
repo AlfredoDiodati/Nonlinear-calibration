@@ -1,6 +1,7 @@
 /*
 Whether the response caches the grids read under the three state weights other
-than lpirfs' (out/montecarlo/sweep_grid_response_cache/) hold, at every
+than lpirfs' (response_cache_path of montecarlo/response_cache.h, under
+out/old/ since their experiments are discarded) hold, at every
 configuration and run, exactly the responses the fits of that weight stored.
 
 For each weight, every archive of that weight is read by
@@ -55,15 +56,15 @@ int main(void) {
     int n_samples = 0;
     LpSample *samples = lp_list_samples(LP_FIT_DIR_DEFAULT, &n_samples);
     int n_replicates = lp_count_replicates(LP_INPUT_DIR_DEFAULT, samples[0].name);
-    fprintf(report, "%d configurations, %d runs each, caches in %s\n\n", n_samples, n_replicates,
-            PRODUCTION_CACHE_DIR);
+    fprintf(report, "%d configurations, %d runs each, the caches the grids read (response_cache_path)\n\n",
+            n_samples, n_replicates);
 
     for (int weight = 0; weight < 3; weight++) {
         ResponseCache cache[3];
         for (int part = 0; part < 3; part++) {
             int model = state_model[weight][part];
             char path[700];
-            snprintf(path, sizeof path, "%s/%s.f32", PRODUCTION_CACHE_DIR, model_label[model]);
+            response_cache_path(model, PRODUCTION_CACHE_DIR, path, sizeof path);
             struct stat st;
             int present = stat(path, &st) == 0;
             check(report, present, path);

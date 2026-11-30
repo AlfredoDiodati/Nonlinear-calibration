@@ -12,7 +12,7 @@ entry across configuration j's 999 runs other than s, divisor 998, averaged
 over the entries. Then s = d / sqrt(sigma2) and v = 1 / (1 + s).
 
 Reads out/old/naive_mae_loss/montecarlo/sweep_grid.csv.gz and the response
-caches in out/montecarlo/sweep_grid_response_cache/, which bin/sweep_grid
+caches in the cache folders of response_cache_model_dir, which bin/sweep_grid
 builds; a missing cache is built from out/applications/abm_system_fit_qvarma/,
 out/applications/abm_system_fit_lp/ and out/dataset/abm_system/ the same way.
 Writes out/old/naive_mae_loss/montecarlo/fit_metric_oracle.csv.gz, one row per

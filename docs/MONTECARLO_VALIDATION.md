@@ -551,6 +551,291 @@ grid: the table below and the Seri reports of `montecarlo/` read it, and the
 full-sample grid is in `old/montecarlo_full_sample_mean_seri/`
 (docs/OLD_EXPERIMENTS.md).
 
+## Removing the finite-sample bias of the responses
+
+The procedure of `docs/bias_expansion_requirements.md` for the linear
+projection and both states of the state-dependent projection under the causal
+HP cycle at the estimated lambda; the t-QVARMA is not part of it. The loss of
+the grid above removes the variance term of the expected squared error and
+leaves the bias b of the estimated responses on both sides. This grid uses
+that document's loss (3.3): the variance term removed, each configuration's
+responses less its simulation bias, and the benchmark's responses less their
+own bias, estimated by the circular block bootstrap of the benchmark's series
+alone, as it would be on the US data. It is compared with the naive grid
+(nothing subtracted) and the grid above, which already exist.
+
+Everything else is the held-out-mean grid's: reference runs 900 to 999 of
+every configuration (M = 100, c = M / (M + 1)) give the mean response and the
+simulation bias and nothing else; benchmarks and loss rows are runs 0 to 899,
+the benchmark's run index held out of every column; `seri_mcs` at alpha 0.05;
+900,000 benchmarks per model. The runs reuse the seeds across
+configurations, which the held-out run index only partly offsets; the naive
+and adjusted grids share that, so it does not separate the three. The document's repetition
+with M doubled is not run.
+
+Since 2026-11-29 the computation is et_al's: `lp/lp_bias.h` for both biases,
+`lp_lin_regressions` and `lp_nl_regressions` for the regressions of every
+horizon, `LpSpec.rows` for the rows, and the block bootstrap and resampled-row
+least squares of `random/block_bootstrap.h` and `regression.h`, documented in
+et_al's `docs/LP_BIAS_DOCUMENTATION.md` and `docs/BLOCK_BOOTSTRAP_DOCUMENTATION.md`.
+The project keeps the loops over configurations and benchmarks, the files and
+the grid (`montecarlo/bias_expansion_files.h`). The subsections below record
+the project-local first implementation, whose code, tests, studies and
+benchmark are now in `old/montecarlo_bias_expansion_local_code/` and their
+outputs in `out/old/montecarlo_bias_expansion_local_code/`; a path they give
+under `montecarlo/`, `tests/`, `studies/` or `benchmarks/` is there. Against
+that implementation, on the same configurations and seeds (2026-11-29):
+
+- Each horizon on its own rows: the benchmark bootstrap of runs 0 to 15 of
+  `cop_0001` gives the same block lengths and draw counts and estimates within
+  2.1e-13 of the largest entry; the simulation bias of the first 32
+  configurations is within 2.0e-9 of its largest entry (linear) and 1.2e-9
+  (both states), a gap whose source was not isolated and which is far below
+  the Monte Carlo error of the estimate itself.
+- Common rows: the same benchmarks, the same block lengths and draw counts,
+  estimates within 5.1e-8 of the largest entry, the float32 rounding of the
+  stored file against the study's doubles.
+
+### The regressions: every horizon on all its periods
+
+The estimator is the one the stored fits used, et_al's `lp_lin_and_nl_causal`:
+horizon h regresses y at t + h - 1 on the 4 lags at t over every t for which
+the target exists, 393 rows at horizon 1 down to 379 at horizon 15 for the 397
+fitted periods of a 400-period run. The document's Section 1 asks for every
+horizon on the same rows; only its bootstrap of the benchmark's own bias would
+need that, and that bootstrap is run on each horizon's own rows instead, so
+the requirement is not followed. The response caches the grids already read
+are therefore the responses here. The bias needs what the stored fits do not
+keep, every coefficient of every equation and x'x / m of every horizon, so the
+regressions are solved again where the bias needs them
+(`montecarlo/lp_regressions.h`). The state weight F_t is et_al's
+`lp_nl_causal` weight at the lambda `hp_estimate` finds on the run's own
+switching series, treated as data, a column of the design.
+
+Each response is the horizon's first-lag coefficients times d, and the
+document's Section 1 takes a response to be a function of its horizon's
+coefficients only. So d is held as given: the bias is that of the first-lag
+coefficients carried through d, horizon 0 (d itself) has bias 0, and the bias
+of d and of the product is not estimated.
+
+`tests/lp_regressions_correctness.c` (passed 2026-11-28, runs 0 to 9 of
+`cop_0001` and `cop_0500`): lambda equals the stored fits' exactly; x'x / m of
+every horizon, d and every response agree with a long double reference built
+from the definitions to 4.4e-15, 9.6e-14 and 4.9e-13 relative; every response
+agrees with et_al's `lp_lin_and_nl_causal` to 5.5e-13; the bootstrap's
+count-weighted solve agrees with the gathered-row solve to 5.3e-10.
+
+### The simulation bias
+
+For each configuration, model and horizon, from its 100 reference runs, the
+least squares case of the document's (5.10): b_beta = -H_hat^-1 C_hat, with
+H_hat the mean of x'x / m and
+C_hat = (1 / (M - 1)) sum_r (H_r - H_bar)(beta_r - beta_bar)
+(`montecarlo/least_squares_bias.h`), carried to the responses with d at the
+mean of the reference runs' d. No derivative needs computing: with d held
+fixed the responses are linear in the coefficients and the estimating
+equation's second derivative is zero.
+
+`tests/least_squares_bias_correctness.c` (passed 2026-11-28): for a local
+projection of a Gaussian AR(1), c = 0.5, rho = 0.6, T = 100, horizons 1 and 2,
+the formula on 40,000 samples against the empirical bias of 400,000: slope at
+horizon 1 -0.02812 against -0.02817 (Kendall's approximation -0.028), at
+horizon 2 -0.03943 against -0.03958, intercepts 0.03538 against 0.03540 and
+0.04949 against 0.04984; with a strictly exogenous regressor the formula is
+within 2 standard errors of 0.
+
+`make mc-lp_simulation_bias` refits the 100,000 reference runs and writes
+`out/montecarlo/bias_expansion/simulation_bias_lin.f64` and `_nl.f64`
+(`montecarlo/bias_expansion_files.h`) and `lp_simulation_bias_report.txt`
+beside them. Run 2026-11-28, 75 s on 16 threads: no run failed, the refitted
+responses equal the cached ones to 6.0e-8 of the largest response of each
+(state, variable, shock) triple, the precision of the float32 cache. Per
+configuration, the mean over the entries of the squared bias divided by the
+mean response variance of its reference runs has median 0.078 (5% 0.010, 95%
+0.202) for the linear projection and 0.017 (0.005, 0.092) for both states.
+
+### The benchmark's own bias
+
+`montecarlo/lp_benchmark_bias.c` follows the document's Section 6 on each
+benchmark's series: the block length by the Politis-White rule
+(`montecarlo/block_bootstrap.h`) on the per-row gradient series of every
+first-lag coefficient of every horizon over that horizon's rows (375 series
+for the linear model, 750 for the state-dependent one), the median of the
+lengths, one length per model; every horizon then drawn by its own circular
+block bootstrap of its own rows at that length, solved from its count-weighted
+normal equations, the responses formed with d held at the benchmark's own;
+the estimate is the document's (6.2), the mean over the draws of
+g(beta*) - g(L*) with the linear term
+L* = beta_d + (x'x)^-1 x' W (y - x beta_d) of (6.1); draws from 500 in steps of
+500 until every entry's Monte Carlo standard error is at most 0.01 times the
+standard deviation of that entry over the draws, the document's rule since its
+revision of 2026-11-28. The document sets no largest number of draws; the
+program stops a benchmark at 100,000 and records whether the rule was met.
+The document's check at lengths l - 2 to l + 2 is not run in the Monte Carlo.
+
+`tests/block_bootstrap_correctness.c` (passed 2026-11-28): the block length
+equals a second implementation on 500 AR(1) series of 379 points; on an AR(1)
+with rho 0.5 and 100,000 points it is 65 against the population value 64.4;
+every row appears once per draw on average.
+
+On runs 0 to 31 of `cop_0001`, under the earlier version on common rows, the
+stopping rule was never met: every benchmark used 10,000 draws per model.
+`benchmarks/lp_bootstrap_cost.c` (2026-11-28, run 0 of `cop_0001`, 1000 draws,
+block length 2) times one draw of every horizon. Gathering the drawn rows and
+solving through BLAS made each of 16 side-by-side benchmarks about 8 times
+slower than one alone, hence the count-weighted solve. Changes measured on it,
+the two builds alternated 3 times in both orders, 16 threads side by side:
+
+- Kept: accumulating four drawn rows per pass over the normal equations. Per
+  thread per draw, 941 to 1155 microseconds before against 496 to 583 after
+  for the linear model, 2375 to 2804 against 1342 to 1600 for the
+  state-dependent one, 0.53 and 0.56 of the time within each pair. The
+  weighted solve still agrees with the gathered-row solve to 4.5e-10.
+- Kept: copying each group of four drawn rows into local arrays, regressors
+  and regressors times counts, before accumulating, and forming
+  x' W (y - x beta_d) with the targets' index innermost. Both outputs are
+  equal byte for byte to the version before (16 benchmarks of `cop_0001`,
+  both bootstrap versions, every estimate and setting). Alternated 3 times in
+  both orders on the 16 benchmarks: 0.87 to 0.92 of the time within each pair
+  for the per-horizon bootstrap (5.9 to 7.0 s against 6.5 to 7.9 s), 0.67 to
+  0.70 for the common-rows one (1.60 to 1.66 s against 2.35 to 2.42 s). Eight
+  rows per pass, and two columns per pass over the local arrays, were slower.
+- Kept: accumulating x' W u, u the residuals of the benchmark's own fit, in
+  place of x' W y, since x' W y = x' W x beta_d + x' W u; beta* - beta_d is
+  then solved from it directly and the first-lag rows of L* - beta_d are one
+  product with the rows of (x'x)^-1 of those coefficients, computed once per
+  horizon. Same draw counts, estimates equal to the float32 precision of the
+  stored file (largest gap 1.7e-9 of the largest entry), 0.83 to 0.91 of the
+  time within each pair. On common rows the same identity lets each draw
+  compute only the first-lag rows (`studies/lp_bootstrap_common_rows.c`):
+  same draw counts, estimates within 3e-11, 0.61 to 0.63 of the time.
+- Rejected: fused multiply-add (`-ffp-contract=fast`), equal times within each
+  pair once the identity above was in; a Cholesky factor updating whole rows
+  of the upper triangle, equal in one pair and 1 to 7% faster in the others,
+  at the 0.1 s resolution of the program's own clock.
+- Rejected: building the state-dependent normal equations from three weighted
+  sums of z z', since its rows are [1, (1 - F) z, F z]. In isolation the
+  accumulation took 0.81 of the time; in the whole draw 0.55 to 0.58 of the
+  original's, against 0.54 to 0.57 without it.
+
+So one draw of every horizon of both models costs about 1.9 ms per thread, at
+10,000 draws about 1.2 s of wall time per benchmark on 16 threads, about 300
+hours for the 900,000.
+
+`studies/lp_bootstrap_control_variate.c` measured the linear term before the
+document adopted it: under the circular block bootstrap every row's expected
+count is exactly 1, so L* has bootstrap mean beta_d exactly and subtracting
+its responses leaves the bias estimate unbiased. On run 0 of `cop_0001` to
+`cop_0016`, 10,000 draws, the same draws for both: the standard error falls to
+0.267 of the plain mean's (median over entries; 5% 0.234, 95% 0.337, largest
+0.581) for the linear model and 0.427 (0.370, 0.517, largest 0.797) for the
+state-dependent one; the two estimates differ by 0.65 and 0.60 plain standard
+errors at the median. The rule of the first version of the document, every
+entry's standard error at most 10% of its bias, was met by neither estimator
+on any of the 16 benchmarks within 10,000 draws.
+
+`tests/lp_regressions_correctness.c` checks the linear term (passed
+2026-11-28): x' W (y - x beta_d) from the solve equals its definition to
+6.9e-14, and over 4000 draws the mean of L* - beta_d is within 2.3 standard
+errors of 0 for every one of the 205 coefficients of horizon 8 of the
+state-dependent model.
+
+With the linear term and the revised rule, a test build over runs 0 to 15 of
+`cop_0001` (16 benchmarks side by side on 16 threads, out/montecarlo/bias_expansion/control_variate_trial/)
+met the rule on every benchmark: after 1000 to 1500 draws for the linear model
+and 2500 to 3500 for the state-dependent one, block lengths 2 and 3, 6.0 s of
+wall time for the 16, so about 0.37 s per benchmark and about 93 hours for the
+900,000.
+
+The document's own version, every horizon on the 379 common rows and one draw
+shared by all horizons, is `studies/lp_bootstrap_common_rows.c`, on the same
+16 benchmarks, models, seeds, control variate and rule. Its checks passed
+(2026-11-28): the coefficients of horizons 1, 8 and 15 against a long double
+reference to 1.8e-13, horizon 15 against the per-horizon fit on the same rows
+to 2.1e-13, x' W (y - x beta_d) against its definition to 1.4e-13, and over
+4000 draws the mean of L* - beta_d within 3.8 standard errors of 0 for every
+one of the 3075 coefficients of the state-dependent model. The rule stopped
+after 1000 to 2000 draws for the linear model and 2500 to 3500 for the
+state-dependent one, block lengths 2 and 3. The two programs alternated 3
+times in both orders on 16 threads, the 16 benchmarks taking 1.88 to 2.24 s on
+common rows against 5.9 to 7.3 s per horizon, 0.31 to 0.32 of the time within
+each pair: about 0.13 s per benchmark, 29 to 35 hours for the 900,000, before
+the refit of every run on common rows (about 9 minutes) and the reruns of the
+naive and adjusted grids on them. The per-horizon program's time also covers
+reading the 16 runs, which the study reads before its clock starts. Those
+were the times before the changes listed above under Kept that came after
+the four-row accumulation. With all of them, the two alternated again 3 times
+in both orders (2026-11-28): 4.4 to 5.1 s per horizon against 0.91 to 1.08 s
+on common rows for the 16 benchmarks, so 69 to 80 hours against 14 to 17 for
+the 900,000. Which of the two is used is not decided.
+
+### Running it
+
+- The rows are the make variable `BIAS_EXPANSION_ROWS`: `LP_ROWS_COMMON`, the
+  default and the first test, or `LP_ROWS_PER_HORIZON`, the final version.
+  Each has its own binaries (`bin/<program>_common_rows`, `_per_horizon`) and
+  its own outputs, `out/montecarlo/bias_expansion/common_rows/` and
+  `.../per_horizon/` (`montecarlo/bias_expansion_files.h`).
+- On common rows, first `make mc-lp_common_rows_response_cache`: every run's
+  responses on common rows, the grid's input there (per horizon the grids'
+  own caches are). Then, for either setting, `make mc-lp_simulation_bias`,
+  `make mc-lp_benchmark_bias` and `make mc-bias_corrected_true_configuration_recovery`.
+  Each resumes after an interruption or skips what is done.
+- `make mc-bias_corrected_recovery_report` writes
+  `bias_corrected_recovery_report.txt` in the setting's directory: per model,
+  for the naive, adjusted and bias-corrected grids on the benchmarks all three
+  hold, the share of benchmarks whose set holds the true configuration, holds
+  it alone, has it first by mean loss, its mean rank and the set sizes; the
+  agreement of each pair; the bootstrap's block lengths and draws. The naive
+  and adjusted grids are those on each horizon's own rows, so on common rows
+  the comparison is across estimators until they are run on common rows too.
+- The bootstrap (`mc-lp_benchmark_bias`) and the grid
+  (`mc-bias_corrected_true_configuration_recovery`) can share their work with
+  other Linux machines on the same private network, through et_al's
+  `cluster/cluster.h` (its `docs/CLUSTER_DOCUMENTATION.md`):
+  - On each other machine, start a deploy daemon once, from a scratch
+    directory: copy any of the two binaries there and run it with
+    `--cluster-daemon` (`--cluster-port N` to move it off port 9420). The
+    daemon receives the binary this machine runs and starts it as a worker, so
+    nothing is rebuilt there. It needs TCP and UDP on the port and TCP on the
+    port plus one open, and it runs whatever it is sent: never on an untrusted
+    network.
+  - The other machine needs no et_al and no repository, only the shared
+    libraries the binary links: OpenBLAS, libgfortran, libgomp and glibc 2.34 or
+    newer. The binaries are built for `BIAS_MARCH` (Makefile), x86-64-v3 on
+    x86-64 by default, so every machine must support AVX2 and FMA; set
+    `BIAS_MARCH=x86-64` for an older one.
+  - For the grid on common rows, each worker reads every run's responses from
+    its own copy of the response cache:
+    `out/montecarlo/bias_expansion/common_rows/response_cache/*.f32`, 1.6 GB
+    for the linear projection and 3.2 GB for the nonlinear one, copied to the
+    same relative path under the daemon's directory (`WORKER_RESPONSE_CACHE_DIR`
+    in the grid's source). Check the copies against `sha256sum` of the
+    originals. Per horizon the cache is not one file, and that grid runs on
+    this machine alone.
+  - `CLUSTER_ADDRS` in the environment lists the other machines, `"ip"` or
+    `"ip:port"` separated by spaces; unset, they are found by broadcast;
+    `none` keeps the job on this machine. With no other machine the job runs
+    here as before.
+  - Equivalence with one machine, on configurations cop_0001 and cop_0002
+    (runs 0 to 899, both projections, 1,800 benchmarks), this machine plus a
+    4-core one: the bootstrap's linear-projection bias is identical in every
+    bit, and the nonlinear one in 1,799 of 1,800 benchmarks, the last differing
+    by 3.1e-13 relative (the other machine's BLAS). The grid's first 640
+    linear-projection rows (runs 0 to 319) are identical byte for byte; the
+    test was stopped there.
+  - Speed, same two machines: the bootstrap on those two configurations took
+    87.8 s per configuration here alone and 63.8 s on both. On the full
+    common-rows grid, the nonlinear projection took 0.020 s per benchmark on
+    both machines against 0.027 to 0.030 s here alone (averages over the
+    benchmarks of a session, 2026-11-30).
+- Discarded on 2026-11-28: a first version with every horizon on the same 379
+  rows, its code in `old/montecarlo_bias_expansion_common_rows/` and its
+  refitted caches in `out/old/montecarlo_bias_expansion_common_rows/`; and a
+  grid under loss (3.2) and one with only the simulation bias removed, stopped
+  within minutes, the first duplicating the grid above, the second not wanted,
+  their rows and launcher in `out/old/montecarlo_bias_expansion_discarded_losses/`.
+
 ## The four grids under the other three state weights
 
 Besides the state-dependent projection of lpirfs' weight, the two-sided HP
@@ -568,7 +853,8 @@ rerun.
 
 Each grid finds its finished result, unpacks it into its progress file, runs
 only the new models and writes the result again with all of them. The results
-as they were before are kept in `out/montecarlo/before_state_weights/`. The two
+as they were before are kept in
+`out/old/montecarlo_other_state_weights/before_state_weights/`. The two
 Seri grids ran all nine; the rows of every discarded model were then moved to
 the two folders of `out/old/` above, so each grid's result holds three models,
 and the bootstrap grids, when started, run only model 13, both states under
@@ -577,9 +863,14 @@ The programs that compare grids against the naive grid
 (`seri_against_naive_grid`, `seri_against_naive_by_configuration`) and the
 programs under `old/` stay on the original five models.
 
-The response caches of the nine models are in
-`out/montecarlo/sweep_grid_response_cache/`, built 2026-11-19, about 11 minutes
-per state model and seconds per both-states model.
+The response caches of the nine models were built 2026-11-19, about 11 minutes
+per state model and seconds per both-states model. Only
+`lp_nl_causal_hp_estimated_lambda.f32` is in
+`out/montecarlo/sweep_grid_response_cache/`; since 2026-11-28 the state models'
+are in `out/old/montecarlo_single_states/sweep_grid_response_cache/` and the
+other two both-states ones in
+`out/old/montecarlo_other_state_weights/sweep_grid_response_cache/`
+(`response_cache_model_dir`).
 `tests/response_cache_state_weight_correctness.c` checks the cache under every
 weight against the archives on three configurations, and that lpirfs' caches
 are unchanged byte for byte. `tests/response_cache_state_weight_archive_agreement.c`
@@ -644,7 +935,8 @@ started, so the bootstrap columns of C, E and C E in the identification table
 are "-". Seri corrected ran at about 0.02 s per benchmark (0.0196 s over its
 first 1.54 million) and finished on 2026-11-22.
 
-`out/montecarlo/run_discarded_model_split_detached.sh` (run 2026-11-24, after
+`out/old/montecarlo_single_states/run_discarded_model_split_detached.sh` (run
+from `out/montecarlo/` 2026-11-24, after
 the Seri launcher finished) moves the rows of the discarded models out of the
 four results with `bin/single_state_rows_split` and
 `bin/other_state_weights_rows_split`, checks test builds of the Seri and
@@ -652,7 +944,8 @@ bootstrap corrected grids, in their `montecarlo/` version and their two old
 copies, against the parted results (run 0 of `cop_0001` to `cop_0064`, models
 0 to 13 for Seri and 0 to 4 for the bootstrap grid, byte for byte), and
 rewrites every report of `montecarlo/` and of both old folders. Outputs and log
-in `out/montecarlo/discarded_model_split/`.
+in `out/old/montecarlo_single_states/discarded_model_split/`, moved there with
+the script on 2026-11-28.
 
 ## One table for the four grids
 
@@ -721,10 +1014,12 @@ them, each by the same script with a flag and into its own tree
 (`applications/lp_system.h`, `LpSystemStateWeight`):
 
 - `--causal-hp`: the cycle at `t` from periods `1..t` only, et_al's
-  `lp_lin_and_nl_causal`, at lambda 1600; `abm_system_fit_lp_causal_hp/`.
+  `lp_lin_and_nl_causal`, at lambda 1600; `abm_system_fit_lp_causal_hp/`, under
+  `out/old/montecarlo_other_state_weights/` since its experiment is discarded.
 - `--estimate-lambda`: the two-sided cycle at the lambda et_al's `hp_estimate`
   finds by maximum likelihood on each replicate's own switching series;
-  `abm_system_fit_lp_estimated_lambda/`.
+  `abm_system_fit_lp_estimated_lambda/`, also under
+  `out/old/montecarlo_other_state_weights/`.
 - both flags: the causal cycle at that estimated lambda;
   `abm_system_fit_lp_causal_hp_estimated_lambda/`.
 
@@ -821,7 +1116,9 @@ What is reused is that pipeline's **output**:
 model is estimated anywhere in this experiment.
 
 `montecarlo/response_cache.h` holds every run's response vector under one model
-as float32, in `out/montecarlo/sweep_grid_response_cache/<model>.f32` (2.1 GB
+as float32, in `out/montecarlo/sweep_grid_response_cache/<model>.f32`, or for a
+model whose experiment is discarded under the out/old/ folder of that
+experiment (`response_cache_model_dir`) (2.1 GB
 for the t-QVARMA, 1.6 GB per local projection, 3.2 GB for both states, ignored
 by git). The files were built from the fits by the naive-loss grid between
 2026-09-29 and 2026-10-05, after the last local-projection refit (2026-09-27)

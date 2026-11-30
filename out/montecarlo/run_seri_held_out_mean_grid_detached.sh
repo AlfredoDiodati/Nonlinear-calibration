@@ -8,7 +8,7 @@
 #
 # Capped at 12 GB of address space, since no systemd user session is reachable
 # to cap resident memory; the 4.2 GB cache is mapped and counts towards it.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 GRID=seri_held_out_mean_true_configuration_recovery
 LOG=out/montecarlo/seri_held_out_mean_grid.log
 echo "started $(date '+%F %T')" >> "$LOG"

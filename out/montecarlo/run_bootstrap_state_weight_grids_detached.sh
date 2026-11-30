@@ -17,7 +17,7 @@
 #
 # Capped at 10 GB of address space, since no systemd user session is reachable
 # to cap resident memory.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 LOG=out/montecarlo/bootstrap_state_weight_grids.log
 echo "started $(date '+%F %T')" >> "$LOG"
 make bin/true_configuration_recovery bin/uncorrected_true_configuration_recovery >> "$LOG" 2>&1 || exit 1

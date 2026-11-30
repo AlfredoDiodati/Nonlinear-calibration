@@ -19,11 +19,12 @@ fits.
    this folder run the linear and the both-states model while no other
    program runs any of them.
 3. The stored fits, for runs 0 to 9 of cop_0001, cop_0500 and cop_1000: each
-   row of out/applications/abm_system_fit_lp_differenced/ and
-   out/applications/abm_system_fit_lp_differenced_causal_hp_estimated_lambda/
+   row of out/old/montecarlo_differenced_lp/abm_system_fit_lp_differenced/ and
+   out/old/montecarlo_differenced_lp/abm_system_fit_lp_differenced_causal_hp_estimated_lambda/
    equals, bit for bit, a fit computed here by lp_system_fit_record on the
    differenced series, and does not match the undifferenced series.
-4. The response caches the grids read (out/montecarlo/sweep_grid_response_cache/),
+4. The response caches the grids read
+   (out/old/montecarlo_differenced_lp/sweep_grid_response_cache/),
    for all 1000 runs of the same three configurations: the differenced linear
    and both-states caches equal the archive's responses cast to float, both
    states being state 1 followed by state 2. Exact equality.

@@ -148,9 +148,10 @@ prerequisites, so `make old-abm_system_winner_irf` reruns the US loss table and
 confidence set first. The Python scripts and the two shell drivers run from the
 repository root, for example `./old/naive_mae_loss/montecarlo/fit_metric_run.sh`.
 
-The response caches the grid built, `out/montecarlo/sweep_grid_response_cache/`,
-stay where they are: they hold the responses, not the loss, and the Monte Carlo
-under the corrected loss reads them.
+The response caches the grid built stay where `montecarlo/response_cache.h`
+(`response_cache_model_dir`) keeps them: `lp_lin.f32` in
+`out/montecarlo/sweep_grid_response_cache/`, the other four, of models whose
+experiments are discarded, under the out/old/ folder of each, below.
 
 Checked after the move: the moved programs build without warnings, and
 `bin/abm_system_mcs`, `bin/fit_metric_report` and
@@ -189,7 +190,8 @@ than the models.
 `single_state_rows_split.c` moved the single-state rows of the four results of
 `out/montecarlo/` once the Seri grids finished, with a byte-for-byte check that
 the two parts are a partition of each result. The grids' results before the new
-state weights were added stay whole in `out/montecarlo/before_state_weights/`.
+state weights were added stay whole in
+`out/old/montecarlo_other_state_weights/before_state_weights/`.
 
 | folder | programs |
 | --- | --- |
@@ -202,8 +204,13 @@ restricted to the single-state models (`model_is_single_state` of
 old-single_state_<grid>`; the bootstrap comparisons with `make
 old-single_state_corrected_against_uncorrected_grid` and `make
 old-single_state_seri_against_bootstrap_grid`. The response caches of the
-states stay in `out/montecarlo/sweep_grid_response_cache/`, since both states
-in one vector is stacked from them.
+states, under all four weights, are in
+`out/old/montecarlo_single_states/sweep_grid_response_cache/`; a both-states
+cache, including the one the grids of `montecarlo/` read, is stacked from them
+when it has to be built. `out/old/montecarlo_single_states/discarded_model_split/`
+and `run_discarded_model_split_detached.sh` beside it are the split of the
+single-state and other-weight rows (run from `out/montecarlo/`, moved here
+2026-11-28).
 
 ## The t-QVARMA at the mean of D_t, `old/montecarlo_mean_jacobian_qvarma/`
 
@@ -229,10 +236,11 @@ them is nearly the same matrix.
 `mean_jacobian_qvarma_rows_split.c` moved the `qvarma` rows of the four
 results of `out/montecarlo/`, with a byte-for-byte check that the two parts are
 a partition of each result. The four results before the split stay whole in
-`out/montecarlo/before_mean_jacobian_qvarma_split/`.
-`out/montecarlo/run_mean_jacobian_qvarma_split_detached.sh` ran the split,
+`before_mean_jacobian_qvarma_split/` there.
+`run_mean_jacobian_qvarma_split_detached.sh`, also there, ran the split,
 checked test builds of the grids against the parted results and rewrote the
-reports; log in `out/montecarlo/mean_jacobian_qvarma_split/`.
+reports; log in `mean_jacobian_qvarma_split/` (all three run from
+`out/montecarlo/`, moved here 2026-11-28).
 
 | folder | programs |
 | --- | --- |
@@ -241,10 +249,10 @@ reports; log in `out/montecarlo/mean_jacobian_qvarma_split/`.
 Each is the program of `montecarlo/` with the same name less the prefix,
 restricted to that model (`model_is_mean_jacobian_qvarma`) and reading and
 writing `out/old/montecarlo_mean_jacobian_qvarma/`. The grids build at -O3
-with `make old-mean_jacobian_qvarma_<grid>`. The model's response cache and the
-code computing it stay in `out/montecarlo/sweep_grid_response_cache/qvarma.f32`
-and `montecarlo/response_cache.h`, which the programs of `old/naive_mae_loss/`
-also read.
+with `make old-mean_jacobian_qvarma_<grid>`. The model's response cache is
+`out/old/montecarlo_mean_jacobian_qvarma/sweep_grid_response_cache/qvarma.f32`,
+which the programs of `old/naive_mae_loss/` also read; the code computing it
+is in `montecarlo/response_cache.h`, shared with `qvarma_growth_states`.
 
 ## The Seri grid with the mean from all runs, `old/montecarlo_full_sample_mean_seri/`
 
@@ -319,10 +327,10 @@ the two differenced models of both Seri results, moved there by
 `differenced_lp_rows_split.c` with a check that the two parts are a partition
 of each result, and `differenced_lp_against_stored_seri_report.txt`, which has
 the numbers above and the paired counts. The two results before the
-differenced models were added stay whole in
-`out/montecarlo/before_differenced/`. `run_differenced_lp_seri_grids_detached.sh`
-and its log are the fits, caches, test and grid runs;
-`run_differenced_lp_split_detached.sh` and its log the split.
+differenced models were added stay whole in `before_differenced/` there.
+`run_differenced_lp_seri_grids_detached.sh` and its log are the fits, caches,
+test and grid runs; `run_differenced_lp_split_detached.sh` and its log the
+split.
 
 | folder | programs |
 | --- | --- |
@@ -331,11 +339,52 @@ and its log are the fits, caches, test and grid runs;
 Each grid is the program of `montecarlo/` with the same name less the prefix,
 restricted to the differenced models (`model_in_differenced_lp_grids` of
 `montecarlo/response_cache.h`) and reading and writing
-`out/old/montecarlo_differenced_lp/`. The fits stay in
-`out/applications/abm_system_fit_lp_differenced/` and
-`out/applications/abm_system_fit_lp_differenced_causal_hp_estimated_lambda/`,
-from `bin/abm_system_fit_lp --difference-cointegrated` (`make
-old-abm_system_fit_lp_differenced` and `make
-old-abm_system_fit_lp_differenced_causal_hp_estimated_lambda`); the four
-models, 15 to 18, and their caches stay in `montecarlo/response_cache.h` and
-`out/montecarlo/sweep_grid_response_cache/`.
+`out/old/montecarlo_differenced_lp/`. The fits, from `bin/abm_system_fit_lp
+--difference-cointegrated` (`make old-abm_system_fit_lp_differenced` and `make
+old-abm_system_fit_lp_differenced_causal_hp_estimated_lambda`), go to
+`out/old/montecarlo_differenced_lp/abm_system_fit_lp_differenced/` and
+`..._differenced_causal_hp_estimated_lambda/`, and the caches of the four
+models, 15 to 18 of `montecarlo/response_cache.h`, to its
+`sweep_grid_response_cache/`. Those fits (14 GB) and caches (7.5 GB) were
+deleted on 2026-11-28 and not rebuilt; the grids' results and the report above
+were computed from them before.
+
+## Both states under the other two state weights and lpirfs', `old/montecarlo_other_state_weights/`
+
+**What it was.** The state-dependent local projection, both states in one
+vector, under three of the four state weights of applications/lp_system.h:
+lpirfs' (two-sided HP cycle at lambda 1600, model `lp_nl`), the causal cycle at
+lambda 1600 (`lp_nl_causal_hp`) and the two-sided cycle at the estimated
+lambda (`lp_nl_estimated_lambda`), through the four grids of `montecarlo/`.
+docs/MONTECARLO_VALIDATION.md, "The four grids under the other three state
+weights", has the setup and the runs.
+
+**Why it is out.** The grids of `montecarlo/` keep the fourth weight, the
+causal cycle at the estimated lambda (`lp_nl_causal_hp_estimated_lambda`).
+
+**Where it is recorded.** `out/old/montecarlo_other_state_weights/`: the rows
+of the three models of the four results, moved there by
+`other_state_weights_rows_split.c`; the results before the new weights were
+added, `before_state_weights/`; the response caches of the three models,
+`sweep_grid_response_cache/`; the fits under the causal cycle at lambda 1600
+and the two-sided cycle at the estimated lambda, on the full sample and both
+188-period windows, `abm_system_fit_lp<window>_causal_hp/` and
+`abm_system_fit_lp<window>_estimated_lambda/` with their manifests; and the US
+fits under the same two weights, `us_lp_fit_causal_hp.*` and
+`us_lp_fit_estimated_lambda.*`. The fits and caches were moved there from
+`out/applications/` and `out/montecarlo/sweep_grid_response_cache/` on
+2026-11-28 (`out/old/move_discarded_model_outputs.sh` and its log);
+`bin/abm_system_fit_lp` and `bin/us_lp_fit` with `--causal-hp` alone or
+`--estimate-lambda` alone now write there (applications/lp_system.h,
+`lp_system_fit_path`). lpirfs' weight shares its tree,
+`out/applications/abm_system_fit_lp/`, with the linear projection the grids
+keep, so that tree stays.
+
+| folder | programs |
+| --- | --- |
+| `old/montecarlo_other_state_weights/` | the four grids `other_state_weights_true_configuration_recovery.c`, `other_state_weights_uncorrected_true_configuration_recovery.c`, `other_state_weights_seri_true_configuration_recovery.c`, `other_state_weights_seri_uncorrected_true_configuration_recovery.c`; the reports `other_state_weights_seri_true_configuration_recovery_report.c`, `other_state_weights_seri_against_naive_grid.c`, `other_state_weights_seri_against_naive_by_configuration.c`, `other_state_weights_response_variance_by_configuration.c`, `other_state_weights_seri_corrected_against_uncorrected_grid.c`, `other_state_weights_identification_table.c`; `other_state_weights_rows_split.c` |
+
+Each is the program of `montecarlo/` with the same name less the prefix,
+restricted to the three models (`model_is_other_state_weight` of
+`montecarlo/response_cache.h`) and reading and writing
+`out/old/montecarlo_other_state_weights/`.

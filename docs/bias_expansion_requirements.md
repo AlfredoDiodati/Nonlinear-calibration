@@ -1,0 +1,449 @@
+# Bias-corrected IRF matching in the Model Confidence Set
+
+## 1. Setting
+
+Let a simulation model generate time series of length $T$ given a parameter vector $\theta$. A finite set of configurations of parameters (CoPs) $\theta_1, \dots, \theta_{m_0}$ is given, indexed by $i \in \mathcal M_0 = \{1, \dots, m_0\}$. Each CoP can be simulated any number of times with independent seeds.
+
+An auxiliary model with parameter $\beta \in \mathbb R^p$ is estimated on the real data and on every simulated series. The estimate $\hat\beta$ solves
+
+$$s_T(\hat\beta) = 0 \tag{1.1}$$
+
+where $s_T(\beta) = T^{-1}\sum_{t=1}^T q_t(\beta)$ is the gradient of the estimation criterion (OLS normal equations or ML score) and $q_t$ its contribution at time $t$. The impulse response at horizon $h = 1, \dots, H$ is
+
+$$IR(h) = g_h(\hat\beta) \tag{1.2}$$
+
+with $g_h$ a known map from $\mathbb R^p$ to $\mathbb R$. When several responses are matched, $h$ indexes response–horizon pairs.
+
+The auxiliary models in scope are the linear local projection (LP) and the state-dependent local projection (NLP), estimated by least squares. In a local projection each horizon $h$ has its own regression, with its own parameter vector $\beta_h \in \mathbb R^{p_h}$, its own estimating equation (1.1) and its own number of rows $T_h$. Everything in Sections 5 and 6 is then applied separately to each horizon's regression, with $p = p_h$, $T = T_h$, $s_T$, $H_T$, $R_T$ and $\beta$ those of that regression, and $g_h$ a function of $\beta_h$ only. The derivatives $q_t$, $\nabla q_t$, $\nabla^2 q_t$, $\nabla g_h$ and $\nabla^2 g_h$ are either available in closed form or computed by automatic differentiation. On every series, simulated or real, all horizon regressions use the same rows: with $w$ the number of lags plus the largest horizon plus one, a series of length $N$ gives $N - w + 1$ rows, one per window of $w$ consecutive observations, and $T_h = N - w + 1$ for every $h$. This makes the simulated and the data IRFs comparable and is required by the bootstrap of Section 6. For a given CoP, the pseudo-true parameter $\beta_0$ is the unique value with $\mathbb E\,s_T(\beta_0) = 0$, and
+
+$$IR^{true}(h) = g_h(\beta_0) \tag{1.3}$$
+
+$IR^d(h)$ denotes the IRF estimated on the real data. It is held fixed, so all results are conditional on the observed data, as in Seri et al. (2021). Its finite-sample bias is treated in Section 6; its zero-mean estimation noise is not. For run $k$ of CoP $i$, with $IR_{k,i}(h) = g_h(\hat\beta_{k,i})$, the loss is
+
+$$L_{k,i} = \frac1H\sum_{h=1}^H\left(IR_{k,i}(h) - IR^d(h)\right)^2 \tag{1.4}$$
+
+The Model Confidence Set (MCS) of Seri et al. (2021, Sections 4.1–4.2) uses $n$ independent runs per CoP with per-run losses $D_{k,i}$, $k = 1, \dots, n$. With $D_i = \mathbb E\,D_{k,i}$ and $\mathcal M^* = \{j : D_j = \min_i D_i\}$, it tests equality of the $D_i$ within a set $\mathcal M$ by a Wald statistic built from the sample means $\bar D_{n,i}$ and sample variances $\hat\sigma_i^2$ of the per-run losses, removes the CoP with the largest $\bar D_{n,i}$ when the test rejects, and iterates. By their Theorem 2,
+
+$$\lim_{n\to\infty} P\left(\mathcal M^* \subset \hat{\mathcal M}_{1-\alpha}\right) \ge 1 - \alpha \tag{1.5}$$
+
+provided that (A1) the vectors $(D_{k,1}, \dots, D_{k,m_0})$ are i.i.d. across $k$, the $D_{k,i}$ are independent across $i$, and $\mathbb E\,D_{k,i}$ is finite, and (A5) $\operatorname{Var}(D_{k,i})$ is finite. Since $\hat\sigma_i^2$ is the sample variance of the per-run losses, no quantity estimated from several of the $n$ runs may enter the loss of a single run.
+
+## 2. Nuisance terms and target
+
+Fix a CoP and a horizon and drop $i$ and $h$. Here $IR_k = g(\hat\beta_k)$ is the IRF implied by the parameters estimated on run $k$; it varies across runs because $\hat\beta_k$ does, and $\mathbb E\,IR_k$ is its average over all runs of the CoP. Write
+
+$$IR_k = IR^{true} + b + e_k \tag{2.1}$$
+
+where $b = \mathbb E\,IR_k - IR^{true}$ is the finite-sample bias and $e_k$ has mean zero and variance $\sigma^2 = \operatorname{Var}(IR_k)$. Then
+
+$$\mathbb E\left(IR_k - IR^d\right)^2 = \left(IR^{true} - IR^d\right)^2 + N \tag{2.2}$$
+
+with
+
+$$N = \sigma^2 + b^2 + 2b\left(IR^{true} - IR^d\right) \tag{2.3}$$
+
+The data IRF has the same structure. With $IR^{true}_d$ the auxiliary-model IRF at the pseudo-true parameter of the data-generating process,
+
+$$IR^d = IR^{true}_d + b_d + u_d \tag{2.4}$$
+
+where $b_d$ is its finite-sample bias at the data length and $u_d$ has mean zero. Conditioning on the data fixes the realization of $IR^d$, but this realization is always centred at $IR^{true}_d + b_d$.
+
+The term $\sigma^2$ in (2.3) is a nuisance in every case: it rewards or penalises CoPs for the noise of their estimated IRF. Whether the terms in $b$ are a nuisance depends on the treatment of $b_d$. Two targets are coherent:
+
+$$T^{(1)}_i = \frac1H\sum_{h=1}^H\left(\mathbb E\,IR_{k,i}(h) - IR^d(h)\right)^2 \tag{2.5}$$
+
+which keeps the finite-sample bias on both sides, and
+
+$$T^{(2)}_i = \frac1H\sum_{h=1}^H\left(IR^{true}_i(h) - \left(IR^d(h) - b_d(h)\right)\right)^2 \tag{2.6}$$
+
+which removes it from both sides. Removing $b$ from the simulations only gives $(IR^{true}_i - IR^d)^2$, the distance from a bias-free IRF to a quantity centred at $IR^{true}_d + b_d$, which matches neither.
+
+If the simulated runs and the data have the same length and the data were generated by CoP $0$, as in the Monte Carlo study of Section 9, then $\mathbb E\,IR^d = \mathbb E\,IR_{k,0}$, the biases cancel exactly in (2.5), and both (2.5) and (2.6) are minimised at CoP $0$ on average over data draws, whereas the simulation-only correction is minimised wherever $IR^{true}_i$ is close to $IR^{true}_0 + b_0$. When the simulation model is misspecified for the data, as for the US data, $b_d$ differs from every $b_i$ and the cancellation in (2.5) is only approximate. (2.5) then compares model and data as each is estimated at length $T$; (2.6) compares bias-free IRFs. Their rankings can differ by terms of order $T^{-1}$.
+
+## 3. Corrected losses
+
+Using $\mathbb E\,IR_k = IR^{true} + b$, (2.3) can be written as
+
+$$N = \sigma^2 - b^2 + 2b\left(\mathbb E\,IR_k - IR^d\right) \tag{3.1}$$
+
+$\sigma^2$, $b$ and $\mathbb E\,IR_k$ are estimated, separately for each CoP, from $M$ additional runs (reference simulations) independent of the $n$ runs used in the MCS. Let $\overline{IR}(h)$ be the mean of their IRFs, $\hat b(h)$ the bias estimate of Section 5, and $c = M/(M+1)$.
+
+For the target (2.5) only the variance term is removed:
+
+$$L^{(1)}_k = \frac1H\sum_{h=1}^H\left[\left(IR_k(h) - IR^d(h)\right)^2 - c\left(IR_k(h) - \overline{IR}(h)\right)^2\right] \tag{3.2}$$
+
+For the target (2.6) the data IRF is replaced by $IR^{d*}(h) = IR^d(h) - \hat b_d(h)$, with $\hat b_d$ from Section 6, and all of (3.1) is removed:
+
+$$L^{(2)}_k = \frac1H\sum_{h=1}^H\left[\left(IR_k(h) - IR^{d*}(h)\right)^2 - c\left(IR_k(h) - \overline{IR}(h)\right)^2 + \hat b(h)^2 - 2\hat b(h)\left(IR_k(h) - IR^{d*}(h)\right)\right] \tag{3.3}$$
+
+The second term in both estimates $\sigma^2$ (Section 4). In the last term of (3.3), $\mathbb E\,IR_k$ is replaced by the run's own $IR_k$, which is unbiased for it. If $\hat b = b$ and $\hat b_d = b_d$, then $\mathbb E\,L^{(1)}_k$ and $\mathbb E\,L^{(2)}_k$ equal (2.5) and (2.6) respectively, up to the gap (4.2). Setting $\hat b_d = 0$ in (3.3) gives the simulation-only correction, which is not coherent (Section 2) and is used only as a comparison in Section 9.
+
+Given the reference simulations and the data, $\overline{IR}(h)$, $\hat b(h)$ and $\hat b_d(h)$ are constants, so each loss depends on run $k$ only. The losses are therefore i.i.d. across $k$ conditional on the reference simulations and the data, A1 holds conditionally, and the sample variance of the per-run losses is the one required by the test. Any quantity estimated from the $n$ MCS runs themselves, such as their mean, would be shared by all rows and break A1.
+
+The MCS is valid for the conditional mean of the loss given the reference simulations and the data. The gap between that mean and the target is not covered by its confidence level. For (3.2) it is the variance-term gap (4.2). For (3.3) it contains in addition, at each horizon,
+
+$$\hat b^2 - b^2 - 2\left(\hat b - b\right)\left(\mathbb E\,IR_k - IR^{d*}\right) \tag{3.4}$$
+
+whose leading part is of order $M^{-1/2}T^{-1}\,|\mathbb E\,IR_k - IR^{d*}|$ by (5.11), and whose unconditional mean is $\operatorname{Var}(\hat b)$, of order $M^{-1}T^{-2}$. The error of $\hat b_d$ is common to all CoPs and enters the loss differential between CoPs $i$ and $k$ through
+
+$$-2\left(\hat b_d - b_d\right)\left(IR^{true}_i - IR^{true}_k\right) \tag{3.5}$$
+
+All runs of a CoP have the same length and, by (2.1), the same mean $IR^{true} + b$, so $b$ is not identified from replications alone. Section 5 identifies it through the second-order expansion of the estimator.
+
+## 4. Variance term
+
+The reference mean $\overline{IR}$ is independent of $IR_k$, has the same mean, and has variance $\sigma^2/M$. Hence
+
+$$\mathbb E\left(IR_k - \overline{IR}\right)^2 = \frac{M+1}{M}\,\sigma^2 \tag{4.1}$$
+
+and $c\,(IR_k - \overline{IR})^2$ with $c = M/(M+1)$ has expectation $\sigma^2$. Given the reference simulations, its conditional mean differs from $\sigma^2$ by
+
+$$\frac{\sigma^2}{M+1} - c\left(\mathbb E\,IR_k - \overline{IR}\right)^2 \tag{4.2}$$
+
+which has mean zero and standard deviation of order $\sigma^2/M$ (about $\sqrt2\,\sigma^2/M$ for Gaussian IRFs), because the reference noise enters only through the squared error of $\overline{IR}$. Subtracting instead the reference sample variance $\hat\sigma^2$ from every run would leave a gap $\sigma^2 - \hat\sigma^2$ of order $\sigma^2/\sqrt M$ (about $\sigma^2\sqrt{2/(M-1)}$ for Gaussian IRFs). With $M = 100$ the two are about $0.014\,\sigma^2$ and $0.14\,\sigma^2$. The additional run-to-run variability of $(IR_k - \overline{IR})^2$ enters the sample variance of the per-run losses and is accounted for by the test.
+
+## 5. Bias estimator
+
+Fix a CoP and a horizon and write $g = g_h$. Index conventions: for $a, c, d = 1, \dots, p$,
+
+$$H_T(\beta)_{ac} = \frac{\partial s_{T,a}(\beta)}{\partial\beta_c} \tag{5.0a}$$
+
+$$R_T(\beta)_{acd} = \frac{\partial^2 s_{T,a}(\beta)}{\partial\beta_c\,\partial\beta_d} \tag{5.0b}$$
+
+so the first index of $H_T$ and $R_T$ is the equation and the others are the parameters; $R_T$ is symmetric in $(c, d)$. $H = \mathbb E\,H_T(\beta_0)$ and $R = \mathbb E\,R_T(\beta_0)$. $\nabla g$ is the $p$-vector with entries $\partial g/\partial\beta_a$ and $\nabla^2 g$ the $p\times p$ matrix with entries $\partial^2 g/\partial\beta_a\partial\beta_c$. For an array $R$ and a $p \times p$ matrix $\Sigma$, $(R\circ\Sigma)_a = \sum_{c,d}R_{acd}\Sigma_{cd}$. The bias formula (5.9) is invariant to multiplying $s_T$ by a nonzero constant, including a change of sign, because $H$, $R$ and $C$ are multiplied by the same constant; any scaling of the criterion can therefore be used, provided $s_T$, $H_T$ and $R_T$ are derived from the same one. In the notation of Bao and Ullah (2007): $s_T = \psi_T$, $H_T = H_1$, $H = \overline{H_1}$, $R_T = H_2$, $R = \overline{H_2}$, $Q = H^{-1}$, $V = H_T - H$.
+
+### 5.1 Expansion of the estimator
+
+By Bao and Ullah (2007, eqs. (2)–(4)), which extend Rilstone et al. (1996, eq. (3.1)) to dependent observations,
+
+$$\hat\beta - \beta_0 = \delta_1 + \delta_2 + O_p\!\left(T^{-3/2}\right) \tag{5.1}$$
+
+$$\delta_1 = -H^{-1}s_T(\beta_0) \tag{5.2}$$
+
+$$\delta_2 = -H^{-1}\left(H_T(\beta_0) - H\right)\delta_1 - \tfrac12 H^{-1}R\left[\delta_1\otimes\delta_1\right] \tag{5.3}$$
+
+Since $\mathbb E\,s_T(\beta_0) = 0$, $\mathbb E\,\delta_1 = 0$ and the bias of $\hat\beta$ to order $T^{-1}$ is $\mathbb E\,\delta_2$.
+
+### 5.2 Bias of the IRF
+
+A second-order Taylor expansion of $g$ around $\beta_0$ together with (5.1) gives, under the conditions of Section 7.4,
+
+$$b = \nabla g'\,\mathbb E\,\delta_2 + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\Sigma\right) + o\!\left(T^{-1}\right) \tag{5.4}$$
+
+where $\Sigma = \mathbb E\,\delta_1\delta_1'$ and the derivatives of $g$ are evaluated at $\beta_0$.
+
+### 5.3 Second-order term
+
+The expectation of the second term of (5.3) is $-\tfrac12 H^{-1}v$ with
+
+$$v = R\circ\Sigma \tag{5.5}$$
+
+The first term involves $\mathbb E[(H_T(\beta_0) - H)\,\delta_1]$, which cannot be computed because $\beta_0$ is unknown.
+
+### 5.4 Hessian evaluated at the estimate
+
+Define
+
+$$C_a = \sum_c \operatorname{Cov}\!\left(H_T(\hat\beta)_{ac},\ \hat\beta_c\right) \tag{5.6}$$
+
+Proposition A.1 shows that
+
+$$\mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right] = C - v + o\!\left(T^{-1}\right) \tag{5.7}$$
+
+The term $v$ arises because $H_T(\hat\beta)$ varies with $\hat\beta$ through $R$. Rilstone et al. (1996, p. 376) note that sample analogues of the bias evaluated at the estimate must be interpreted with care; (5.7) gives the required correction.
+
+### 5.5 Bias formula
+
+From (5.3), (5.5) and (5.7),
+
+$$\mathbb E\,\delta_2 = -H^{-1}C + \tfrac12 H^{-1}v + o\!\left(T^{-1}\right) \tag{5.8}$$
+
+and, substituting into (5.4),
+
+$$b = \nabla g'\,H^{-1}\left(\tfrac12 v - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\Sigma\right) + o\!\left(T^{-1}\right) \tag{5.9}$$
+
+### 5.6 Estimation
+
+For each CoP, each horizon regression and each reference simulation $m = 1, \dots, M$, compute $\hat\beta_m$, $H_{T,m}(\hat\beta_m)$ and $R_{T,m}(\hat\beta_m)$ by (5.0a)–(5.0b). Then compute, with divisor $M - 1$ for all sample covariances:
+
+1. $\bar\beta = M^{-1}\sum_m\hat\beta_m$.
+2. $\hat\Sigma_{cd} = (M-1)^{-1}\sum_m(\hat\beta_{m,c} - \bar\beta_c)(\hat\beta_{m,d} - \bar\beta_d)$.
+3. $\hat H = M^{-1}\sum_m H_{T,m}(\hat\beta_m)$ and $\hat R = M^{-1}\sum_m R_{T,m}(\hat\beta_m)$.
+4. $\hat C_a = \sum_c (M-1)^{-1}\sum_m\left(H_{T,m}(\hat\beta_m)_{ac} - \hat H_{ac}\right)\left(\hat\beta_{m,c} - \bar\beta_c\right)$.
+5. $\hat v = \hat R\circ\hat\Sigma$.
+6. $\nabla g$ and $\nabla^2 g$ evaluated at $\bar\beta$.
+
+$$\hat b = \nabla g'\,\hat H^{-1}\left(\tfrac12\hat v - \hat C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\hat\Sigma\right) \tag{5.10}$$
+
+For OLS, $s_T(\beta) = T^{-1}\sum_t x_t(x_t'\beta - y_t)$, so $H_T = T^{-1}\sum_t x_t x_t'$ does not depend on $\beta$, $R_T = 0$ and $\hat v = 0$. If moreover $g$ is linear in $\beta$, as when the response is a coefficient or a fixed linear combination of coefficients, then $\nabla^2 g = 0$ and (5.10) reduces to $\hat b = -\nabla g'\,\hat H^{-1}\hat C$.
+
+The same reference simulations provide $\overline{IR}(h)$ in (3.2)–(3.3), computed as $M^{-1}\sum_m g_h(\hat\beta_m)$. $M$ is fixed by the simulation design; Section 9 repeats the analysis with $M$ doubled to check that the reference sampling error is negligible.
+
+By Proposition C.1,
+
+$$\hat b - b = o\!\left(T^{-1}\right) + O_p\!\left(M^{-1/2}\,T^{-1}\right) \tag{5.11}$$
+
+The second term is the Monte Carlo error of the reference simulations. It is of order $b/\sqrt M$, is not reflected in the MCS, and must be made small by the choice of $M$.
+
+## 6. Bias of the data IRF
+
+Only one data series of length $n_d$ is available, so $b_d$ cannot be estimated from replications. It is estimated by a block bootstrap of the data series, which resamples the data without introducing a generating model. A parametric bootstrap from the fitted auxiliary model, as in Kilian (1998), would estimate the bias under the auxiliary model, which is misspecified for the data, instead of under the data-generating process.
+
+The estimate is computed as follows, separately for each horizon regression but with the same bootstrap samples for all horizons.
+
+1. Lag vectors. Let $X_t$, $t = 1, \dots, n_d$, be the vector of observed variables at time $t$. Let $w$ be the largest number of consecutive observations used by one regression row of any horizon, i.e. the number of lags plus the largest horizon plus one. Form the lag vectors $Y_i = (X_i, \dots, X_{i+w-1})$, $i = 1, \dots, n_0$, with $n_0 = n_d - w + 1$. Each $Y_i$ contains one row of every horizon regression. Resampling lag vectors instead of single observations preserves the structure of the regression rows (Lahiri, 2003, Section 4.3, p. 81).
+2. Data estimate. Compute $\hat\beta_d$ for each horizon from the $n_0$ rows obtained from $Y_1, \dots, Y_{n_0}$, and set $IR^d(h) = g_h(\hat\beta_d)$; this is the data IRF used in (3.2)–(3.3). The estimate must use exactly these rows, so that the circular block bootstrap is centred at it and the subtracted term in (6.2) has mean zero.
+3. Bootstrap samples. For $b = 1, \dots, B$: wrap $Y_1, \dots, Y_{n_0}$ circularly ($Y_{n_0 + j} = Y_j$); draw $k = \lceil n_0/\ell\rceil$ starting indices independently and uniformly from $\{1, \dots, n_0\}$; concatenate the blocks $(Y_{I}, \dots, Y_{I+\ell-1})$ for each starting index $I$; keep the first $n_0$ lag vectors. Let $W_b$ be the $n_0\times n_0$ diagonal matrix whose $t$-th diagonal entry is the number of times $Y_t$ appears among the kept lag vectors. Build the rows of every horizon regression from the kept lag vectors and compute $\hat\beta^*_b$ for each horizon.
+4. Linear term. For each horizon and each draw, with $\hat H_d = n_0^{-1}\sum_{t=1}^{n_0}\nabla q_t(\hat\beta_d)$ computed once on the data rows,
+
+$$L^*_b = \hat\beta_d - \hat H_d^{-1}\,\frac{1}{n_0}\sum_{t=1}^{n_0}W_{b,tt}\,q_t(\hat\beta_d) \tag{6.1}$$
+
+For OLS with design matrix $X$ and response $y$ built from the $n_0$ data rows, and residuals $u = y - X\hat\beta_d$, this is $L^*_b = \hat\beta_d + (X'X)^{-1}X'W_bu$, and $\hat\beta^*_b$ solves $X'W_bX\,\hat\beta^*_b = X'W_by$. The Cholesky factor of $X'X$ is computed once.
+5. Estimate. For each horizon,
+
+$$\hat b_d(h) = \frac1B\sum_{b=1}^B\left[g_h(\hat\beta^*_b) - g_h(\hat\beta_d) - \nabla g_h(\hat\beta_d)'\left(L^*_b - \hat\beta_d\right)\right] \tag{6.2}$$
+
+For $g_h$ linear in $\beta$ the summand is $g_h(\hat\beta^*_b) - g_h(L^*_b)$.
+
+The subtracted term has bootstrap mean exactly zero, for every $B$. In the circular block bootstrap each of the $n_0$ kept positions is filled by a lag vector drawn uniformly from the circle, so $\mathbb E^*[W_b] = I$, where $\mathbb E^*$ is the expectation over bootstrap draws given the data. Since $\hat\beta_d$ solves the estimating equation on exactly these rows, $\sum_t q_t(\hat\beta_d) = 0$, hence $\mathbb E^*[L^*_b] = \hat\beta_d$. The bootstrap expectation of (6.2) is therefore
+
+$$\mathbb E^*\!\left[\hat b_d(h)\right] = \mathbb E^*\!\left[g_h(\hat\beta^*)\right] - g_h(\hat\beta_d) \tag{6.3}$$
+
+the block-bootstrap estimate of the bias. $L^*_b - \hat\beta_d$ is the first-order term of $\hat\beta^*_b - \hat\beta_d$: it is of order $n_0^{-1/2}$, has mean zero and carries most of the variability of each draw, while the bias is in the remainder, of order $n_0^{-1}$. Subtracting it reduces the Monte Carlo error. Two conditions are needed for the mean-zero property: the bootstrap must satisfy $\mathbb E^*[W_b] = I$, which holds for the circular and the stationary block bootstrap but not for the moving block bootstrap; and the rows of every bootstrap regression must be rows of the data regression, i.e. any regressor constructed from the data, such as a state weight, is computed once on the data and carried inside the lag vectors, not recomputed on each bootstrap sample.
+
+The circular block bootstrap is also the one that centres at $\hat\beta_d$. For M-estimators, the bootstrap estimate must be centred at the value that solves the bootstrap analogue of the population moment condition; for the circular and the stationary block bootstrap applied to the lag vectors, this value is the original estimate $\hat\beta_d$, whereas for the moving and the non-overlapping block bootstrap it differs and has to be computed separately (Lahiri, 2003, Section 4.3, eq. (4.21), p. 82). Centring the moving block bootstrap at $\hat\beta_d$ introduces extra bias and gives an approximation worse than the normal one (Lahiri, 2003, pp. 170–171).
+
+The number of bootstrap samples is $B = 500$, increased in steps of $500$ until, for every horizon and response, the Monte Carlo standard error $\hat r_h/\sqrt B$ is at most $0.01\,\hat s_h$, where $\hat r_h$ is the standard deviation over $b$ of the summand of (6.2) and $\hat s_h$ the standard deviation over $b$ of $g_h(\hat\beta^*_b)$. The tolerance is absolute, in units of the bootstrap standard error of the IRF, so that responses with bias close to zero do not prevent the rule from stopping. This stopping rule is a design choice of this document, not taken from the cited papers.
+
+Block-bootstrap estimates of variances are consistent for stationary, mixing data when $\ell \to \infty$ and $\ell/n_d \to 0$ (Künsch, 1989). For the block-bootstrap estimate of the bias (6.3) of a smooth function of means, Lahiri (2003, Theorems 5.1–5.2, pp. 121–122) gives, for the moving, non-overlapping, circular and stationary block bootstrap alike,
+
+$$\operatorname{Bias}\left(\hat b_d\right) = n_d^{-1}\ell^{-1}A_1 + o\!\left(n_d^{-1}\ell^{-1}\right) \tag{6.4}$$
+
+and $\operatorname{Var}(\hat b_d) = O(n_d^{-3}\ell)$, where $A_1$ is a constant depending on the process. Since $b_d$ is of order $n_d^{-1}$, the relative bias of $\hat b_d$ is of order $\ell^{-1}$ and its relative noise of order $(\ell/n_d)^{1/2}$; balancing the two gives $\ell \propto n_d^{1/3}$. For the US data, $n_d = 188$ and $\ell \approx 5$ to $6$, so both relative errors are of the order of 20%. The block-bootstrap estimate of the variance has bias and variance of the same orders (Lahiri, 2003, Theorem 5.1(b) and Theorem 5.2(b)), so evaluating the expansion of Section 5 with bootstrap moments in place of reference simulations is not more accurate than (6.3) to first order. (6.4) and the variance statement refer to the bootstrap expectation (6.3); the Monte Carlo error of (6.2) around it is controlled separately by the stopping rule above.
+
+The block length $\ell$ is chosen with the rule of Politis and White (2004, Section 3.3, eq. (14)) for the circular block bootstrap, applied to scalar series as follows. For a scalar series $Z_1, \dots, Z_N$ with mean $\bar Z$:
+
+1. $\hat R(k) = N^{-1}\sum_{t=1}^{N-|k|}(Z_t - \bar Z)(Z_{t+|k|} - \bar Z)$ and $\hat\rho(k) = \hat R(k)/\hat R(0)$.
+2. $\hat q$ is the smallest positive integer such that $|\hat\rho(\hat q + j)| < 2\sqrt{\log_{10}N/N}$ for all $j = 1, \dots, K_N$, with $K_N = \max(5, \lceil\sqrt{\log_{10}N}\,\rceil)$ (Politis and White, 2004, footnote c, p. 59; they state $K_N = \max(5, \sqrt{\log N})$ with $\log$ to base 10, and $K_N$ must be an integer).
+3. Bandwidth $\kappa = 2\hat q$ (Politis and White, 2004, p. 59), and flat-top lag window $\lambda(t) = 1$ for $|t| \le 1/2$, $\lambda(t) = 2(1 - |t|)$ for $1/2 < |t| \le 1$, $\lambda(t) = 0$ otherwise (p. 58).
+4. $\hat G = \sum_{k=-\kappa}^{\kappa}\lambda(k/\kappa)\,|k|\,\hat R(k)$ and $\hat g(0) = \sum_{k=-\kappa}^{\kappa}\lambda(k/\kappa)\,\hat R(k)$ (p. 58, eq. (8)).
+5. $\hat D_{CB} = \tfrac43\hat g(0)^2$ (eq. (13)).
+6. $\hat\ell(Z) = \text{round}\left((2\hat G^2/\hat D_{CB})^{1/3}N^{1/3}\right)$ (eq. (14)), set to $1$ if it is smaller than $1$ and to $n_0$ if it is larger than $n_0$.
+
+The correction of Patton, Politis and White (2009) changes only the variance constant of the stationary bootstrap, to $D_{SB} = 2g(0)^2$; the rule above for the circular bootstrap is unchanged.
+
+The rule is derived for the variance of a scalar sample mean (Politis and White, 2004, Theorem 3.1, citing Lahiri, 1999). It gives the right order $n_d^{1/3}$ for (6.3), but not the optimal constant, which for the bias of a nonlinear statistic depends on the constants of (6.4). The following combination across series is a design choice of this document. For every horizon regression $h$ and every coefficient $a$ with $\partial g_h/\partial\beta_a \neq 0$ at $\hat\beta_d$, apply the rule to the series $Z_t = q_{t,a}(\hat\beta_d)$, $t = 1, \dots, n_0$, the $a$-th component of that regression's per-row gradient at the data estimate. Set $\ell$ to the median of the resulting values, rounded to the nearest integer (halves rounded up). Compute $\hat b_d$ with this $\ell$ for the corrected loss, and report $\hat b_d$ also for $\ell - 2, \dots, \ell + 2$, restricted to $[1, n_0]$, as a sensitivity check.
+
+## 7. Assumptions
+
+The following conditions are to be verified for each CoP.
+
+### 7.1 Simulated process and estimator
+
+- [ ] The simulated process is strictly stationary from $t = 0$, i.e. initial conditions are drawn from the stationary distribution. This gives $\mathbb E\,s_T(\beta_0) = 0$ for every $T$ (Bao and Ullah, 2007, eq. (1) and p. 652). Under a transient from arbitrary initial conditions, $\mathbb E\,\delta_1 \neq 0$ in general and the resulting bias is not identified from runs of length $T$.
+- [ ] The simulated process is ergodic.
+- [ ] The auxiliary model has no integrated or cointegrated directions, or $g$ does not depend to first order on the parameters of such directions. In those directions the normalized Hessian has a random limit and (5.1)–(5.3) fail.
+- [ ] $\hat\beta$ is consistent, as assumed in Rilstone et al. (1996, p. 374) and Bao and Ullah (2007, p. 652). $\sqrt T$-consistency then follows (Proposition D.1).
+
+### 7.2 Assumptions A–C of Rilstone et al. (1996, p. 374), with $s \ge 2$
+
+- [ ] A. $\nabla^j q_t(\beta)$ exists in a neighbourhood of $\beta_0$ for $j \le 2$, and $\mathbb E\|\nabla^j q_t(\beta_0)\|^2 < \infty$ for $j = 0, 1, 2$. For OLS this includes $\mathbb E\|x_t\varepsilon_t\|^2 < \infty$ and $\mathbb E\|x_t\|^4 < \infty$.
+- [ ] B. $(\nabla s_T(\beta'))^{-1} = O_p(1)$ for $\beta'$ in a neighbourhood of $\beta_0$; in particular $H$ is nonsingular.
+- [ ] C. $\|\nabla^2 q_t(\beta') - \nabla^2 q_t(\beta_0)\| \le \|\beta' - \beta_0\|\,M_t$ in a neighbourhood of $\beta_0$, with $\mathbb E|M_t| \le C < \infty$.
+
+### 7.3 Conditions for (5.7) and (5.11)
+
+For some $\varepsilon > 0$:
+
+- [ ] The autocovariances of $\nabla^2 q_t(\beta_0)$ are summable, so that $R_T(\beta_0) - R = O_p(T^{-1/2})$.
+- [ ] $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$. By Yokoyama (1980, Theorem 1) with $r = 2+\varepsilon$, this holds if the process is strong mixing with coefficients $\alpha(i)$, the components of $q_t(\beta_0)$ have finite moments of order $2+\varepsilon+\delta$ for some $\delta > 0$, and $\sum_{i\ge0}(i+1)^{\varepsilon/2}\alpha(i)^{\delta/(2+\varepsilon+\delta)} < \infty$.
+- [ ] $\sup_T \mathbb E\|\sqrt T(\hat\beta - \beta_0)\|^{2+\varepsilon} < \infty$.
+- [ ] $\sup_T \mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|^{2+\varepsilon} < \infty$.
+
+The last two conditions are needed because $\hat\Sigma$ and $\hat C$ are sample moments of $\hat\beta_m$ and $H_{T,m}(\hat\beta_m)$ and therefore estimate exact moments, whereas (5.9) is stated in terms of moments of the expansion.
+
+### 7.4 The map $g$
+
+- [ ] $\beta_0$ is in the interior of the compact parameter space used to establish consistency.
+- [ ] Each $g_h$ is three times continuously differentiable in a neighbourhood of $\beta_0$; twice differentiable with a Lipschitz second derivative suffices. This excludes points where the map involves a singular matrix inversion, a Cholesky factor of a matrix that is not positive definite, or a change of sign or ordering convention.
+
+### 7.5 MCS
+
+- [ ] All runs of a CoP, MCS and reference, have the same $T$, initialization and burn-in, and independent seeds.
+- [ ] $\overline{IR}$, $\hat b$ and all cross-run moments entering them are computed from the reference simulations only, and each per-run loss depends only on run $k$, on these quantities and on the data.
+- [ ] $M$ is large enough for the reference sampling error to be negligible relative to the loss differences between CoPs.
+- [ ] The simulated IRFs have finite fourth moments, so that the per-run losses have finite variance (A5).
+- [ ] CoPs are simulated independently, without common random numbers, and each CoP has its own reference simulations.
+
+### 7.6 Data-side bias
+
+- [ ] The data series is stationary and strong mixing, and $g \circ \hat\beta$ is, or is well approximated by, a smooth function $H$ of sample means satisfying the conditions of Lahiri (2003, p. 121) used for (6.4): Condition $D_r$ with $r = 3$ ($H$ three times continuously differentiable, with third derivatives bounded by $C(1 + \|x\|^{a_0})$), and Condition $M_r$ with $r = 3 + a_0$ ($\mathbb E\|X_1\|^{2r+\delta} < \infty$ and $1 + \sum_{n\ge1} n^{2r-1}\alpha(n)^{\delta/(2r+\delta)} < \infty$ for some $\delta > 0$).
+- [ ] The block length is chosen by the rule at the end of Section 6, which gives $\ell$ of order $n_d^{1/3}$; $\hat b_d$ is reported for $\ell - 2, \dots, \ell + 2$.
+- [ ] The circular block bootstrap is applied to lag vectors, and $\hat\beta_d$ is computed on exactly the $n_0$ rows obtained from them (Section 6, steps 1–2).
+- [ ] Regressors constructed from the data, such as state weights, are computed once on the data and carried inside the lag vectors, so that every bootstrap regression row is a data regression row and the subtracted term in (6.2) has mean zero.
+
+## 8. Approximate and exact moments
+
+The exact bias of $\hat\beta$ is $\mathbb E(\hat\beta - \beta_0)$, which need not exist. The approximate bias is the expectation of the truncated expansion, $\mathbb E(\delta_1 + \delta_2)$, which exists under moment conditions on $q_t$ even when the exact bias does not (Bao and Ullah, 2007, footnote 1). The two coincide up to $o(T^{-1})$ when the expectation of the remainder is $o(T^{-1})$, which requires a uniform-integrability condition.
+
+In (5.4)–(5.9), $b$ is the approximate bias. The result established is therefore that the correction removes the bias of the IRF to order $T^{-1}$ in the approximate-moment sense. It is not established that the exact bias of the corrected loss is $o(T^{-1})$.
+
+This does not affect the validity of the MCS: under A1 and A5, (1.5) holds for the CoPs that minimize the exact mean of the per-run loss. What is not guaranteed is that, for (3.3), this exact mean is within $o(T^{-1})$ of the target (2.6). The loss (3.2) does not use $\hat b$ and is not affected. Without uniform integrability, the correction need not reduce the exact bias; with heavy-tailed estimators the exact residual bias may exceed the uncorrected one. If the correction performs poorly in applications, the exact-moment argument of Appendix E should be carried out.
+
+## 9. Monte Carlo design
+
+In the Monte Carlo study the benchmark series is a run of length $T$ of a known CoP $0$, and recovery of CoP $0$ is one of the measures of performance. In each replication the analysis conditions on the benchmark draw, exactly as on the US data; recovery rates are frequencies over replications, i.e. over benchmark draws. Three experiments are compared.
+
+(A) Loss (3.2). The biases are kept on both sides and cancel because the benchmark comes from CoP $0$. On the US data this cancellation is only approximate.
+
+(B) Loss (3.3) with $\hat b_d = 0$: bias removed from the simulations only. Across replications the benchmark is centred at $IR^{true}_0 + b_0$, so CoPs with $IR^{true}_i$ close to $IR^{true}_0 + b_0$ are favoured. Comparing (B) with (A) measures the cost of correcting one side.
+
+(C) Loss (3.3) with $\hat b_d$ from (6.2), computed on the single benchmark series, as it would be on the US data, without using replications of CoP $0$. Comparing (C) with (A) shows whether removing the bias from both sides improves recovery.
+
+(A) is not a perfectly corrected version of (C). With the true biases, (C) ranks CoPs by $(IR^{true}_i + b_0 - IR^d)^2$ and (A) by $(IR^{true}_i + b_i - IR^d)^2$; the two coincide at CoP $0$ and differ elsewhere by $b_i - b_0$. A version of (C) with the true biases would require $IR^{true}_i$, which is not available without very long runs. Each experiment is repeated with $M$ doubled; a change in the results indicates that the reference sampling error is not negligible.
+
+## References
+
+Bao, Y. and Ullah, A. (2007). The second-order bias and mean squared error of estimators in time-series models. *Journal of Econometrics* 140(2), 650–669. doi:10.1016/j.jeconom.2006.07.007.
+
+Doukhan, P. (1994). *Mixing: Properties and Examples*. Lecture Notes in Statistics 85. Springer, New York. doi:10.1007/978-1-4612-2642-0.
+
+Kilian, L. (1998). Small-sample confidence intervals for impulse response functions. *Review of Economics and Statistics* 80(2), 218–230. doi:10.1162/003465398557465.
+
+Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations. *Annals of Statistics* 17(3), 1217–1241. doi:10.1214/aos/1176347265.
+
+Lahiri, S. N. (2003). *Resampling Methods for Dependent Data*. Springer Series in Statistics. Springer, New York. doi:10.1007/978-1-4757-3803-2.
+
+Patton, A., Politis, D. N. and White, H. (2009). Correction to "Automatic block-length selection for the dependent bootstrap" by D. Politis and H. White. *Econometric Reviews* 28(4), 372–375. doi:10.1080/07474930802459016.
+
+Politis, D. N. and White, H. (2004). Automatic block-length selection for the dependent bootstrap. *Econometric Reviews* 23(1), 53–70. doi:10.1081/ETC-120028836.
+
+Rilstone, P., Srivastava, V. K. and Ullah, A. (1996). The second-order bias and mean squared error of nonlinear estimators. *Journal of Econometrics* 75(2), 369–395. doi:10.1016/0304-4076(96)89457-7.
+
+Rilstone, P. and Ullah, A. (2005). Corrigendum to "The second-order bias and mean squared error of nonlinear estimators". *Journal of Econometrics* 124(1), 203–204. doi:10.1016/j.jeconom.2004.01.001. (Corrects the mean squared error of Rilstone et al., 1996, Proposition 3.4; the bias result used here is unaffected.)
+
+Seri, R., Martinoli, M., Secchi, D. and Centorrino, S. (2021). Model calibration and validation via confidence sets. *Econometrics and Statistics* 20, 62–86.
+
+Yokoyama, R. (1980). Moment bounds for stationary mixing sequences. *Zeitschrift für Wahrscheinlichkeitstheorie und verwandte Gebiete* 52(1), 45–57. doi:10.1007/BF00534186.
+
+---
+
+## Appendix A. Proof of (5.7)
+
+**Proposition A.1.** Under Assumptions A–C, $\sqrt T$-consistency and summable autocovariances of $\nabla^2 q_t(\beta_0)$, in the approximate-moment sense,
+
+$$C_a = \mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right]_a + v_a + O\!\left(T^{-3/2}\right) \tag{A.1}$$
+
+*Proof.* The argument follows Rilstone et al. (1996, Lemma 3.1). By the mean value theorem and Assumption C,
+
+$$H_T(\hat\beta)_{ac} = H_T(\beta_0)_{ac} + \sum_d R_T(\beta_0)_{acd}\,(\hat\beta - \beta_0)_d + r_{ac} \tag{A.2}$$
+
+with $|r_{ac}| \le \|\hat\beta - \beta_0\|^2\,\bar M_T$ and $\bar M_T = T^{-1}\sum_t M_t = O_p(1)$, so $r = O_p(T^{-1})$. Since $\hat\beta - \beta_0 = \delta_1 + O_p(T^{-1})$ and $R_T(\beta_0) - R = O_p(T^{-1/2})$,
+
+$$\sum_d R_T(\beta_0)_{acd}(\hat\beta - \beta_0)_d = \sum_d R_{acd}\,\delta_{1,d} + O_p\!\left(T^{-1}\right) \tag{A.3}$$
+
+Hence $H_T(\hat\beta) - H_T(\beta_0) - R\,\delta_1 = O_p(T^{-1})$, and multiplying by $(\hat\beta - \beta_0)_c = \delta_{1,c} + O_p(T^{-1})$,
+
+$$\left(H_T(\hat\beta)_{ac} - H_{ac}\right)(\hat\beta - \beta_0)_c = \left(H_T(\beta_0)_{ac} - H_{ac}\right)\delta_{1,c} + \sum_d R_{acd}\,\delta_{1,d}\,\delta_{1,c} + O_p\!\left(T^{-3/2}\right) \tag{A.4}$$
+
+Because $\mathbb E\,H_T(\hat\beta) - H = O(T^{-1})$ and $\mathbb E\,\hat\beta - \beta_0 = O(T^{-1})$, centring at $(H, \beta_0)$ rather than at the means changes the covariance by $O(T^{-2})$. Taking approximate expectations in (A.4) and summing over $c$ yields (A.1), the second term giving $\sum_{c,d}R_{acd}\Sigma_{cd} = v_a$. $\square$
+
+## Appendix B. Variance of the estimator
+
+**Proposition B.1.** Under the conditions of Section 7.3,
+
+$$\operatorname{Var}(\hat\beta) = \mathbb E\,\delta_1\delta_1' + o\!\left(T^{-1}\right) \tag{B.1}$$
+
+*Proof.* By (5.1), $\hat\beta - \beta_0 - \delta_1 = O_p(T^{-1})$, hence
+
+$$\sqrt T\,(\hat\beta - \beta_0) - \sqrt T\,\delta_1 \xrightarrow{p} 0 \tag{B.2}$$
+
+Since $\sqrt T\delta_1 = -H^{-1}\sqrt T s_T(\beta_0)$, the moment bounds of Section 7.3 and the de la Vallée-Poussin criterion make $\|\sqrt T\delta_1\|^2$ and $\|\sqrt T(\hat\beta - \beta_0)\|^2$ uniformly integrable. By (B.2) and Vitali's convergence theorem,
+
+$$\mathbb E\left[(\hat\beta - \beta_0)(\hat\beta - \beta_0)'\right] = \mathbb E\,\delta_1\delta_1' + o\!\left(T^{-1}\right) \tag{B.3}$$
+
+The same argument applied to first moments, with $\mathbb E\,\delta_1 = 0$, gives
+
+$$\left(\mathbb E\hat\beta - \beta_0\right)\left(\mathbb E\hat\beta - \beta_0\right)' = o\!\left(T^{-1}\right) \tag{B.4}$$
+
+and (B.1) follows from (B.3) and (B.4). $\square$
+
+## Appendix C. Accuracy of the plug-in estimator
+
+**Proposition C.1.** Under the assumptions of Section 7, (5.11) holds.
+
+*Proof.* By the argument of Proposition B.1 and Hölder's inequality, the bounds on $\sqrt T(\hat\beta - \beta_0)$ and $\sqrt T(H_T(\hat\beta) - H)$ make $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$ uniformly integrable, so the exact covariance (5.6) equals its approximate counterpart in (A.1) up to $o(T^{-1})$. Write
+
+$$b = F(\beta_0, H, R, C, \Sigma) + o\!\left(T^{-1}\right) \tag{C.1}$$
+
+with
+
+$$F(\beta, H, R, C, \Sigma) = \nabla g(\beta)'H^{-1}\left(\tfrac12 R\circ\Sigma - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g(\beta)\,\Sigma\right) \tag{C.2}$$
+
+so that $\hat b = F(\bar\beta, \hat H, \hat R, \hat C, \hat\Sigma)$. $F$ is linear in $(C, \Sigma)$ and smooth in $(\beta, H, R)$ near the true values. Since $C, \Sigma = O(T^{-1})$, the derivatives of $F$ with respect to $(\beta, H, R)$ are $O(T^{-1})$ and those with respect to $(C, \Sigma)$ are $O(1)$.
+
+The plug-in errors are as follows. $\bar\beta - \beta_0$ has mean $O(T^{-1})$ and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat H - H$ has mean $O(T^{-1})$, because $\mathbb E[R\,\delta_1] = 0$ and the remainder in (A.2) is $O_p(T^{-1})$, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat R - R$ has mean $O(T^{-1/2})$, since Assumption C gives $|R_T(\hat\beta) - R_T(\beta_0)| \le \|\hat\beta - \beta_0\|\,\bar M_T$ without first-order cancellation, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat\Sigma$ and $\hat C$ are unbiased for the exact moments, which equal $\Sigma$ and $C$ up to $o(T^{-1})$ by Proposition B.1 and the first part of this proof; their Monte Carlo error is $O_p(M^{-1/2}T^{-1})$.
+
+A first-order expansion of $F$ yields contributions
+
+$$O\!\left(T^{-1}\right)\cdot O\!\left(T^{-1}\right) = O\!\left(T^{-2}\right) \tag{C.3}$$
+
+from $(\beta, H)$,
+
+$$O\!\left(T^{-1}\right)\cdot O\!\left(T^{-1/2}\right) = O\!\left(T^{-3/2}\right) \tag{C.4}$$
+
+from $R$, and
+
+$$O(1)\cdot\left[o\!\left(T^{-1}\right) + O_p\!\left(M^{-1/2}T^{-1}\right)\right] \tag{C.5}$$
+
+from $(C, \Sigma)$. The Monte Carlo contributions of $(\beta, H, R)$ are $O_p(M^{-1/2}T^{-3/2})$ and products of errors are of smaller order. Collecting (C.1) and (C.3)–(C.5) gives (5.11). $\square$
+
+## Appendix D. $\sqrt T$-consistency
+
+**Proposition D.1.** If $\hat\beta$ is consistent, $\mathbb E\,q_t(\beta_0) = 0$, Assumption B holds and $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then
+
+$$\hat\beta - \beta_0 = O_p\!\left(T^{-1/2}\right) \tag{D.1}$$
+
+*Proof.* By Markov's inequality, for every $K > 0$,
+
+$$P\!\left(\left\|\sqrt T s_T(\beta_0)\right\| > K\right) \le \frac{\sup_T \mathbb E\left\|\sqrt T s_T(\beta_0)\right\|^{2+\varepsilon}}{K^{2+\varepsilon}} \tag{D.2}$$
+
+so $s_T(\beta_0) = O_p(T^{-1/2})$. Since $s_T(\hat\beta) = 0$, the mean value theorem applied row by row gives points $\tilde\beta$ between $\hat\beta$ and $\beta_0$ with
+
+$$0 = s_T(\beta_0) + H_T(\tilde\beta)\,(\hat\beta - \beta_0) \tag{D.3}$$
+
+By consistency, $\tilde\beta$ lies in the neighbourhood of Assumption B with probability tending to one, so $H_T(\tilde\beta)^{-1} = O_p(1)$ and
+
+$$\hat\beta - \beta_0 = -H_T(\tilde\beta)^{-1}s_T(\beta_0) = O_p\!\left(T^{-1/2}\right) \tag{D.4}$$
+
+$\square$
+
+## Appendix E. Exact-moment argument
+
+This appendix describes what would be required to replace the approximate bias by the exact bias. It is not carried out.
+
+Write
+
+$$IR_k - IR^{true} = \Lambda_k + \rho_k \tag{E.1}$$
+
+where $\Lambda_k = \nabla g'(\delta_1 + \delta_2) + \tfrac12\delta_1'\nabla^2 g\,\delta_1$ contains the terms up to order $T^{-1}$ and $\rho_k = O_p(T^{-3/2})$. The approximate bias is $\mathbb E\,\Lambda_k$ and
+
+$$\mathbb E\,IR_k - IR^{true} = \mathbb E\,\Lambda_k + \mathbb E\,\rho_k \tag{E.2}$$
+
+so the requirement is
+
+$$\mathbb E\,\rho_k = o\!\left(T^{-1}\right) \tag{E.3}$$
+
+which does not follow from $\rho_k = O_p(T^{-3/2})$. It holds if $\{T^{3/2}\rho_k\}_T$ is uniformly integrable, for which a sufficient condition is
+
+$$\sup_T \mathbb E\left|T^{3/2}\rho_k\right|^{1+\varepsilon} < \infty \tag{E.4}$$
+
+The remainder $\rho_k$ consists of the remainder of the expansion of $\hat\beta$ (the term $a_{-3/2}$ and higher-order terms in Bao and Ullah, 2007, eq. (3), and the Taylor remainder of $s_T$), the Taylor remainder of $g$, bounded by $L_g\|\hat\beta - \beta_0\|^3$ where $L_g$ is the Lipschitz constant of $\nabla^2 g$, and cross terms such as $\delta_1'\nabla^2 g\,\delta_2$. Let $G = \{\|\hat\beta - \beta_0\| \le \eta\}$. The following would have to be established.
+
+- [ ] (E-a) $\mathbb E\|T^{1/2}s_T(\beta_0)\|^p = O(1)$ and $\mathbb E\|T^{1/2}(H_T(\beta_0) - H)\|^p = O(1)$ for $p \ge 3(1+\varepsilon)$, approximately. Under strong mixing these follow componentwise from Yokoyama (1980, Theorem 1): if $\{X_j\}$ is strictly stationary strong mixing with $\mathbb E X_1 = 0$, $\mathbb E|X_1|^{r+\delta} < \infty$ for some $r > 2$ and $\delta > 0$, and $\sum_{i\ge0}(i+1)^{r/2-1}\alpha(i)^{\delta/(r+\delta)} < \infty$, then $\mathbb E|X_1 + \dots + X_n|^r \le K n^{r/2}$. Theorem 2 of the same paper covers bounded $X_j$ under $\sum_{i\ge0}(i+1)^{r/2-1}\alpha(i) < \infty$. An equivalent bound under a different mixing-rate condition is Doukhan (1994, Section 1.4.1, Theorem 2 and Example 1). If $q_t$ depends on finitely many lags of a strong mixing process, it is strong mixing with coefficients shifted by the number of lags.
+- [ ] (E-b) $\mathbb E[\sup_{\|\beta' - \beta_0\| \le \eta}\|H_T(\beta')^{-1}\|^p] = O(1)$. Assumption B, which bounds the inverse in probability only, does not exclude near-singular Hessians on events of small probability, which can violate (E.3).
+- [ ] (E-c) $\mathbb E M_t^{p} < \infty$ in Assumption C, and $\nabla^2 g$ Lipschitz near $\beta_0$.
+- [ ] (E-d) $\mathbb E[|IR_k - IR^{true}|\,\mathbf 1_{G^c}] = o(T^{-1})$. If the estimator is constrained to a compact parameter space on which $g$ is continuous, $IR_k$ is bounded and the condition reduces to $P(G^c) = o(T^{-1})$, which follows from (E-a) and Markov's inequality for $p > 2$.
+- [ ] (E-e) On $G$, bound each component of $\rho_k$ by products of the quantities in (E-a)–(E-c) and apply Hölder's inequality to obtain (E.4); on $G^c$ use (E-d).
+
+The same argument has to be applied to the corrected loss, which is quadratic in $IR_k$. If $IR_k$ is bounded, the loss is bounded and only the bounds on $G$ need to be repeated for the squared terms. Compared with Sections 5–6, this route requires higher moments of the simulated variables, an explicit mixing rate, a bound on the inverse Hessian in expectation, and, for the simplification in (E-d), a constrained estimator.

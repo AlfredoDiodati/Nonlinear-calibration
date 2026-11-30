@@ -41,7 +41,7 @@ SWEEP_GRID_WORKERS sets how many confidence sets run side by side (default one
 per hardware thread). Requires out/applications/abm_system_fit_qvarma/,
 out/applications/abm_system_fit_lp/ and out/dataset/abm_system/, and rebuilds
 none of them. Progress goes to stderr. Each model's response cache is kept in
-out/montecarlo/sweep_grid_response_cache/ (1.6 to 3.2 GB each, ignored by git)
+the cache folders of response_cache_model_dir (1.6 to 3.2 GB each, ignored by git)
 so a restart reads it in seconds.
 */
 

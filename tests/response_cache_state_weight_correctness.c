@@ -14,7 +14,7 @@ weights, exactly the state-dependent responses the fits of that weight stored.
    Exact equality, no tolerance.
 3. Under lpirfs' weight the fresh caches equal, byte for byte, the rows of the
    same configurations in the caches the grids read
-   (out/montecarlo/sweep_grid_response_cache/).
+   (response_cache_path of montecarlo/response_cache.h).
 4. Under each other weight no run's state 1 or state 2 response equals the one
    under lpirfs' weight entry for entry, so the cache did not read lpirfs'
    archives under another weight's name.
@@ -169,9 +169,10 @@ int main(void) {
             equal &= memcmp(response_slot(&production, pick[k], 0), response_slot(&cache[0][part], k, 0),
                             (size_t)n_replicates * cache[0][part].dim * sizeof(float)) == 0;
         response_cache_free(&production);
-        char what[300];
-        snprintf(what, sizeof what, "%s: the fresh cache equals %s/%s.f32 byte for byte on these configurations",
-                 model_label[model], PRODUCTION_CACHE_DIR, model_label[model]);
+        char production_path[640], what[900];
+        response_cache_path(model, PRODUCTION_CACHE_DIR, production_path, sizeof production_path);
+        snprintf(what, sizeof what, "%s: the fresh cache equals %s byte for byte on these configurations",
+                 model_label[model], production_path);
         check(report, equal, what);
     }
 

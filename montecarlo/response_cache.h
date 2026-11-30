@@ -19,10 +19,12 @@ state 2's. Their state weight is lpirfs', the two-sided HP cycle at lambda
 three other weights of applications/lp_system.h: the causal HP cycle at lambda
 1600, the two-sided cycle at the estimated lambda, and the causal cycle at the
 estimated lambda, read from the tree of fits carrying that weight's suffix,
-out/applications/abm_system_fit_lp_causal_hp/ and so on. The linear projection
-does not depend on the weight, so it has no model under the other three. A run
-with no usable response, under a both-states model a run missing either state,
-is marked by a NaN in its first entry.
+out/applications/abm_system_fit_lp_causal_hp_estimated_lambda/ for the last
+and out/old/montecarlo_other_state_weights/abm_system_fit_lp_causal_hp/ and
+..._estimated_lambda/ for the first two, whose experiment is discarded. The
+linear projection does not depend on the weight, so it has no model under the
+other three. A run with no usable response, under a both-states model a run
+missing either state, is marked by a NaN in its first entry.
 
 The fifteenth, qvarma_growth_states, is the t-QVARMA with its responses
 conditional on the state of the economy, its two states in one vector as
@@ -41,10 +43,15 @@ D_recession, expansion first as lp_nl puts state 1 (GDP above trend) first.
 The last four are local projections fitted with inflation and the interest
 rate, the pair the t-QVARMA treats as co-integrated, in first differences
 (applications/lp_system.h, lp_system_from_stored_differenced): the linear one,
-read from out/applications/abm_system_fit_lp_differenced/, and state 1, state 2
-and both states under the causal HP cycle at the estimated lambda, read from
-out/applications/abm_system_fit_lp_differenced_causal_hp_estimated_lambda/.
-The programs of old/montecarlo_differenced_lp/ run and report them.
+read from out/old/montecarlo_differenced_lp/abm_system_fit_lp_differenced/, and
+state 1, state 2 and both states under the causal HP cycle at the estimated
+lambda, read from
+out/old/montecarlo_differenced_lp/abm_system_fit_lp_differenced_causal_hp_estimated_lambda/.
+The programs of old/montecarlo_differenced_lp/ run and report them. Those fits
+and caches were deleted on 2026-11-28; the grids' results stand without them.
+
+The caches of the models whose experiments are discarded are kept under the
+out/old/ folder of each (response_cache_model_dir).
 
 float32 for storage and double for the arithmetic, so the only precision lost
 is in the stored responses themselves: 2.1 GB for the t-QVARMA, 4.2 GB for
@@ -204,10 +211,33 @@ static inline int lp_model_with_part(int model, int part) {
 
 /* Where a local-projection model's fits are: lp_fit_dir, the tree of lpirfs'
    weight on the undifferenced series, followed by the model's data suffix and
-   weight suffix. */
+   weight suffix, under the out/old/ folder of its experiment when that one is
+   discarded (applications/lp_system.h, lp_system_fit_path). */
 static inline void lp_model_fit_dir(int model, const char *lp_fit_dir, char *out, size_t capacity) {
-    snprintf(out, capacity, "%s%s%s", lp_fit_dir, lp_system_data_suffix(model_is_differenced(model)),
-             lp_system_state_weight_suffix(lp_model_state_weight(model)));
+    lp_system_fit_path(lp_fit_dir, lp_model_state_weight(model), model_is_differenced(model), out, capacity);
+}
+
+/* The directory a model's response cache is kept in. Under the default
+   directory, the caches of the discarded models are under the out/old/ folder
+   of the experiment that ran them, each in its own sweep_grid_response_cache/:
+   state 1 and state 2 on their own under every weight
+   (old/montecarlo_single_states/), both states under the causal cycle at
+   lambda 1600, the two-sided cycle at the estimated lambda and lpirfs' weight
+   (old/montecarlo_other_state_weights/), the t-QVARMA at the sample mean of D_t
+   (old/montecarlo_mean_jacobian_qvarma/) and the four differenced models
+   (old/montecarlo_differenced_lp/). Any other directory holds every model. */
+static inline const char *response_cache_model_dir(int model, const char *dir) {
+    if (strcmp(dir, RESPONSE_CACHE_DIR_DEFAULT) != 0) return dir;
+    if (model_is_differenced(model)) return "out/old/montecarlo_differenced_lp/sweep_grid_response_cache";
+    if (model_is_single_state(model)) return "out/old/montecarlo_single_states/sweep_grid_response_cache";
+    if (model_is_other_state_weight(model)) return "out/old/montecarlo_other_state_weights/sweep_grid_response_cache";
+    if (model_is_mean_jacobian_qvarma(model)) return "out/old/montecarlo_mean_jacobian_qvarma/sweep_grid_response_cache";
+    return dir;
+}
+
+/* The file of a model's response cache, <directory>/<label>.f32. */
+static inline void response_cache_path(int model, const char *dir, char *out, size_t capacity) {
+    snprintf(out, capacity, "%s/%s.f32", response_cache_model_dir(model, dir), model_label[model]);
 }
 
 /* A local-projection model's label without its "lp_" prefix, as the
@@ -486,15 +516,15 @@ static inline void _response_cache_stack_states(ResponseCache *cache, const LpSa
     cache->n_missing = n_missing;
 }
 
-/* Every run's response vector under one model, kept on disk under dir as
-   <model>.f32 and mapped into memory. The file starts with the model,
+/* Every run's response vector under one model, kept on disk in the file
+   response_cache_path gives for dir and mapped into memory. The file starts with the model,
    configuration count, run count and entries per run as four ints, and is
    rebuilt when any of them or the file's length differs; a restarted run then
    maps it in seconds instead of rereading the fits and the dataset (about 20
    minutes for a local projection, 10 for the t-QVARMA; a both-states model is
    put together from its two state caches instead). lp_fit_dir is the tree of
-   lpirfs' weight; a model under another weight reads the tree with that
-   weight's suffix. A build goes to
+   lpirfs' weight; a model under another weight or on the differenced series
+   reads the tree lp_model_fit_dir gives. A build goes to
    <model>.f32.partial, renamed once complete, so an interrupted build leaves no
    file that looks finished. Delete the file to force a rebuild after the fits
    or the dataset change. */
@@ -502,7 +532,7 @@ static inline ResponseCache response_cache_load_or_build(int model, const LpSamp
                                                          int n_replicates, const char *lp_fit_dir,
                                                          const char *input_dir, const char *dir) {
     char path[640], partial[660];
-    snprintf(path, sizeof path, "%s/%s.f32", dir, model_label[model]);
+    response_cache_path(model, dir, path, sizeof path);
     snprintf(partial, sizeof partial, "%s.partial", path);
     int expected[4] = { model, n_samples, n_replicates, response_dim(model) };
     size_t length = sizeof expected + (size_t)n_samples * n_replicates * expected[3] * sizeof(float);
@@ -522,7 +552,7 @@ static inline ResponseCache response_cache_load_or_build(int model, const LpSamp
         if (cache.mapping) munmap(cache.mapping, length);
     }
 
-    mkdir(dir, 0755);
+    mkdir(response_cache_model_dir(model, dir), 0755);
     FILE *f = fopen(partial, "wb");
     assert(f && "response_cache: cannot create the cache file");
     int sized = fseek(f, (long)length - 1, SEEK_SET) == 0 && fputc(0, f) == 0;

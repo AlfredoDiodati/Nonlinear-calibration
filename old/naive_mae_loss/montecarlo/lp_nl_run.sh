@@ -14,7 +14,7 @@
 # NUMPY_PYTHON is a Python with numpy, scipy and pandas (default python3);
 # PLOT_PYTHON one with polars, plotly and kaleido, and the figures are skipped
 # when it is not set. Reads out/applications/abm_system_fit_lp/,
-# out/dataset/abm_system/ and out/montecarlo/sweep_grid_response_cache/, and
+# out/dataset/abm_system/ and the cache folders of response_cache_model_dir, and
 # rebuilds none of them.
 
 set -euo pipefail

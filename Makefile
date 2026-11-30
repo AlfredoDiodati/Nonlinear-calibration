@@ -297,7 +297,7 @@ BENCH_CFLAGS := $(CFLAGS) -D_POSIX_C_SOURCE=199309L -fopenmp
 # the installed headers, which is how a change to et_al. is measured before and
 # after without installing it. Correctness targets always use the installed
 # copy, since that is what the project actually ships against.
-ETAL_DEV_PATH ?= /home/dioda/Documents/_py
+ETAL_DEV_PATH ?= ..
 ifdef ETAL_DEV
 BENCH_ETAL_CFLAGS := -I$(ETAL_DEV_PATH) $(shell pkg-config --cflags openblas 2>/dev/null) -fopenmp
 BENCH_ETAL_HEADERS := $(shell find $(ETAL_DEV_PATH)/et_al. -name '*.h' 2>/dev/null)
@@ -496,6 +496,39 @@ $(BIN)/seri_held_out_mean_true_configuration_recovery: montecarlo/seri_held_out_
 	$(CC) $(subst -O2,-O3,$(CFLAGS)) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
 mc-seri_held_out_mean_true_configuration_recovery: $(BIN)/seri_held_out_mean_true_configuration_recovery | out/montecarlo
 	./$(BIN)/seri_held_out_mean_true_configuration_recovery
+
+# The bias-corrected experiment of docs/bias_expansion_requirements.md, on
+# et_al's lp/lp_bias.h. BIAS_EXPANSION_ROWS chooses the rows of every horizon's
+# regression, LP_ROWS_COMMON (the default, the first test) or
+# LP_ROWS_PER_HORIZON; each has its own binaries, named with its suffix, and its
+# own directory of outputs (montecarlo/bias_expansion_files.h).
+# mc-lp_common_rows_response_cache fits every run on common rows (common rows
+# only); mc-lp_simulation_bias estimates each configuration's simulation bias;
+# mc-lp_benchmark_bias bootstraps every benchmark's own bias;
+# mc-bias_corrected_true_configuration_recovery runs the grid;
+# mc-bias_corrected_recovery_report compares it with the naive and adjusted
+# grids. All at -O3. The bootstrap and the grid can share their work with other
+# machines (et_al's cluster/cluster.h), which run this machine's binary, so
+# they are built for BIAS_MARCH rather than for this processor: x86-64-v3 (AVX2
+# and FMA) on x86-64, which any machine from the last decade runs; set
+# BIAS_MARCH=x86-64 for an older one, or native when no other machine is used.
+BIAS_MARCH ?= $(if $(filter x86_64,$(shell uname -m)),x86-64-v3,native)
+BIAS_EXPANSION_ROWS ?= LP_ROWS_COMMON
+BIAS_SUFFIX := $(if $(filter LP_ROWS_COMMON,$(BIAS_EXPANSION_ROWS)),common_rows,per_horizon)
+BIAS_EXPANSION_HEADERS := montecarlo/bias_expansion_files.h montecarlo/bias_corrected_loss.h \
+                          montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h montecarlo/progress_file.h \
+                          montecarlo/response_cache.h $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS)
+BIAS_EXPANSION_STEMS := lp_common_rows_response_cache lp_simulation_bias lp_benchmark_bias \
+                        bias_corrected_true_configuration_recovery bias_corrected_recovery_report
+define bias_expansion_target_for_stem
+.PHONY: mc-$(1)
+$(BIN)/$(1)_$(BIAS_SUFFIX): montecarlo/$(1).c $(BIAS_EXPANSION_HEADERS) | $(BIN)
+	$(CC) $(subst -march=native,-march=$(BIAS_MARCH),$(subst -O2,-O3,$(CFLAGS))) -DMAT_DOUBLE -DBIAS_EXPANSION_ROWS=$(BIAS_EXPANSION_ROWS) -fopenmp \
+	    $(ETAL_CFLAGS) $(INCLUDES) $$< -o $$@ $(ETAL_LIBS)
+mc-$(1): $(BIN)/$(1)_$(BIAS_SUFFIX) | out/montecarlo
+	./$(BIN)/$(1)_$(BIAS_SUFFIX)
+endef
+$(foreach stem,$(BIAS_EXPANSION_STEMS),$(eval $(call bias_expansion_target_for_stem,$(stem))))
 
 # The same grid with the loss left uncorrected, the plain squared error and
 # et_al's seri_mcs, so the two differ only in the correction. -O3 and its own
@@ -807,7 +840,11 @@ $(foreach periods,$(FIT_ESTIMATION_PERIODS),$(eval $(call next_window_fit_target
 # The local projections under the three state weights other than lpirfs'
 # (applications/lp_system.h, LpSystemStateWeight): the causal HP cycle, an
 # estimated lambda, and both. Each is a flag of the same binary, not a binary
-# of its own, and writes out/applications/abm_system_fit_lp<window>_<weight>.
+# of its own, and writes out/applications/abm_system_fit_lp<window>_<weight>,
+# except that the trees of the causal HP cycle alone and the estimated lambda
+# alone belong to a discarded experiment and go to
+# out/old/montecarlo_other_state_weights/ under the same names
+# (applications/lp_system.h, lp_system_fit_path).
 # One target per weight and estimation window: the full sample, the first 188
 # periods and the 188 after them, so for instance
 # app-abm_system_fit_lp_t188_causal_hp_estimated_lambda.
@@ -828,7 +865,8 @@ $(foreach window,$(LP_FIT_SHORTENED_WINDOWS),\
   $(foreach weight,$(LP_STATE_WEIGHTS),$(eval $(call lp_state_weight_fit_target,$(window),$(weight)))))
 
 # The US data under the same three weights, out/applications/us_lp_fit_<weight>.*,
-# so for instance app-us_lp_fit_causal_hp.
+# so for instance app-us_lp_fit_causal_hp_estimated_lambda; the same two
+# weights' files go to out/old/montecarlo_other_state_weights/.
 define us_lp_state_weight_fit_target
 .PHONY: app-us_lp_fit_$(1)
 app-us_lp_fit_$(1): $(BIN)/us_lp_fit app-us_prepare_data | out/applications

@@ -3,7 +3,7 @@
 # montecarlo/response_cache.h), run 0 of the first 128 configurations, writing
 # into this folder and never touching the grids' own progress files or
 # results. Measures the time per benchmark before the full run.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../../.." || exit 1
 DIR=out/montecarlo/qvarma_growth_states_trial
 LOG=$DIR/run_qvarma_growth_states_trial.log
 CFLAGS="-O3 -march=native -Wall -Wextra -std=c11 -DMAT_DOUBLE -fopenmp $(pkg-config --cflags et_al.-core) -I."

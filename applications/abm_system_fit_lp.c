@@ -45,16 +45,21 @@ it, alone or together (applications/lp_system.h, LpSystemStateWeight):
 --difference-cointegrated fits both models on the series with inflation and
 the interest rate, the pair the t-QVARMA treats as co-integrated, in first
 differences (applications/lp_system.h, lp_system_from_stored_differenced); the
-switching series is unchanged. Its trees carry _differenced before the
-weight's suffix, so out/applications/abm_system_fit_lp_differenced and
-out/applications/abm_system_fit_lp_differenced_causal_hp_estimated_lambda.
+switching series is unchanged. It belongs to a discarded experiment, so its
+trees go to out/old/montecarlo_differenced_lp/, carrying _differenced before
+the weight's suffix: abm_system_fit_lp_differenced and
+abm_system_fit_lp_differenced_causal_hp_estimated_lambda.
 
 Each weight writes its own tree, the directory name followed by
 _causal_hp, _estimated_lambda or _causal_hp_estimated_lambda, so
-out/applications/abm_system_fit_lp_causal_hp for --causal-hp on the full
-sample. The linear projection and d do not depend on the weight, so only the
-tree of lpirfs' weight stores them; a reader of another weight's tree takes
-them from the lpirfs tree of the same sample.
+out/applications/abm_system_fit_lp_causal_hp_estimated_lambda for both flags
+on the full sample. The trees of --causal-hp alone and --estimate-lambda alone
+belong to a discarded experiment and go to
+out/old/montecarlo_other_state_weights/ under the same names
+(applications/lp_system.h, lp_system_fit_path). The linear projection and d
+do not depend on the weight, so only the tree of lpirfs' weight stores them; a
+reader of another weight's tree takes them from the lpirfs tree of the same
+sample.
 
 Built with -DESTIMATION_PERIODS=188, each replicate is cut to its first 188
 stored periods before lp_system_from_stored, the length of the US sample
@@ -271,8 +276,8 @@ int main(int argc, char **argv) {
     INPUT_DIR = getenv("ABM_SYSTEM_INPUT_DIR");
     if (!INPUT_DIR) INPUT_DIR = INPUT_DIR_DEFAULT;
     static char weighted_output_dir[512];
-    snprintf(weighted_output_dir, sizeof weighted_output_dir, "%s%s%s", OUTPUT_DIR_DEFAULT,
-             lp_system_data_suffix(DIFFERENCE_COINTEGRATED), lp_system_state_weight_suffix(weight));
+    lp_system_fit_path(OUTPUT_DIR_DEFAULT, weight, DIFFERENCE_COINTEGRATED, weighted_output_dir,
+                       sizeof weighted_output_dir);
     OUTPUT_DIR = getenv("ABM_SYSTEM_LP_FIT_DIR");
     if (!OUTPUT_DIR) OUTPUT_DIR = weighted_output_dir;
 #ifdef ESTIMATION_PERIODS
@@ -290,8 +295,7 @@ int main(int argc, char **argv) {
        undifferenced ones and would rewrite it. */
     if (DIFFERENCE_COINTEGRATED) {
         char undifferenced_output_dir[512];
-        snprintf(undifferenced_output_dir, sizeof undifferenced_output_dir, "%s%s", OUTPUT_DIR_DEFAULT,
-                 lp_system_state_weight_suffix(weight));
+        lp_system_fit_path(OUTPUT_DIR_DEFAULT, weight, 0, undifferenced_output_dir, sizeof undifferenced_output_dir);
         assert(strcmp(OUTPUT_DIR, undifferenced_output_dir) != 0 && strcmp(OUTPUT_DIR, FULL_SAMPLE_OUTPUT_DIR) != 0
                && "abm_system_fit_lp: a fit on the differenced series must not write into the undifferenced fits");
     }

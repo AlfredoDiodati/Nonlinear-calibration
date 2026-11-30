@@ -15,7 +15,7 @@
 # Each test build writes its rows to its own progress file in
 # out/montecarlo/state_weight_trial/ and no result. Capped at 10 GB of address
 # space, since no systemd user session is reachable to cap resident memory.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 DIR=out/montecarlo/state_weight_trial
 mkdir -p "$DIR"
 LOG=$DIR/trial.log

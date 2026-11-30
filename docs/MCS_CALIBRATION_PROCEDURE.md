@@ -116,24 +116,42 @@ $$
 d_{ijh} = L_{ih} - L_{jh}.
 $$
 
-Now the IRFs are estimates, therefore each of them is a random variable
-centred at the true $IR_k$ with variance $\sigma^2_k$, for $k$ a dummy index.
-The expectation estimated is
+Now the IRFs are estimates. Each simulated one is the true response plus an
+estimation error,
+$$
+\widehat{IR}_{ish} = IR_{ih} + \varepsilon_{ish},
+$$
+where the error $\varepsilon_{ish}$ has finite-sample mean $b_{ih}$ and
+variance $\sigma^2_{ih}$. At the sample sizes a simulation model can produce
+the estimator is not centred at the true response, so $b_{ih}$ is not zero in
+general. The expectation estimated, conditional on the benchmark's estimate,
+is
 $$
 E\left[ d_{ijh} \mid \widehat{IR}_d \right]
-= IR_{ih}^2 - IR_{jh}^2 - 2\, \widehat{IR}_{dh} \left( IR_{ih} - IR_{jh} \right) + \sigma^2_{ih} - \sigma^2_{jh},
+= IR_{ih}^2 - IR_{jh}^2 - 2\, \widehat{IR}_{dh} \left( IR_{ih} - IR_{jh} \right) + N_{ijh},
 $$
-for which the Model Confidence Set finds an estimator by bootstrap. Note that
+where $N_{ijh}$ collects the nuisance terms that come from the finite-sample
+bias and variance of the estimator:
+$$
+N_{ijh} = \sigma^2_{ih} - \sigma^2_{jh}
++ b_{ih} \left( b_{ih} + 2\, IR_{ih} - 2\, \widehat{IR}_{dh} \right)
+- b_{jh} \left( b_{jh} + 2\, IR_{jh} - 2\, \widehat{IR}_{dh} \right).
+$$
+The Model Confidence Set finds an estimator of this expectation by bootstrap. Note that
 since the noise on the real data cannot be removed, it has to be included,
 but this is not too much of a problem: assuming the auxiliary model is
 consistently estimated, $\widehat{IR}_d$ will asymptotically converge to the
 true IRF.
 
-The actual problem is in the last terms, $\sigma^2_{ih} - \sigma^2_{jh}$,
-which only relate to the estimation noise of the simulations, not their
-vicinity to the calibration data. Therefore, the Model Confidence Set could
-favour a model that has a mean IRF that is far from the data's, but has much
-less noise, giving a biased confidence set.
+The actual problem is in $N_{ijh}$, which relates to the estimation error of
+the simulations, not their vicinity to the calibration data. Therefore, the
+Model Confidence Set could favour a model whose IRF is far from the data's but
+whose estimates are much less noisy, or whose estimator's bias moves its mean
+towards the data, giving a biased confidence set. Under mild conditions both
+$b_{ih}$ and $\sigma^2_{ih}$ go to zero as the sample grows (Blasques, 2019,
+Theorem 8.3), but many simulation models can only generate moderate sample
+sizes, because of computational cost or numerical stability, so neither can be
+assumed away.
 
 To solve the issue, the variance of the IRF is estimated first:
 $$
@@ -145,13 +163,31 @@ $$
 L^*_{ish} = L_{ish} - \hat\sigma^2_{ih},
 $$
 where $L_{ish}$ is the loss $L_{ih}$ above for simulation $s$. Since
-$E[L_{ish} \mid \widehat{IR}_d] = (IR_{ih} - \widehat{IR}_{dh})^2 + \sigma^2_{ih}$
+$E[L_{ish} \mid \widehat{IR}_d] = (IR_{ih} + b_{ih} - \widehat{IR}_{dh})^2 + \sigma^2_{ih}$
 and $\hat\sigma^2_{ih}$ is unbiased for $\sigma^2_{ih}$, the expectation of
-$L^*_{ish}$ is the distance term $(IR_{ih} - \widehat{IR}_{dh})^2$ alone. The
-rest of the procedure (aggregating the horizons, the Model Confidence Set)
-follows the same pattern. Note that in the Monte Carlo setting specifically,
-the validation data must not be included in the computation of
+$L^*_{ish}$ is the distance term $(IR_{ih} + b_{ih} - \widehat{IR}_{dh})^2$
+alone. The rest of the procedure (aggregating the horizons, the Model
+Confidence Set) follows the same pattern. Note that in the Monte Carlo setting
+specifically, the validation data must not be included in the computation of
 $\hat\sigma^2_{ih}$.
+
+The correction removes the variance terms of $N_{ijh}$ and leaves the bias
+terms: the corrected loss measures the distance between the benchmark and the
+mean of the estimator, $IR_{ih} + b_{ih}$, not the true response $IR_{ih}$.
+This does not move the minimum away from the configuration that generated the
+benchmark, provided the benchmark is estimated with the same auxiliary model
+on a series of the same length as the simulations. If the benchmark comes from
+CoP $k$, its estimate also has mean $IR_{kh} + b_{kh}$, and averaging over the
+benchmark's estimation error as well,
+$$
+E\left[ \left( IR_{ih} + b_{ih} - \widehat{IR}_{dh} \right)^2 \right]
+= \left( IR_{ih} + b_{ih} - IR_{kh} - b_{kh} \right)^2 + \mathrm{Var}\left( \widehat{IR}_{dh} \right),
+$$
+which is smallest at $i = k$ and at any CoP whose estimator has the same mean.
+The bias terms change the distances between the other configurations, not
+which one is closest in expectation. In the Monte Carlo the benchmark is a simulated run, so
+the condition holds by construction; on the US data it requires the simulated
+series to have the length of the data.
 
 The documentation of the naive procedure, with the mean absolute error and no
 variance correction, was moved to `docs/OLD_NAIVE_MAE_LOSS.md`.

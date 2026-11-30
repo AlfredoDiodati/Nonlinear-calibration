@@ -133,7 +133,8 @@ configuration. The configuration with the smallest mean loss is the one
 `out/old/naive_mae_loss/montecarlo/sweep_grid.csv.gz` records for each
 benchmark, and it is in the final confidence set in all 5,000,000 rows, so it is
 the best configuration in the set. $d$ is recomputed from the same response
-caches (`out/montecarlo/sweep_grid_response_cache/`), over the same runs, with
+caches (`out/montecarlo/sweep_grid_response_cache/`, all but `lp_lin.f32` moved
+under out/old/ on 2026-11-28, `response_cache_model_dir`), over the same runs, with
 the same sums the grid formed its loss matrices with.
 
 **$\sigma^2_{j,m}$, the oracle**, is computed for every one of the 5,000,000

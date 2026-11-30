@@ -34,7 +34,10 @@ Writes out/applications/us_lp_fit.npz, out/applications/us_lp_fit.txt (the data,
 the settings and the fit notes) and out/applications/us_lp_fit_irf.csv (every
 response: model, response, horizon, shock, value). Under another weight every
 name carries the weight's suffix before the extension, so
-out/applications/us_lp_fit_causal_hp.npz for --causal-hp, and holds the two
+out/applications/us_lp_fit_causal_hp_estimated_lambda.npz for both flags; the
+files of --causal-hp alone and --estimate-lambda alone belong to a discarded
+experiment and go to out/old/montecarlo_other_state_weights/ under the same
+names (applications/lp_system.h, lp_system_fit_path). Each holds the two
 states' responses only: the linear projection does not depend on the weight
 and is stored once, in the files of lpirfs' weight. Nothing printed.
 */
@@ -54,11 +57,11 @@ int main(int argc, char **argv) {
     LpSystemStateWeight weight = lp_parse_state_weight(argc, argv, &force_refit);
     openblas_set_num_threads(1);
     const char *const *series_name = growth_name;
-    const char *suffix = lp_system_state_weight_suffix(weight);
-    char archive_path[256], report_path[256], irf_path[256];
-    snprintf(archive_path, sizeof archive_path, "out/applications/us_lp_fit%s.npz", suffix);
-    snprintf(report_path, sizeof report_path, "out/applications/us_lp_fit%s.txt", suffix);
-    snprintf(irf_path, sizeof irf_path, "out/applications/us_lp_fit%s_irf.csv", suffix);
+    char base[256], archive_path[300], report_path[300], irf_path[300];
+    lp_system_fit_path("out/applications/us_lp_fit", weight, 0, base, sizeof base);
+    snprintf(archive_path, sizeof archive_path, "%s.npz", base);
+    snprintf(report_path, sizeof report_path, "%s.txt", base);
+    snprintf(irf_path, sizeof irf_path, "%s_irf.csv", base);
 
     Mat original = load_us_system();
     Mat stored = us_system_growth_block(original);

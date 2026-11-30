@@ -42,7 +42,8 @@ vector each run is mapped to changes.
 
 All measurements in this section are on the response caches
 `old/naive_mae_loss/montecarlo/sweep_grid.c` keeps,
-`out/montecarlo/sweep_grid_response_cache/qvarma.f32` and `lp_lin.f32`, and on
+`out/montecarlo/sweep_grid_response_cache/qvarma.f32` and `lp_lin.f32` (qvarma.f32
+moved on 2026-11-28 to `out/old/montecarlo_mean_jacobian_qvarma/sweep_grid_response_cache/`), and on
 its result rows for those two models, one row per benchmark, 1,000,000
 benchmarks per model. They were read from
 `out/old/naive_mae_loss/montecarlo/sweep_grid_qvarma.csv.gz` and
@@ -211,7 +212,8 @@ hypercube also differ in the identified parameters.
 
 The state-dependent local projection's responses in state 1 and state 2
 (`docs/MONTECARLO_VALIDATION.md`, "The local projections", 400 entries each,
-cached as `out/montecarlo/sweep_grid_response_cache/lp_s1.f32` and `lp_s2.f32`)
+cached as `out/montecarlo/sweep_grid_response_cache/lp_s1.f32` and `lp_s2.f32`,
+moved on 2026-11-28 to `out/old/montecarlo_single_states/sweep_grid_response_cache/`)
 went through the same learning step and the same two setups. Stacks: the two
 states together (800 entries), and all four models together (1725 entries). The
 regression used 20 training runs per configuration for the two states and 10 for
@@ -287,7 +289,9 @@ from, but no routine for it), and ridge regression.
 
 ## How to rerun
 
-Reads `out/montecarlo/sweep_grid_response_cache/`,
+Reads the response caches where `montecarlo/response_cache.h` keeps them
+(`response_cache_model_dir`: `lp_lin` in `out/montecarlo/sweep_grid_response_cache/`,
+the other models under out/old/),
 `out/old/naive_mae_loss/montecarlo/sweep_grid.csv.gz` and
 `out/dataset/abm_system_design.csv`. The learning and report scripts need numpy,
 scipy and pandas; the baseline copy needs only the Python standard library. The

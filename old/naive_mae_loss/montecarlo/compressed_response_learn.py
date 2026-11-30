@@ -2,7 +2,7 @@
 # responses, for old/naive_mae_loss/montecarlo/compressed_response_recovery.c to score.
 #
 # Reads the response caches old/naive_mae_loss/montecarlo/sweep_grid.c keeps in
-# out/montecarlo/sweep_grid_response_cache/ (one float32 vector per run: 525
+# the cache folders of response_cache_model_dir (one float32 vector per run: 525
 # entries for the t-QVARMA, 400 for the linear local projection). Everything is
 # learned from runs 500-999 of every configuration; runs 0-499 are never
 # touched, so a benchmark drawn from them is new data to the compression.
@@ -37,6 +37,14 @@ import pandas as pd
 import scipy.linalg as sl
 
 RESPONSE_CACHE = 'out/montecarlo/sweep_grid_response_cache'
+# The caches of models whose experiments are discarded, where
+# montecarlo/response_cache.h's response_cache_model_dir keeps them.
+OLD_RESPONSE_CACHE = {
+    'qvarma': 'out/old/montecarlo_mean_jacobian_qvarma/sweep_grid_response_cache',
+    'lp_s1': 'out/old/montecarlo_single_states/sweep_grid_response_cache',
+    'lp_s2': 'out/old/montecarlo_single_states/sweep_grid_response_cache',
+    'lp_nl': 'out/old/montecarlo_other_state_weights/sweep_grid_response_cache',
+}
 CACHE_DIR = 'out/old/naive_mae_loss/montecarlo/compressed_response_cache'
 REPORT_DIR = 'out/old/naive_mae_loss/montecarlo/compressed_response'
 TRAINING_FROM = 500
@@ -46,8 +54,9 @@ DIRECTIONS = [int(k) for k in os.environ.get('DIRECTIONS', '3,5,8,12,20,40').spl
 
 
 def open_cache(name):
-    _, n_cops, n_runs, dim = np.fromfile(f'{RESPONSE_CACHE}/{name}.f32', dtype=np.int32, count=4)
-    return np.memmap(f'{RESPONSE_CACHE}/{name}.f32', dtype=np.float32, mode='r', offset=16,
+    path = f'{OLD_RESPONSE_CACHE.get(name, RESPONSE_CACHE)}/{name}.f32'
+    _, n_cops, n_runs, dim = np.fromfile(path, dtype=np.int32, count=4)
+    return np.memmap(path, dtype=np.float32, mode='r', offset=16,
                      shape=(n_cops, n_runs, dim))
 
 

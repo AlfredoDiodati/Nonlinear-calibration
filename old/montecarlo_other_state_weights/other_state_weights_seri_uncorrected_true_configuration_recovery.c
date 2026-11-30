@@ -51,8 +51,8 @@ so the two procedures can be compared benchmark by benchmark.
 
 Requires out/applications/abm_system_fit_qvarma/,
 out/applications/abm_system_fit_lp/ and out/dataset/abm_system/, and rebuilds
-none of them. Progress goes to stderr. Each model's response cache is read
-from out/montecarlo/sweep_grid_response_cache/, and built there when missing.
+none of them. Progress goes to stderr. Each model's response cache is read from
+out/old/montecarlo_other_state_weights/sweep_grid_response_cache/, and built there when missing.
 */
 
 #include "montecarlo/recovery_loss.h"

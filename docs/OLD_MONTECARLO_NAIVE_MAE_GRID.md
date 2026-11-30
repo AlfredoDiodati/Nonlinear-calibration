@@ -204,7 +204,9 @@ Compile-time overrides for a test build over part of the grid: `BOOTSTRAP`,
 It reads `out/applications/abm_system_fit_qvarma/`,
 `out/applications/abm_system_fit_lp/` and `out/dataset/abm_system/` and rebuilds
 none of them. Each model's responses are kept in
-`out/montecarlo/sweep_grid_response_cache/<model>.f32` (2.1 GB for the t-QVARMA,
+`out/montecarlo/sweep_grid_response_cache/<model>.f32`, all but `lp_lin.f32`
+moved under out/old/ on 2026-11-28 (`response_cache_model_dir` of
+`montecarlo/response_cache.h`) (2.1 GB for the t-QVARMA,
 1.6 GB per local projection, 3.2 GB for both states, ignored by git), built on
 the first run in about 10 minutes for the t-QVARMA and 20 per local projection,
 then read back in seconds. Both states' file is built from the two state files,

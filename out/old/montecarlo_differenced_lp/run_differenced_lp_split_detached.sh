@@ -11,7 +11,7 @@
 #
 # Capped at 7 GB of address space, since no systemd user session is reachable
 # to cap resident memory.
-cd /home/dioda/Documents/_py/scoredriven_validation || exit 1
+cd "$(dirname "$0")/../../.." || exit 1
 export LC_ALL=C
 DIR=out/old/montecarlo_differenced_lp
 LOG=$DIR/run_differenced_lp_split.log

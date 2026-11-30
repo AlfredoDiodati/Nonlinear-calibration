@@ -160,7 +160,7 @@ static inline int lp_parse_refit(int argc, char **argv) {
 
 static inline LpNlSpec lp_system_spec(void) {
     LpNlSpec spec;
-    spec.lin = (LpSpec){ LP_SYSTEM_K, LP_SYSTEM_LAGS, LP_SYSTEM_HOR, LP_SHOCK_UNIT, VAR_SIGMA_ML };
+    spec.lin = (LpSpec){ LP_SYSTEM_K, LP_SYSTEM_LAGS, LP_SYSTEM_HOR, LP_SHOCK_UNIT, VAR_SIGMA_ML, LP_ROWS_PER_HORIZON };
     spec.lags_endog_nl = LP_SYSTEM_LAGS;
     spec.use_logistic = 1;
     spec.use_hp = 1;
@@ -211,6 +211,34 @@ static inline const char *lp_system_state_weight_suffix(LpSystemStateWeight weig
     if (weight.causal_hp) return "_causal_hp";
     if (weight.estimate_lambda) return "_estimated_lambda";
     return "";
+}
+
+/* The out/old/ folder of the discarded experiment whose fits these are, or
+   NULL for the fits the pipelines use: lpirfs' weight and the causal HP cycle
+   at the estimated lambda, on the stored series. The causal cycle at lambda
+   1600 and the two-sided cycle at the estimated lambda belong to
+   old/montecarlo_other_state_weights/, every fit on the differenced series to
+   old/montecarlo_differenced_lp/ (docs/OLD_EXPERIMENTS.md). */
+static inline const char *lp_system_old_output_dir(LpSystemStateWeight weight, int difference_cointegrated) {
+    if (difference_cointegrated) return "out/old/montecarlo_differenced_lp";
+    if (weight.causal_hp != weight.estimate_lambda) return "out/old/montecarlo_other_state_weights";
+    return NULL;
+}
+
+/* Where fits are stored: base, a path under out/applications/ such as
+   out/applications/abm_system_fit_lp_t188 or out/applications/us_lp_fit,
+   followed by the data suffix and the weight suffix. A discarded experiment's
+   fits keep the same name under its out/old/ folder. */
+static inline void lp_system_fit_path(const char *base, LpSystemStateWeight weight, int difference_cointegrated,
+                                      char *out, size_t capacity) {
+    const char *old_dir = lp_system_old_output_dir(weight, difference_cointegrated);
+    const char *slash = strrchr(base, '/');
+    if (old_dir)
+        snprintf(out, capacity, "%s/%s%s%s", old_dir, slash ? slash + 1 : base,
+                 lp_system_data_suffix(difference_cointegrated), lp_system_state_weight_suffix(weight));
+    else
+        snprintf(out, capacity, "%s%s%s", base, lp_system_data_suffix(difference_cointegrated),
+                 lp_system_state_weight_suffix(weight));
 }
 
 static inline const char *lp_system_state_weight_description(LpSystemStateWeight weight) {

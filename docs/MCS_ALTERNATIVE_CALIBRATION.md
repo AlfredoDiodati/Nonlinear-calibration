@@ -53,25 +53,39 @@ L_{ish} = \left( \widehat{IR}_{ish} - \widehat{IR}_{dh} \right)^2
 $$
 be the squared error between the benchmark's response and the response of
 replicate $s$ of configuration $i$ at entry $h$. The simulated response is an
-estimate: across replicates it is a random variable with mean $IR_{ih}$ and
-variance $\sigma^2_{ih}$. With the benchmark fixed,
+estimate: across replicates it is a random variable with mean
+$IR_{ih} + b_{ih}$ and variance $\sigma^2_{ih}$, where $IR_{ih}$ is the true
+response and $b_{ih}$ the finite-sample bias of the estimator, which is not
+zero in general at the sample sizes a simulation model can produce. With the
+benchmark fixed,
 $$
-E\left[ L_{ish} \mid \widehat{IR}_d \right] = \left( IR_{ih} - \widehat{IR}_{dh} \right)^2 + \sigma^2_{ih}.
+E\left[ L_{ish} \mid \widehat{IR}_d \right] = \left( IR_{ih} + b_{ih} - \widehat{IR}_{dh} \right)^2 + \sigma^2_{ih}.
 $$
 The Model Confidence Set compares two configurations $i$ and $j$ through the
 difference of their losses, whose expectation is
 $$
-E\left[ L_{ish} - L_{jsh} \mid \widehat{IR}_d \right] = \left( IR_{ih} - \widehat{IR}_{dh} \right)^2 - \left( IR_{jh} - \widehat{IR}_{dh} \right)^2 + \sigma^2_{ih} - \sigma^2_{jh}.
+E\left[ L_{ish} - L_{jsh} \mid \widehat{IR}_d \right] = \left( IR_{ih} - \widehat{IR}_{dh} \right)^2 - \left( IR_{jh} - \widehat{IR}_{dh} \right)^2 + N_{ijh},
 $$
-The last terms, $\sigma^2_{ih} - \sigma^2_{jh}$, relate only to the
-estimation noise of the simulations, not to their distance from the
-benchmark. The Model Confidence Set could therefore favour a configuration
-whose mean response is far from the benchmark's but whose responses are less
-noisy, giving a biased confidence set. Averaging the losses over the
-replicates does not remove the term: the mean of $L_{ish}$ over $s$ still
-contains the sample variance of the responses.
+where $N_{ijh}$ collects the nuisance terms that come from the finite-sample
+bias and variance of the estimator:
+$$
+N_{ijh} = \sigma^2_{ih} - \sigma^2_{jh}
++ b_{ih} \left( b_{ih} + 2\, IR_{ih} - 2\, \widehat{IR}_{dh} \right)
+- b_{jh} \left( b_{jh} + 2\, IR_{jh} - 2\, \widehat{IR}_{dh} \right).
+$$
+These terms relate to the estimation error of the simulations, not to their
+distance from the benchmark. The Model Confidence Set could therefore favour a
+configuration whose true response is far from the benchmark's but whose
+responses are less noisy, or whose estimator's bias moves its mean towards the
+benchmark, giving a biased confidence set. Under mild conditions both
+$b_{ih}$ and $\sigma^2_{ih}$ go to zero as the sample grows (Blasques, 2019,
+Theorem 8.3), but many simulation models can only generate moderate sample
+sizes, because of computational cost or numerical stability, so neither can be
+assumed away. Averaging the losses over the replicates does not remove the
+variance terms: the mean of $L_{ish}$ over $s$ still contains the sample
+variance of the responses.
 
-### The corrected loss removes the bias
+### The corrected loss removes the variance terms
 
 Writing $\widehat{IR}_{ish} - \widehat{IR}_{dh}$ as
 $(\widehat{IR}_{ish} - \overline{IR}_{ih}) + (\overline{IR}_{ih} - \widehat{IR}_{dh})$
@@ -91,20 +105,36 @@ $$
 Since
 $$
 E\left[ \left( \overline{IR}_{ih} - \widehat{IR}_{dh} \right)^2 \mid \widehat{IR}_d \right]
-= \left( IR_{ih} - \widehat{IR}_{dh} \right)^2 + \frac{\sigma^2_{ih}}{n}
+= \left( IR_{ih} + b_{ih} - \widehat{IR}_{dh} \right)^2 + \frac{\sigma^2_{ih}}{n}
 $$
 and $E[\hat\sigma^2_{ih}] = \sigma^2_{ih}$, the expected mean loss is
 $$
 E\left[ \frac{1}{n} \sum_{s=1}^{n} L^*_{ish} \mid \widehat{IR}_d \right]
-= \left( IR_{ih} - \widehat{IR}_{dh} \right)^2,
+= \left( IR_{ih} + b_{ih} - \widehat{IR}_{dh} \right)^2,
 $$
 the distance term alone. The difference between two configurations'
 corrected losses therefore has expectation
 $$
-\left( IR_{ih} - \widehat{IR}_{dh} \right)^2 - \left( IR_{jh} - \widehat{IR}_{dh} \right)^2 ,
+\left( IR_{ih} + b_{ih} - \widehat{IR}_{dh} \right)^2 - \left( IR_{jh} + b_{jh} - \widehat{IR}_{dh} \right)^2 ,
 $$
-with no contribution from the estimation noise of the simulations.
+with no contribution from the estimation variance of the simulations.
 Aggregating over the entries follows the same pattern.
+
+The correction removes the variance terms of $N_{ijh}$ and leaves the bias
+terms: the corrected loss measures the distance between the benchmark and the
+mean of the estimator, $IR_{ih} + b_{ih}$, not the true response $IR_{ih}$.
+This does not move the minimum away from the configuration that generated the
+benchmark, provided the benchmark is estimated with the same auxiliary model
+on a series of the same length as the simulations. If the benchmark comes from
+configuration $k$, its estimate also has mean $IR_{kh} + b_{kh}$, and
+averaging over the benchmark's estimation error as well,
+$$
+E\left[ \left( IR_{ih} + b_{ih} - \widehat{IR}_{dh} \right)^2 \right]
+= \left( IR_{ih} + b_{ih} - IR_{kh} - b_{kh} \right)^2 + \mathrm{Var}\left( \widehat{IR}_{dh} \right),
+$$
+which is smallest at $i = k$ and at any configuration whose estimator has the
+same mean. The bias terms change the distances between the other
+configurations, not which one is closest in expectation.
 
 The scaling $n/(n-1)$ is what makes the removal exact. Without it, that is
 with $L_{ish} - (\widehat{IR}_{ish} - \overline{IR}_{ih})^2$, the mean loss
