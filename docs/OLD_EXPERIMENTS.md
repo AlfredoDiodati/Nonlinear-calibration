@@ -195,7 +195,7 @@ state weights were added stay whole in
 
 | folder | programs |
 | --- | --- |
-| `old/montecarlo_single_states/` | the four grids `single_state_true_configuration_recovery.c`, `single_state_uncorrected_true_configuration_recovery.c`, `single_state_seri_true_configuration_recovery.c`, `single_state_seri_uncorrected_true_configuration_recovery.c`; the reports `single_state_seri_true_configuration_recovery_report.c`, `single_state_seri_against_naive_grid.c`, `single_state_seri_against_naive_by_configuration.c`, `single_state_response_variance_by_configuration.c`, `single_state_seri_corrected_against_uncorrected_grid.c`, `single_state_identification_table.c`; `single_state_rows_split.c` |
+| `old/montecarlo_single_states/` | the four grids `single_state_true_configuration_recovery.c`, `single_state_uncorrected_true_configuration_recovery.c`, `single_state_seri_true_configuration_recovery.c`, `single_state_seri_uncorrected_true_configuration_recovery.c`; the reports `single_state_seri_true_configuration_recovery_report.c`, `single_state_seri_against_naive_grid.c`, `single_state_seri_against_naive_by_configuration.c`, `single_state_response_variance_by_configuration.c`, `single_state_seri_corrected_against_uncorrected_grid.c`; `single_state_rows_split.c` |
 
 Each is the program of `montecarlo/` with the same name less the prefix,
 restricted to the single-state models (`model_is_single_state` of
@@ -244,7 +244,7 @@ reports; log in `mean_jacobian_qvarma_split/` (all three run from
 
 | folder | programs |
 | --- | --- |
-| `old/montecarlo_mean_jacobian_qvarma/` | the four grids `mean_jacobian_qvarma_true_configuration_recovery.c`, `mean_jacobian_qvarma_uncorrected_true_configuration_recovery.c`, `mean_jacobian_qvarma_seri_true_configuration_recovery.c`, `mean_jacobian_qvarma_seri_uncorrected_true_configuration_recovery.c`; the reports `mean_jacobian_qvarma_seri_true_configuration_recovery_report.c`, `mean_jacobian_qvarma_seri_against_naive_grid.c`, `mean_jacobian_qvarma_seri_against_naive_by_configuration.c`, `mean_jacobian_qvarma_response_variance_by_configuration.c`, `mean_jacobian_qvarma_seri_corrected_against_uncorrected_grid.c`, `mean_jacobian_qvarma_identification_table.c`; `mean_jacobian_qvarma_rows_split.c` |
+| `old/montecarlo_mean_jacobian_qvarma/` | the four grids `mean_jacobian_qvarma_true_configuration_recovery.c`, `mean_jacobian_qvarma_uncorrected_true_configuration_recovery.c`, `mean_jacobian_qvarma_seri_true_configuration_recovery.c`, `mean_jacobian_qvarma_seri_uncorrected_true_configuration_recovery.c`; the reports `mean_jacobian_qvarma_seri_true_configuration_recovery_report.c`, `mean_jacobian_qvarma_seri_against_naive_grid.c`, `mean_jacobian_qvarma_seri_against_naive_by_configuration.c`, `mean_jacobian_qvarma_response_variance_by_configuration.c`, `mean_jacobian_qvarma_seri_corrected_against_uncorrected_grid.c`; `mean_jacobian_qvarma_rows_split.c` |
 
 Each is the program of `montecarlo/` with the same name less the prefix,
 restricted to that model (`model_is_mean_jacobian_qvarma`) and reading and
@@ -286,7 +286,7 @@ benchmark comparison with the held-out grid
 
 | folder | programs |
 | --- | --- |
-| `old/montecarlo_full_sample_mean_seri/` | the grid `full_sample_mean_seri_true_configuration_recovery.c` (`make old-full_sample_mean_seri_true_configuration_recovery`, at -O3), its report `full_sample_mean_seri_true_configuration_recovery_report.c`, the table `full_sample_mean_identification_table.c` |
+| `old/montecarlo_full_sample_mean_seri/` | the grid `full_sample_mean_seri_true_configuration_recovery.c` (`make old-full_sample_mean_seri_true_configuration_recovery`, at -O3), its report `full_sample_mean_seri_true_configuration_recovery_report.c` |
 
 Each is the program of `montecarlo/` with the same name less the prefix,
 reading and writing `out/old/montecarlo_full_sample_mean_seri/`.
@@ -382,7 +382,7 @@ keep, so that tree stays.
 
 | folder | programs |
 | --- | --- |
-| `old/montecarlo_other_state_weights/` | the four grids `other_state_weights_true_configuration_recovery.c`, `other_state_weights_uncorrected_true_configuration_recovery.c`, `other_state_weights_seri_true_configuration_recovery.c`, `other_state_weights_seri_uncorrected_true_configuration_recovery.c`; the reports `other_state_weights_seri_true_configuration_recovery_report.c`, `other_state_weights_seri_against_naive_grid.c`, `other_state_weights_seri_against_naive_by_configuration.c`, `other_state_weights_response_variance_by_configuration.c`, `other_state_weights_seri_corrected_against_uncorrected_grid.c`, `other_state_weights_identification_table.c`; `other_state_weights_rows_split.c` |
+| `old/montecarlo_other_state_weights/` | the four grids `other_state_weights_true_configuration_recovery.c`, `other_state_weights_uncorrected_true_configuration_recovery.c`, `other_state_weights_seri_true_configuration_recovery.c`, `other_state_weights_seri_uncorrected_true_configuration_recovery.c`; the reports `other_state_weights_seri_true_configuration_recovery_report.c`, `other_state_weights_seri_against_naive_grid.c`, `other_state_weights_seri_against_naive_by_configuration.c`, `other_state_weights_response_variance_by_configuration.c`, `other_state_weights_seri_corrected_against_uncorrected_grid.c`; `other_state_weights_rows_split.c` |
 
 Each is the program of `montecarlo/` with the same name less the prefix,
 restricted to the three models (`model_is_other_state_weight` of

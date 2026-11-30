@@ -201,7 +201,7 @@ EXPERIMENT_STEMS := us_qvarma_spec_choice \
 # rule below. docs/MONTECARLO_VALIDATION.md.
 MONTECARLO_STEMS := seri_true_configuration_recovery_report seri_against_naive_grid \
                     seri_against_naive_by_configuration response_variance_by_configuration \
-                    seri_corrected_against_uncorrected_grid identification_table response_cache_build
+                    seri_corrected_against_uncorrected_grid response_cache_build
 # Experiments discarded from both pipelines, one folder of old/ per experiment,
 # kept buildable with the flags of the pipeline they came from and run one at a
 # time via make old-<stem>, the stem being the file name. Each writes to the
@@ -252,24 +252,20 @@ OLD_SOURCES := old/score_loss/applications/abm_system_score_loss.c \
                old/montecarlo_single_states/single_state_seri_against_naive_by_configuration.c \
                old/montecarlo_single_states/single_state_response_variance_by_configuration.c \
                old/montecarlo_single_states/single_state_seri_corrected_against_uncorrected_grid.c \
-               old/montecarlo_single_states/single_state_identification_table.c \
                old/montecarlo_single_states/single_state_rows_split.c \
                old/montecarlo_other_state_weights/other_state_weights_seri_true_configuration_recovery_report.c \
                old/montecarlo_other_state_weights/other_state_weights_seri_against_naive_grid.c \
                old/montecarlo_other_state_weights/other_state_weights_seri_against_naive_by_configuration.c \
                old/montecarlo_other_state_weights/other_state_weights_response_variance_by_configuration.c \
                old/montecarlo_other_state_weights/other_state_weights_seri_corrected_against_uncorrected_grid.c \
-               old/montecarlo_other_state_weights/other_state_weights_identification_table.c \
                old/montecarlo_other_state_weights/other_state_weights_rows_split.c \
                old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_true_configuration_recovery_report.c \
                old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_against_naive_grid.c \
                old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_against_naive_by_configuration.c \
                old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_response_variance_by_configuration.c \
                old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_corrected_against_uncorrected_grid.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_identification_table.c \
                old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_rows_split.c \
                old/montecarlo_full_sample_mean_seri/full_sample_mean_seri_true_configuration_recovery_report.c \
-               old/montecarlo_full_sample_mean_seri/full_sample_mean_identification_table.c \
                old/montecarlo_differenced_lp/lp_system_differenced_correctness.c \
                old/montecarlo_differenced_lp/differenced_lp_rows_split.c \
                old/montecarlo_differenced_lp/differenced_lp_against_stored_seri_report.c
@@ -439,13 +435,12 @@ OLD_BENCHMARK_HEADER := old/montecarlo_one_benchmark/benchmark.h
 $(addprefix $(BIN)/,lp_irf_loss lp_mcs lp_sweep sweep_cops sweep_grid): applications/abm_system_lp.h montecarlo/response_cache.h
 $(foreach prefix,single_state other_state_weights mean_jacobian_qvarma,$(addprefix $(BIN)/$(prefix)_,seri_true_configuration_recovery_report \
     seri_against_naive_grid seri_against_naive_by_configuration seri_corrected_against_uncorrected_grid \
-    identification_table rows_split)): montecarlo/response_cache.h
+    rows_split)): montecarlo/response_cache.h
 $(BIN)/single_state_response_variance_by_configuration $(BIN)/other_state_weights_response_variance_by_configuration \
     $(BIN)/mean_jacobian_qvarma_response_variance_by_configuration: \
     montecarlo/recovery_loss.h montecarlo/response_cache.h
 $(BIN)/seri_true_configuration_recovery_report $(BIN)/seri_against_naive_grid \
-    $(BIN)/seri_against_naive_by_configuration $(BIN)/seri_corrected_against_uncorrected_grid \
-    $(BIN)/identification_table: \
+    $(BIN)/seri_against_naive_by_configuration $(BIN)/seri_corrected_against_uncorrected_grid: \
     montecarlo/response_cache.h
 $(BIN)/response_variance_by_configuration: montecarlo/recovery_loss.h montecarlo/response_cache.h
 $(addprefix $(BIN)/,abm_system_lp_irf_loss abm_system_lp_mcs): applications/abm_system_lp.h
@@ -484,7 +479,7 @@ $(BIN)/full_sample_mean_seri_true_configuration_recovery: \
 old-full_sample_mean_seri_true_configuration_recovery: $(BIN)/full_sample_mean_seri_true_configuration_recovery \
     | out/old/montecarlo_full_sample_mean_seri
 	./$(BIN)/full_sample_mean_seri_true_configuration_recovery
-$(BIN)/full_sample_mean_seri_true_configuration_recovery_report $(BIN)/full_sample_mean_identification_table: \
+$(BIN)/full_sample_mean_seri_true_configuration_recovery_report: \
     montecarlo/response_cache.h
 
 # That grid with each configuration's mean response taken from its last runs,
@@ -506,7 +501,7 @@ mc-seri_held_out_mean_true_configuration_recovery: $(BIN)/seri_held_out_mean_tru
 # only); mc-lp_simulation_bias estimates each configuration's simulation bias;
 # mc-lp_benchmark_bias bootstraps every benchmark's own bias;
 # mc-bias_corrected_true_configuration_recovery runs the grid;
-# mc-bias_corrected_recovery_report compares it with the naive and adjusted
+# mc-recovery_report compares it with the naive and adjusted
 # grids. All at -O3. The bootstrap and the grid can share their work with other
 # machines (et_al's cluster/cluster.h), which run this machine's binary, so
 # they are built for BIAS_MARCH rather than for this processor: x86-64-v3 (AVX2
@@ -519,7 +514,7 @@ BIAS_EXPANSION_HEADERS := montecarlo/bias_expansion_files.h montecarlo/bias_corr
                           montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h montecarlo/progress_file.h \
                           montecarlo/response_cache.h $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS)
 BIAS_EXPANSION_STEMS := lp_common_rows_response_cache lp_simulation_bias lp_benchmark_bias \
-                        bias_corrected_true_configuration_recovery bias_corrected_recovery_report
+                        bias_corrected_true_configuration_recovery recovery_report
 define bias_expansion_target_for_stem
 .PHONY: mc-$(1)
 $(BIN)/$(1)_$(BIAS_SUFFIX): montecarlo/$(1).c $(BIAS_EXPANSION_HEADERS) | $(BIN)

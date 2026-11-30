@@ -14,7 +14,7 @@ DIR=out/montecarlo/bias_expansion/common_rows
 LOG=$DIR/run_common_rows_experiment.log
 echo "started $(date '+%F %T'), CLUSTER_ADDRS '${CLUSTER_ADDRS-unset}'" >> "$LOG"
 make bin/lp_benchmark_bias_common_rows bin/bias_corrected_true_configuration_recovery_common_rows \
-     bin/bias_corrected_recovery_report_common_rows >> "$LOG" 2>&1 || exit 1
+     bin/recovery_report_common_rows >> "$LOG" 2>&1 || exit 1
 ( ulimit -v 12000000
   ./bin/lp_benchmark_bias_common_rows ) > "$DIR/lp_benchmark_bias.log" 2>&1
 STATUS=$?
@@ -27,5 +27,5 @@ STATUS=$?
 echo "grid exit status $STATUS ended $(date '+%F %T')" >> "$LOG"
 [ $STATUS -eq 0 ] || exit $STATUS
 ( ulimit -v 12000000
-  ./bin/bias_corrected_recovery_report_common_rows ) > "$DIR/bias_corrected_recovery_report.log" 2>&1
+  ./bin/recovery_report_common_rows ) > "$DIR/bias_corrected_recovery_report.log" 2>&1
 echo "report exit status $? ended $(date '+%F %T')" >> "$LOG"

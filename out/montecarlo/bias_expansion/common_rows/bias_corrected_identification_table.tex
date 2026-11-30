@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\caption{Recovery Study for Simulated Validation Data, Bias-Corrected Loss}
+\label{tab:identification_table}
+\begin{tabular}{l rrr}
+\toprule
+ & \multicolumn{3}{c}{Naive} \\
+\cmidrule(lr){2-4}
+\rule{0pt}{3ex} & $\params^*_2 \in \mathcal{M}\explab{2}$ & $\params^*_2=\params\udagg_2$ & $\text{Med}|\mathcal{M}\explab{2}|$ \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+LP & 7.31\% & 4.15\% & 2 \\
+NLP & 2.73\% & 1.97\% & 2 \\
+\addlinespace
+ & \multicolumn{3}{c}{Variance-corrected} \\
+\cmidrule(lr){2-4}
+\rule{0pt}{3ex} & $\params^*_2 \in \mathcal{M}\explab{2}$ & $\params^*_2=\params\udagg_2$ & $\text{Med}|\mathcal{M}\explab{2}|$ \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+LP & 15.26\% & 8.50\% & 2 \\
+NLP & 40.23\% & 6.78\% & 20 \\
+\addlinespace
+ & \multicolumn{3}{c}{Bias-corrected} \\
+\cmidrule(lr){2-4}
+\rule{0pt}{3ex} & $\params^*_2 \in \mathcal{M}\explab{2}$ & $\params^*_2=\params\udagg_2$ & $\text{Med}|\mathcal{M}\explab{2}|$ \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}
+LP & 12.27\% & 6.35\% & 2 \\
+NLP & 24.19\% & 4.42\% & 13 \\
+\bottomrule
+\end{tabular}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{tablenotes}
+\item \footnotesize \textit{Note:} share of the Monte Carlo runs whose \mcs holds the true configuration $\params^*_2 \in \mathcal{M}\explab{2}$; share where the true configuration has the smallest mean loss $\params^*_2=\params\udagg_2$; and median size of the final MCS $\text{Med}|\mathcal{M}\explab{2}|$; at a 5\% confidence level for the procedure of \cite{Seri-et-al-ES-2021}. Naive column uses squared error as loss; adjusted column uses squared error minus the variance contribution correction; bias-corrected column additionally removes the finite-sample bias of each configuration's impulse response and of the benchmark's.
+\end{tablenotes}
+\end{table}

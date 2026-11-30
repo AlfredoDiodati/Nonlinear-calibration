@@ -781,7 +781,7 @@ the 900,000. Which of the two is used is not decided.
   own caches are). Then, for either setting, `make mc-lp_simulation_bias`,
   `make mc-lp_benchmark_bias` and `make mc-bias_corrected_true_configuration_recovery`.
   Each resumes after an interruption or skips what is done.
-- `make mc-bias_corrected_recovery_report` writes
+- `make mc-recovery_report` (`montecarlo/recovery_report.c`) writes
   `bias_corrected_recovery_report.txt` in the setting's directory: per model,
   for the naive, adjusted and bias-corrected grids on the benchmarks all three
   hold, the share of benchmarks whose set holds the true configuration, holds
@@ -947,23 +947,19 @@ rewrites every report of `montecarlo/` and of both old folders. Outputs and log
 in `out/old/montecarlo_single_states/discarded_model_split/`, moved there with
 the script on 2026-11-28.
 
-## One table for the four grids
+## The recovery table
 
-`make mc-identification_table` writes, in `out/montecarlo/identification_table/`,
-`identification_table.tex`: the four grids above (Hansen et al.'s bootstrap
-set or `seri_mcs`, each with the naive or the adjusted loss) as one LaTeX
-table, and per grid the share of benchmarks whose set holds the true
-configuration, the share where it has the smallest mean loss, and the median
-final set size. Rows: LP (linear), NLP (both states in one vector under the
-causal HP cycle at the estimated lambda) and QVARMA states (the t-QVARMA with
-its two growth states in one vector). The discarded models have
-their own tables, written by the `identification_table` copy of each old
-folder into its `identification_table/` subfolder of `out/old/`. A cell is
-filled only when its grid holds all its benchmarks of that model (1,000,000,
-or 900,000 for the adjusted Seri grid, which is the held-out-mean grid above)
-and is "-" otherwise, so it can be rerun as grids finish. `identification_table_counts.txt` beside it lists the file each grid
-was read from and its benchmarks per model, and `identification_table.log`
-when each grid was read and how long it took.
+`make mc-recovery_report` (`montecarlo/recovery_report.c`) also writes
+`bias_corrected_identification_table.tex` beside its text report: one LaTeX
+table with the naive, variance-corrected and bias-corrected Seri grids stacked
+as three blocks, rows LP (linear) and NLP (both states in one vector under the
+causal HP cycle at the estimated lambda), and per block the share of benchmarks
+whose set holds the true configuration, the share where it has the smallest
+mean loss, and the median final set size, over the 900,000 benchmarks (runs 0
+to 899) all three grids hold. It is the only program that writes a recovery
+table. The tables already in `out/montecarlo/identification_table/` and the
+`identification_table/` subfolders of `out/old/` came from programs since
+deleted.
 
 ## The local projections
 

@@ -29,7 +29,13 @@ rows the comparison therefore sets them against another estimator than the
 bias-corrected grid's, which the report says, until those two grids exist on
 common rows too.
 
-Reads only.
+The same shares go to bias_corrected_identification_table.tex in the same
+directory, one block per grid stacked vertically: per model, the share of
+benchmarks whose set holds the benchmark's configuration, the share where it has
+the smallest mean loss and the median set size, over the benchmarks all three
+grids hold.
+
+Reads only the grids' rows.
 */
 
 #include "montecarlo/bias_expansion_files.h"
@@ -155,6 +161,9 @@ int main(void) {
         fprintf(report, "%s: %s\n", grid_name[grid], present[grid] ? source[grid] : "no rows");
     int *sizes = malloc((size_t)n_samples * n_benchmark_runs * sizeof(int));
     assert(sizes);
+    long table_n[BIAS_N_MODELS] = { 0 };
+    double table_in_set[BIAS_N_MODELS][N_GRIDS], table_first[BIAS_N_MODELS][N_GRIDS],
+        table_median[BIAS_N_MODELS][N_GRIDS];
     for (int model = 0; model < BIAS_N_MODELS; model++) {
         const size_t offset = (size_t)model * n_samples * n_benchmark_runs;
         long n_common = 0;
@@ -183,6 +192,10 @@ int main(void) {
             }
             qsort(sizes, (size_t)n, sizeof(int), compare_int);
             double median = n % 2 ? sizes[n / 2] : 0.5 * (sizes[n / 2 - 1] + sizes[n / 2]);
+            table_n[model] = n;
+            table_in_set[model][grid] = 100.0 * in_set / n;
+            table_first[model][grid] = 100.0 * first / n;
+            table_median[model][grid] = median;
             fprintf(report, "%s, %.1f%%, %.1f%%, %.1f%%, %.1f, %.2f, %.1f\n", grid_name[grid], 100.0 * in_set / n,
                     100.0 * alone / n, 100.0 * first / n, rank / n, size / n, median);
         }
@@ -229,6 +242,47 @@ int main(void) {
     }
     fclose(report);
     fprintf(stderr, "wrote %s\n", report_path);
+
+    /* The Seri et al. set is M^(2) in the paper, so the table keeps index 2. */
+    char table_path[640];
+    snprintf(table_path, sizeof table_path, "%s/bias_corrected_identification_table.tex", BIAS_EXPANSION_DIR);
+    FILE *table = fopen(table_path, "w");
+    assert(table);
+    static const char *const row_label[BIAS_N_MODELS] = { "LP", "NLP" };
+    static const char *const block_label[N_GRIDS] = { "Naive", "Variance-corrected", "Bias-corrected" };
+    fprintf(table, "\\begin{table}[t]\n\\centering\n");
+    fprintf(table, "\\caption{Recovery Study for Simulated Validation Data, Bias-Corrected Loss}\n");
+    fprintf(table, "\\label{tab:identification_table}\n");
+    fprintf(table, "\\begin{tabular}{l rrr}\n\\toprule\n");
+    /* One block per grid, stacked, each with its own heading and column labels. */
+    for (int grid = 0; grid < N_GRIDS; grid++) {
+        if (grid > 0) fprintf(table, "\\addlinespace\n");
+        fprintf(table, " & \\multicolumn{3}{c}{%s} \\\\\n\\cmidrule(lr){2-4}\n", block_label[grid]);
+        fprintf(table, "\\rule{0pt}{3ex} & $\\params^*_2 \\in \\mathcal{M}\\explab{2}$ & "
+                       "$\\params^*_2=\\params\\udagg_2$ & $\\text{Med}|\\mathcal{M}\\explab{2}|$ \\\\\n");
+        fprintf(table, "\\cmidrule(lr){2-2}\\cmidrule(lr){3-3}\\cmidrule(lr){4-4}\n");
+        for (int model = 0; model < BIAS_N_MODELS; model++) {
+            if (table_n[model] > 0)
+                fprintf(table, "%s & %.2f\\%% & %.2f\\%% & %g \\\\\n", row_label[model], table_in_set[model][grid],
+                        table_first[model][grid], table_median[model][grid]);
+            else
+                fprintf(table, "%s & - & - & - \\\\\n", row_label[model]);
+        }
+    }
+    fprintf(table, "\\bottomrule\n\\end{tabular}\n");
+    fprintf(table, "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%\n");
+    fprintf(table, "\\begin{tablenotes}\n");
+    fprintf(table, "\\item \\footnotesize \\textit{Note:} share of the Monte Carlo runs whose \\mcs holds the true "
+                   "configuration $\\params^*_2 \\in \\mathcal{M}\\explab{2}$; share where the true configuration "
+                   "has the smallest mean loss $\\params^*_2=\\params\\udagg_2$; and median size of the final MCS "
+                   "$\\text{Med}|\\mathcal{M}\\explab{2}|$; at a 5\\%% confidence level for the procedure of "
+                   "\\cite{Seri-et-al-ES-2021}. Naive column uses squared error as loss; adjusted column uses "
+                   "squared error minus the variance contribution correction; bias-corrected column additionally "
+                   "removes the finite-sample bias of each configuration's impulse response and of the "
+                   "benchmark's.\n");
+    fprintf(table, "\\end{tablenotes}\n\\end{table}\n");
+    fclose(table);
+    fprintf(stderr, "wrote %s\n", table_path);
     free(sizes);
     free(rows);
     free(sample_of_cop);
