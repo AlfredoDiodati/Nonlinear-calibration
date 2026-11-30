@@ -1,7 +1,0 @@
-Noise: a configuration's mean response variance over its 1000 runs, averaged over the entries of the response vector. Rank 1 is the least noisy of the 1000 configurations.
-Own rate: share of a configuration's own sets holding it. Off-target rate: share of the other configurations' sets holding it. Correlations are Spearman, across configurations.
-
-model, cop_0191 noise, median noise, cop_0191 noise rank, noise against own rate Seri, naive, noise against off-target rate Seri, naive
-lp_lin, 0.974, 12.45, 3 of 1000, 0.341, -0.019, -0.277, -0.445
-lp_nl_causal_hp_estimated_lambda, 5.359, 65.19, 2 of 1000, nan, nan, nan, nan
-qvarma_growth_states, 0.0004384, 0.002071, 47 of 1000, nan, nan, nan, nan
