@@ -421,25 +421,49 @@ other's results and put a million small writes on a shared filesystem.
 
 ### Running it
 
-`bin/abm_system_simulate` is the whole experiment in one process, which is the
-serial 147 core-hours. `simulation/abm_system_simulate_all.sh` is that
-process run several times over disjoint stretches of the design, at the
-concurrency the table above says this machine peaks at:
+`bin/abm_system_simulate` is the whole experiment in one process, spread over
+machines with et_al's `cluster/cluster.h`. Every run is one task: the
+configuration, the replicate and the nine design parameters go out, and the
+run's outcome and its five stored series come back. The machine it is started
+on is the coordinator: it hands out ranges of runs, computes ranges itself, and
+writes every archive. Any other machine runs the same binary as a worker
+(`--cluster-worker`) or, once, as a deploy daemon (`--cluster-daemon`) that is
+sent the coordinator's binary at every launch; `CLUSTER_ADDRS` on the
+coordinator names those machines, and without it they are found by broadcast.
+Inside a range, on every machine, the runs go side by side on the threads
+`OMP_NUM_THREADS` gives the process.
 
-    ./simulation/abm_system_simulate_all.sh                   8 shards, the whole design, 1000 replications
-    ./simulation/abm_system_simulate_all.sh 8 1 16 20         a pilot: 16 configurations, 20 replications
+A worker needs three files and nothing else: the simulator binary, the model
+built with `model/dsk_sfc/build.sh --static`, and
+`model/dsk_sfc/dsk_sfc_inputs.json`. The daemon is started in a folder holding
+them, with `DSK_EXECUTABLE` and `DSK_BASE_JSON` pointing at the last two. The
+static build carries this machine's C and maths libraries, so a seed gives the
+same run whichever machine computes it: on configurations 1 to 3 at 12
+replications each, the archives written by this machine alone, by this machine
+with a second worker process on it, and by this machine with a worker on a
+second PC were byte-identical to those of the single-process simulator.
 
-The script splits the configuration range into contiguous shards, starts one
-process per shard, holds the machine awake for the duration with
-`systemd-inhibit`, waits, and writes
-`out/simulation/abm_system_simulate_all_provenance.txt`: which model binary
-and which design were used with their checksums, the shard boundaries, the wall
-time, the number of archives on disk and the size they take. One log per shard
-goes to `out/simulation/abm_system_simulate/`.
+`simulation/abm_system_simulate_all.sh` starts the coordinator with 8 threads
+on this machine, the concurrency the table above says it peaks at:
 
-Nothing about how results are stored is decided there. Every process writes
-through `abm_system_write_batch`, so the archives are the same compressed `.npz`
-files with the same six columns whichever route produced them.
+    CLUSTER_ADDRS="<worker ip>" ./simulation/abm_system_simulate_all.sh          the whole design, 1000 replications
+    CLUSTER_ADDRS="<worker ip>" ./simulation/abm_system_simulate_all.sh 1 16 20  a pilot: 16 configurations, 20 replications
+
+It holds the machine awake for the duration with `systemd-inhibit`, waits, and
+writes `out/simulation/abm_system_simulate_all_provenance.txt`: which model
+binaries and which design were used with their checksums, the thread count, the
+worker machines, the wall time, the number of archives on disk and the size
+they take. The coordinator's progress, one line per ten configurations with the
+runs a minute so far, goes to `out/simulation/abm_system_simulate/coordinator.log`.
+
+Ten configurations go out as one job, and their archives are written when the
+job returns, so an interruption costs at most the ten in flight. Nothing about
+how results are stored is decided by the machines: every archive is written
+through `abm_system_write_batch` on the coordinator, so the archives are the
+same compressed `.npz` files with the same six columns whichever route produced
+them. A rejected run's model error log stays on the machine that ran it, under
+`out/simulation/abm_system_simulate/` relative to the folder that machine runs
+in; its seed and reason are in the coordinator's failure log either way.
 
 Two things the script refuses, both because
 `simulation/abm_system_fit_qvarma.c` fits every subdirectory it finds and

@@ -74,3 +74,5 @@ out/applications/mi[0-9]*/
 !dataset/us_real.csv
 !model/dsk_sfc/**/*.json
 !out/dataset/abm_system_design.csv
+# Links to the model executable in the simulator's scratch directories.
+out/**/dsk_SFC

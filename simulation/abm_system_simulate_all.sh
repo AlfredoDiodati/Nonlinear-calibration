@@ -3,20 +3,21 @@
 # separator with the shell that launched it.
 export LC_ALL=C
 # The whole experiment, every configuration of the design times N_MC
-# replications, on one machine.
+# replications, on this machine and on any worker machine that answers.
 #
-# bin/abm_system_simulate runs configurations one after another inside a single
-# process, which was 147 core-hours for a 1000 x 1000 design of 600-period runs
-# (runs are now 387 periods). The machine finishes
-# more runs per minute with several of those processes at once, and the measured
-# peak on the machine docs/ABM_SYSTEM_SIMULATION.md describes is eight: past
-# that the runs compete for the same memory system and throughput falls. This
-# splits the design into contiguous shards, one process each, and waits.
+# bin/abm_system_simulate is the coordinator: it hands out runs to every machine
+# running it as a worker or deploy daemon (et_al's cluster/cluster.h), computes
+# runs itself on OMP_NUM_THREADS threads, and writes every archive. The measured
+# peak on the machine docs/ABM_SYSTEM_SIMULATION.md describes is eight
+# concurrent runs: past that the runs compete for the same memory system and
+# throughput falls, so OMP_NUM_THREADS defaults to 8 here. CLUSTER_ADDRS names
+# the worker machines ("ip" or "ip:port", space-separated); without it they are
+# found by broadcast, and "none" keeps the job on this machine.
 #
-# Nothing here decides how results are stored. Each process writes compressed
-# .npz archives through abm_system_write_batch, ten replications to an archive,
-# which is the same layout applications/abm_system_convert_rdata.c produces and
-# simulation/abm_system_fit_qvarma.c reads.
+# Nothing here decides how results are stored. The coordinator writes
+# compressed .npz archives through abm_system_write_batch, ten replications to
+# an archive, which is the same layout applications/abm_system_convert_rdata.c
+# produces and simulation/abm_system_fit_qvarma.c reads.
 #
 # Resuming is re-running. An archive already on disk is skipped whole, so an
 # interrupted run, a re-submitted job and a deliberate extension to more
@@ -24,10 +25,9 @@ export LC_ALL=C
 #
 # Usage:
 #
-#   ./simulation/abm_system_simulate_all.sh [SHARDS [FIRST LAST [N_MC]]]
+#   CLUSTER_ADDRS="<worker ip>" ./simulation/abm_system_simulate_all.sh [FIRST LAST [N_MC]]
 #
-# Defaults: 8 shards over every configuration of the design, 1000 replications
-# each.
+# Defaults: every configuration of the design, 1000 replications each.
 # A pilot is the same script over a few configurations with a few replications.
 #
 # ABM_SYSTEM_OUTPUT_DIR chooses where the archives go and defaults to
@@ -35,8 +35,8 @@ export LC_ALL=C
 # holds subdirectories some other writer produced, because the fitting stage
 # reads every subdirectory it finds and cannot tell two datasets apart.
 #
-# Writes out/simulation/abm_system_simulate_all_provenance.txt and one log per
-# shard under out/simulation/abm_system_simulate/.
+# Writes out/simulation/abm_system_simulate_all_provenance.txt and the
+# coordinator's log, out/simulation/abm_system_simulate/coordinator.log.
 set -u
 
 BIN=./bin/abm_system_simulate
@@ -47,10 +47,10 @@ DESIGN=out/simulation/abm_system_design.csv
 n_design=0
 [ -f "$DESIGN" ] && n_design=$(( $(wc -l < "$DESIGN") - 1 ))
 
-SHARDS="${1:-8}"
-FIRST="${2:-1}"
-LAST="${3:-$n_design}"
-N_MC="${4:-1000}"
+THREADS="${OMP_NUM_THREADS:-8}"
+FIRST="${1:-1}"
+LAST="${2:-$n_design}"
+N_MC="${3:-1000}"
 OUTPUT_DIR="${ABM_SYSTEM_OUTPUT_DIR:-out/simulation/abm_system}"
 REPORT_DIR=out/simulation/abm_system_simulate
 STAMP=out/simulation/abm_system_simulate_all_provenance.txt
@@ -58,11 +58,11 @@ STAMP=out/simulation/abm_system_simulate_all_provenance.txt
 [ -x "$BIN" ] || { echo "$BIN is not built: run make bin/abm_system_simulate" >&2; exit 1; }
 [ -f "$DESIGN" ] || { echo "$DESIGN is missing: run make sim-abm_system_design" >&2; exit 1; }
 [ -x model/dsk_sfc/dsk_SFC ] || { echo "the model is not built: run make model" >&2; exit 1; }
+[ "$THREADS" -ge 1 ] || { echo "at least one thread" >&2; exit 1; }
 
 if [ "$LAST" -lt "$FIRST" ] || [ "$FIRST" -lt 1 ]; then
   echo "configurations $FIRST to $LAST are not a range" >&2; exit 1
 fi
-if [ "$SHARDS" -lt 1 ]; then echo "at least one shard" >&2; exit 1; fi
 
 # Every subdirectory of the output directory is a configuration to the fitting
 # stage. One left there by the older .Rdata route would be fitted alongside
@@ -113,9 +113,6 @@ fi
 archives_before=$(find "$OUTPUT_DIR" -name 'batch_*.npz' | wc -l)
 
 total=$((LAST - FIRST + 1))
-if [ "$SHARDS" -gt "$total" ]; then SHARDS="$total"; fi
-per=$((total / SHARDS))
-remainder=$((total % SHARDS))
 
 START_EPOCH=$(date +%s)
 {
@@ -125,35 +122,23 @@ START_EPOCH=$(date +%s)
   echo
   echo "configurations   $FIRST to $LAST ($total)"
   echo "replications     $N_MC per configuration"
-  echo "shards           $SHARDS concurrent processes"
+  echo "threads here     $THREADS"
+  echo "worker machines  ${CLUSTER_ADDRS:-found by broadcast}"
   echo "output           $OUTPUT_DIR, compressed .npz, 10 replications per archive"
   echo
   echo "model            $(readlink -f model/dsk_sfc/dsk_SFC), built $(stat -c %y model/dsk_sfc/dsk_SFC)"
+  echo "worker model     bin/dsk_SFC_static, md5 $(md5sum bin/dsk_SFC_static 2>/dev/null | cut -d" " -f1), what a worker runs"
   echo "driver           $(readlink -f $BIN), built $(stat -c %y $BIN)"
   echo "design           $DESIGN  md5 $design_md5"
   echo "base parameters  model/dsk_sfc/dsk_sfc_inputs.json  md5 $(md5sum model/dsk_sfc/dsk_sfc_inputs.json | cut -d' ' -f1)"
   echo "host             $(uname -srm), $(nproc) hardware threads"
-  echo "scratch          out/simulation/s<pid>, one per shard"
-  echo
-  echo "shard ranges"
+  echo "scratch          out/simulation/s<pid>_t<thread>, one per thread"
+  echo "coordinator log  $REPORT_DIR/coordinator.log"
 } > "$STAMP"
 
-pids=()
-next="$FIRST"
-for shard in $(seq 1 "$SHARDS"); do
-  width="$per"
-  if [ "$shard" -le "$remainder" ]; then width=$((per + 1)); fi
-  shard_first="$next"
-  shard_last=$((next + width - 1))
-  next=$((shard_last + 1))
-
-  log="$REPORT_DIR/shard_$(printf '%02d' "$shard").log"
-  printf "  shard %2d  configurations %4d to %4d  %s\n" \
-         "$shard" "$shard_first" "$shard_last" "$log" >> "$STAMP"
-
-  ABM_SYSTEM_OUTPUT_DIR="$OUTPUT_DIR" "$BIN" "$shard_first" "$shard_last" "$N_MC" > "$log" 2>&1 &
-  pids+=($!)
-done
+OMP_NUM_THREADS="$THREADS" ABM_SYSTEM_OUTPUT_DIR="$OUTPUT_DIR" \
+  "$BIN" "$FIRST" "$LAST" "$N_MC" > "$REPORT_DIR/coordinator.log" 2>&1 &
+coordinator=$!
 
 # A run of this length outlives any reasonable idle timeout, and this machine is
 # configured to suspend on a closed lid. A suspend mid-run loses only the batch
@@ -167,10 +152,8 @@ if command -v systemd-inhibit >/dev/null 2>&1; then
   inhibit=$!
 fi
 
-failed=0
-for pid in "${pids[@]}"; do
-  wait "$pid" || failed=$((failed + 1))
-done
+wait "$coordinator"
+status=$?
 [ -n "$inhibit" ] && kill "$inhibit" 2>/dev/null
 
 END_EPOCH=$(date +%s)
@@ -181,7 +164,7 @@ written=$((archives - archives_before))
   echo
   echo "finished $(date -d @$END_EPOCH '+%F %T')"
   printf "wall clock       %d s (%.2f h)\n" "$ELAPSED" "$(awk -v s=$ELAPSED 'BEGIN{print s/3600}')"
-  echo "shards failing   $failed of $SHARDS"
+  echo "coordinator exit $status"
   echo "archives on disk $archives"
   echo "archives written $written by this launch, $archives_before already present"
   echo "stored size      $(du -sh "$OUTPUT_DIR" | cut -f1)"
@@ -199,4 +182,4 @@ written=$((archives - archives_before))
 } >> "$STAMP"
 
 cat "$STAMP"
-exit $((failed > 0))
+exit "$status"

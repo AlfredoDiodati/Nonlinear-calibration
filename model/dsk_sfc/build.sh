@@ -6,6 +6,9 @@
 #   ./build.sh --upstream OUTPUT    an unmodified binary at the flags upstream
 #                                   ships, for tests/dsk_build_equivalence.c
 #                                   to compare against
+#   ./build.sh --static OUTPUT      the model this project runs, statically
+#                                   linked, for the worker machines of a
+#                                   distributed simulation
 #   ./build.sh --sanitize OUTPUT    the same code under AddressSanitizer and
 #                                   UndefinedBehaviorSanitizer, for
 #                                   tests/dsk_memory_safety.c
@@ -62,6 +65,19 @@ if [ "$1" = "--upstream" ]; then
     cp "$PWD/upstream/modules/module_finance_sfc.cpp" "$PWD/upstream/modules/module_finance_sfc.h" \
        "$PWD/upstream/modules/module_climate_sfc.cpp" "$PWD/upstream/modules/module_macro_sfc.cpp" \
        "$source_dir/modules/"
+fi
+
+if [ "$1" = "--static" ]; then
+    [ -n "$2" ] || { echo "usage: $0 --static OUTPUT" >&2; exit 1; }
+    case "$2" in
+        /*) output="$2" ;;
+        *)  output="$caller_dir/$2" ;;
+    esac
+    # The same code at the same flags, linked statically, for the worker
+    # machines of a distributed simulation: they run the binary built here,
+    # with this machine's C library and maths library inside it, so a seed
+    # gives the same run whichever machine computes it.
+    flags="$flags -static"
 fi
 
 if [ "$1" = "--sanitize" ]; then

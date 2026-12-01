@@ -193,8 +193,8 @@ these are steps 1 and 3 of "The main pipeline" below:
     make sim-abm_system_design            draws out/simulation/abm_system_design.csv
     make bin/abm_system_simulate          builds the driver, does not run it
 
-    ./simulation/abm_system_simulate_all.sh          the whole design, 8 at a time
-    ./simulation/abm_system_simulate_all.sh 8 1 16 20   a pilot, 16 configurations
+    CLUSTER_ADDRS="<worker ip>" ./simulation/abm_system_simulate_all.sh          the whole design
+    CLUSTER_ADDRS="<worker ip>" ./simulation/abm_system_simulate_all.sh 1 16 20  a pilot, 16 configurations
 
 Building the driver and running it are separate because with no arguments it
 simulates the whole design, a million model runs and about two days of one
@@ -210,14 +210,19 @@ interrupted run resumable and a re-submitted job harmless. `DSK_EXECUTABLE`,
 `DSK_BASE_JSON` and `ABM_SYSTEM_OUTPUT_DIR` override which binary, which
 baseline parameter file and which output directory it uses.
 
-`abm_system_simulate_all.sh` runs several of those over disjoint stretches of
-the design, because one process is serial and this machine finishes most runs
-per minute with eight at once. It holds the machine awake for the duration and
-writes what it used and what it produced to
-`out/simulation/abm_system_simulate_all_provenance.txt`. The full experiment
-has been run: 1,000,000 replications, none rejected, 41.6 hours and 15 GB at 400
-runs a minute. `docs/ABM_SYSTEM_SIMULATION.md` has the setup behind those
-numbers.
+`abm_system_simulate_all.sh` starts that driver as the coordinator of a run
+spread over machines with et_al's `cluster/cluster.h`: it computes runs on 8
+threads here, the concurrency this machine was measured to peak at, hands
+ranges of runs to every worker machine named in `CLUSTER_ADDRS`, and writes
+every archive. A worker runs the same binary as a deploy daemon next to the
+statically linked model (`model/dsk_sfc/build.sh --static`) and the base
+parameter file; "Running it" in `docs/ABM_SYSTEM_SIMULATION.md` has the setup.
+The launcher holds the machine awake for the duration and writes what it used
+and what it produced to `out/simulation/abm_system_simulate_all_provenance.txt`.
+The previous full run, 600-period runs with the seeds shared across
+configurations, took 41.6 hours and stored 15 GB at 400 runs a minute on one
+machine, with none of its 1,000,000 replications rejected.
+`docs/ABM_SYSTEM_SIMULATION.md` has the setup behind those numbers.
 
 ## Layout
 
@@ -490,9 +495,9 @@ never printed.
 | `out/simulation/abm_system_design.csv` | 1 | the 1000 configurations, one row each, nine parameters |
 | `out/simulation/abm_system_design.txt` | 1 | what the last run of step 1 did |
 | `out/simulation/abm_system/cop_NNNN/batch_NNN.npz` | 3 | the five simulated series, ten replicates per compressed archive; 15 GB, not tracked by git |
-| `out/simulation/abm_system_simulate_all_provenance.txt` | 3 | checksums of the model and the design, shard ranges, wall time, stored size |
+| `out/simulation/abm_system_simulate_all_provenance.txt` | 3 | checksums of the models and the design, thread count, worker machines, wall time, stored size |
 | `out/simulation/abm_system_simulate_manifest.txt` | 3 | replicates completed and rejected, per configuration |
-| `out/simulation/abm_system_simulate/` | 3 | one log per shard, and the reason for any rejected replicate |
+| `out/simulation/abm_system_simulate/` | 3 | the coordinator log, the reason for any rejected replicate, and the model error log of each run this machine rejected |
 | `out/applications/us_system.csv` | 4 | the US series |
 | `out/applications/us_qvarma_spec_choice_p1q1r2_fit.json` | 5 | the US benchmark fit |
 | `out/applications/us_qvarma_spec_choice.txt` | 5 | the (1,1,2) against (1,1,4) comparison, with residual checks |
