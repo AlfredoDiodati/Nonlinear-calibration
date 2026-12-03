@@ -47,7 +47,7 @@ static void check(FILE *report, int ok, const char *what) {
 }
 
 static ResponseCache cache_new(int n_samples, int n_replicates, int dim) {
-    ResponseCache cache = { MODEL_QVARMA, n_samples, n_replicates, dim, NULL, 0, NULL, 0 };
+    ResponseCache cache = { MODEL_LP_LIN, n_samples, n_replicates, dim, NULL, 0, NULL, 0 };
     cache.data = malloc((size_t)n_samples * n_replicates * dim * sizeof(float));
     assert(cache.data);
     return cache;

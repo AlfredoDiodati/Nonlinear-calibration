@@ -6,7 +6,7 @@ before a grid reads it.
 
     ./bin/response_cache_build <model label>
 
-The label is one of response_cache.h's, for instance qvarma_growth_states. A
+The label is one of response_cache.h's, for instance lp_lin. A
 cache already on disk under the expected header is only mapped and counted.
 Writes out/montecarlo/response_cache_build/response_cache_build_<label>.txt:
 the configurations and runs, the runs with no usable response, and the wall
@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
     assert(argc == 2 && "response_cache_build: give one model label");
     int model = -1;
     for (int m = 0; m < N_MODELS; m++)
-        if (strcmp(argv[1], model_label[m]) == 0) model = m;
+        if (model_label[m] && strcmp(argv[1], model_label[m]) == 0) model = m;
     assert(model >= 0 && "response_cache_build: unknown model label");
 
     openblas_set_num_threads(1);

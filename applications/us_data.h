@@ -56,9 +56,8 @@ static inline Mat load_us_system(void) {
 The US series in the layout the simulated dataset is stored in
 (simulation/abm_system.h's rows): GDP growth, energy growth, employment
 change, inflation, the interest rate, one period shorter than original because
-the first period anchors the first difference. The same arithmetic as
-applications/us_qvarma_spec_choice.c's build_block, whose output the t-QVARMA
-is fitted on. original is load_us_system's matrix. Caller must mat_free.
+the first period anchors the first difference. original is load_us_system's
+matrix. Caller must mat_free.
 */
 static inline Mat us_system_growth_block(Mat original) {
     assert(original.r == N_VARIABLES && "us_data: expected load_us_system's matrix");

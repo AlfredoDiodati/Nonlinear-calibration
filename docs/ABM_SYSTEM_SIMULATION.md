@@ -293,7 +293,7 @@ holding six members: the five series, `GDP_growth`, `EN_growth`,
 `Employment_change`, `Inflation` and `InterestRate`, stacked one replication
 after another down the rows, and `replicate`, the index each row belongs to.
 That is exactly what `applications/abm_system_convert_rdata.c` produces from the
-older `.Rdata` dataset and exactly what `simulation/abm_system_fit_qvarma.c`
+older `.Rdata` dataset and exactly what `simulation/abm_system_fit_lp.c`
 reads, so the fit does not know or care which of the two wrote a given file,
 and there is no extraction pass after this one. Both writers and every reader
 go through the same four functions in `simulation/abm_system.h`, so the
@@ -477,7 +477,7 @@ them. A rejected run's model error log stays on the machine that ran it, under
 in; its seed and reason are in the coordinator's failure log either way.
 
 Two things the script refuses, both because
-`simulation/abm_system_fit_qvarma.c` fits every subdirectory it finds and
+`simulation/abm_system_fit_lp.c` fits every subdirectory it finds and
 cannot tell one dataset from another.
 
 It refuses an output directory holding subdirectories this experiment did not

@@ -45,10 +45,8 @@ every level except the interest rate, one quarter shorter:
 | `Inflation` | `LogCPI_t - LogCPI_{t-1}` | 100 times the quarterly log change |
 | `InterestRate` | `InterestRate_t` | per cent |
 
-The sample is then 1973Q2 to 2019Q4, 187 quarters. This is `build_block` in
-`applications/us_qvarma_spec_choice.c`, which the t-QVARMA is fitted on, and
-the same arithmetic as `us_system_growth_block` in `applications/us_data.h`,
-which the local projections use. The local projections drop three further
+The sample is then 1973Q2 to 2019Q4, 187 quarters. This is
+`us_system_growth_block` in `applications/us_data.h`. The local projections drop three further
 quarters, where the four-quarter moving average of log GDP that decides their
 state does not exist: 184 quarters, 1974Q1 to 2019Q4.
 
@@ -57,10 +55,6 @@ applied to the model's own levels (`simulation/abm_system.h`;
 `docs/ABM_SYSTEM_SIMULATION.md`, "The observables").
 `tests/abm_system_layout.c` checks that the simulated route and the US route
 agree.
-
-In the t-QVARMA, the first three series are treated as stationary and
-inflation and the interest rate as co-integrated with rank one, the Fisher
-relation (`docs/MCS_VALIDATION_PROCEDURE.md`, "Auxiliary specification").
 
 ## The sample
 

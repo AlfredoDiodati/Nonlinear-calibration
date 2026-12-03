@@ -65,7 +65,7 @@ static inline int _lp_all_finite(const mreal *values) {
    fitted on. A configuration with no usable archive comes back with every row
    NULL. Under a weight other than lpirfs' the archive holds no linear
    projection, so the linear model's response is never ok. difference_cointegrated
-   says whether the archive was fitted on the series with the co-integrated pair
+   says whether the archive was fitted on the series with inflation and the interest rate
    in first differences (lp_system_fitted_series), which the rows are checked
    against. */
 static inline LpConfiguration lp_configuration_load_transformed(const char *fit_dir, const char *input_dir,

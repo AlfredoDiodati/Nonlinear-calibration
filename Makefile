@@ -1,21 +1,16 @@
-# t-QVARMA(p,q,r), Blazsek, Escribano and Licht (2023).
+# ABM validation with confidence sets of nonlinear models.
 #
 # Header-only against et_al.; nothing here builds a library of its own.
 #
 #   make                          build every test binary
 #   make test                     every test script, the DSK simulator's and
-#                                 this project's own. The auxiliary model is
-#                                 et_al.'s and is tested there, not here.
+#                                 this project's own. The auxiliary models are
+#                                 et_al.'s and are tested there, not here.
 #   make test-stress              every test script, slow checks included
 #   make test-<stem>              one of them on its own, one stem per entry in
 #                                 TEST_STEMS
-#   make test                     float64 by default. The analytic gradient is
-#                                 identical in both builds; float64 is the
-#                                 default because et_al.'s _syevd (used by
-#                                 standard_errors) has been observed to fail
-#                                 to converge under float32 on a fitted
-#                                 t-QVARMA Hessian.
-#   make MAT_DOUBLE=0 test        float32, not recommended; see above.
+#   make test                     float64 by default.
+#   make MAT_DOUBLE=0 test        float32.
 #   make study                    the robustness studies on the pipeline's own
 #   make study-robustness         result, the same target under the name that
 #                                 says what they are. Every one of them reads
@@ -24,9 +19,6 @@
 #                                 and none rebuilds it, so none runs on a fresh
 #                                 clone.
 #   make study-<stem>             one study on its own
-#   make bench                    run the benchmarks (never part of test)
-#   make bench-performance ETAL_DEV=1
-#                                 the same, built against the development et_al.
 #   make applications             prepare the US data and draw the parameter
 #                                 design, results to out/applications/. Always
 #                                 built in float64. One app-<stem> target per
@@ -51,17 +43,15 @@
 #   pipeline, built from old/ and run. OLD_SOURCES lists them;
 #   docs/OLD_EXPERIMENTS.md says why each one was discarded.
 #
-# Three kinds of script, three directories, one stem list each. A stem maps to
+# Two kinds of script, two directories, one stem list each. A stem maps to
 # <directory>/<stem>.c and bin/<stem>, and the targets below are generated from
 # the lists rather than written by hand.
 #
 #   tests/       pass or fail. A failure stops `make test` and the build.
-#   benchmarks/  how long something takes. Never part of `make test`: a function
-#                that returns the wrong answer quickly is not fast.
 #   studies/     a question about behaviour, answered into out/studies/. No
 #                verdict, so nothing here can gate anything.
 #
-# The directory is what says which of the three a script is, so adding one means
+# The directory is what says which of the two a script is, so adding one means
 # putting it in the right tree and adding its stem to the matching list.
 
 CC ?= gcc
@@ -112,10 +102,7 @@ TEST_HEADERS := tests/dsk_scratch.h tests/dsk_upstream_scratch.h
 # response_cache_state_weight_archive_agreement that the caches the grids read
 # under the three other weights agree with their fits at every entry, and
 # progress_file_torn_tail_repair that montecarlo/progress_file.h leaves a
-# grid's progress file only whole rows after an unclean shutdown, and
-# qvarma_growth_states_correctness that the t-QVARMA responses conditional on
-# the growth state are built from the state split and the means of D_t they
-# are defined by.
+# grid's progress file only whole rows after an unclean shutdown.
 # abm_system_layout is this
 # project's own and tests the one header both dataset
 # writers and every reader agree about the stored layout through;
@@ -135,28 +122,17 @@ TEST_STEMS := abm_system_layout abm_system_dataset_finiteness dsk_long_path \
                recovery_loss_correctness \
                own_deviation_loss_correctness response_cache_state_weight_correctness \
                response_cache_state_weight_archive_agreement progress_file_torn_tail_repair \
-               qvarma_growth_states_correctness own_deviation_loss_held_out_mean_correctness
-# Where the wall time of a t-QVARMA fit goes, and what each way of speeding it
-# up is worth. Measured 2026-08-29 against a 500,000-fit run of
-# abm_system_fit_qvarma; out/benchmarks/fit_speedup_options.txt collects the
-# numbers and the setup behind them. fit_contention_source is the only one that
-# touches neither et_al. nor this project: it times cblas and malloc on their
-# own, because that is what isolates which of the two the taped filter contends
-# on.
-BENCH_STEMS := qvarma_fit_cost qvarma_fit_io qvarma_iteration_budget \
-                qvarma_taped_vs_fused qvarma_thread_scaling qvarma_process_scaling \
-                fit_contention_source
+               own_deviation_loss_held_out_mean_correctness
 # Robustness checks on the result of the main pipeline, not steps of it. Every
 # one of them reads what the pipeline already wrote to out/ and
 # never rebuilds it, so none can run on a fresh clone: `study` checks for the
-# dataset and the fit cache first and says so rather than letting the first
-# binary fail on an assert.
-STUDY_STEMS := qvarma_stuck_fits qvarma_conditioning qvarma_convergence_criteria \
-               abm_system_tail_origin \
+# dataset first and says so rather than letting the first binary fail on an
+# assert.
+STUDY_STEMS := abm_system_tail_origin \
                abm_system_gaussian_convergence abm_system_micro_clt \
                abm_system_stable_tails \
                abm_system_garch_effect lp_response_persistence \
-               growth_state_weight_against_causal_hp qvarma_growth_state_jacobian_gap \
+               growth_state_weight_against_causal_hp \
                response_variance_run_count
 # us_prepare_data has to come first: it is the only script that reads
 # us_real.csv's Unemployment and Des_Energy_demand columns, and it writes
@@ -169,24 +145,15 @@ STUDY_STEMS := qvarma_stuck_fits qvarma_conditioning qvarma_convergence_criteria
 # does not change on a routine basis, so the fitting scripts sit in
 # EXPERIMENT_STEMS and are run one at a time via `make app-<name>`.
 APPLICATION_STEMS := us_prepare_data
-#
-# throughput_fit is deliberately not a stem here. Its solver budget
-# is a compile-time constant that names every file it writes, so one binary per
-# budget is built below from THROUGHPUT_ITERATION_CAPS instead, and the generic
-# app-<stem> rule - which would build one unnamed binary at the default budget -
-# would give a second way to write the same tree.
-EXPERIMENT_STEMS := us_qvarma_spec_choice \
-                     abm_system_convert_rdata \
+EXPERIMENT_STEMS := abm_system_convert_rdata \
                      us_lp_fit \
-                     abm_system_micro_simulate \
-                     throughput_dataset
+                     abm_system_micro_simulate
 # The simulated dataset and its fits, which the empirical part (applications/)
 # and the Monte Carlo experiment (montecarlo/) both read: the parameter design,
-# and the t-QVARMA and local-projection fits of every simulated run. Each is run
-# on its own via `make sim-<name>` and writes under out/simulation/. The
-# simulations themselves are run by simulation/abm_system_simulate_all.sh, not
-# by make.
-SIMULATION_STEMS := abm_system_design abm_system_fit_qvarma abm_system_fit_lp
+# and the local-projection fits of every simulated run. Each is run on its own
+# via `make sim-<name>` and writes under out/simulation/. The simulations
+# themselves are run by simulation/abm_system_simulate_all.sh, not by make.
+SIMULATION_STEMS := abm_system_design abm_system_fit_lp
 # The Monte Carlo experiment: the validation procedure with every simulated run
 # of every configuration promoted in turn to the role the US data plays, so that
 # the procedure is asked a question whose answer is known. It is a pipeline of
@@ -211,7 +178,6 @@ OLD_SOURCES := old/score_loss/applications/abm_system_score_loss.c \
                old/montecarlo_one_benchmark/mcs_statistic_comparison.c \
                old/montecarlo_one_benchmark/lp_irf_loss.c \
                old/montecarlo_one_benchmark/lp_mcs.c \
-               old/montecarlo_one_benchmark/studies/qvarma_recovery_diagnostics.c \
                old/montecarlo_one_benchmark/studies/lp_recovery_diagnostics.c \
                old/montecarlo_every_run_of_cop_0191/sweep_irf.c \
                old/montecarlo_every_run_of_cop_0191/lp_sweep.c \
@@ -227,7 +193,6 @@ OLD_SOURCES := old/score_loss/applications/abm_system_score_loss.c \
                old/naive_mae_loss/applications/abm_system_lp_irf_loss.c \
                old/naive_mae_loss/applications/abm_system_lp_mcs.c \
                old/naive_mae_loss/applications/abm_system_winner_irf.c \
-               old/naive_mae_loss/studies/us_qvarma_nu_sensitivity.c \
                old/naive_mae_loss/studies/abm_system_winner_diagnostics.c \
                old/naive_mae_loss/studies/abm_system_winner_nu_profile.c \
                old/naive_mae_loss/studies/abm_system_winner_nu_likelihood_scan.c \
@@ -252,12 +217,6 @@ OLD_SOURCES := old/score_loss/applications/abm_system_score_loss.c \
                old/montecarlo_other_state_weights/other_state_weights_response_variance_by_configuration.c \
                old/montecarlo_other_state_weights/other_state_weights_seri_corrected_against_uncorrected_grid.c \
                old/montecarlo_other_state_weights/other_state_weights_rows_split.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_true_configuration_recovery_report.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_against_naive_grid.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_against_naive_by_configuration.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_response_variance_by_configuration.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_seri_corrected_against_uncorrected_grid.c \
-               old/montecarlo_mean_jacobian_qvarma/mean_jacobian_qvarma_rows_split.c \
                old/montecarlo_full_sample_mean_seri/full_sample_mean_seri_true_configuration_recovery_report.c \
                old/montecarlo_differenced_lp/lp_system_differenced_correctness.c \
                old/montecarlo_differenced_lp/differenced_lp_rows_split.c \
@@ -272,30 +231,11 @@ OUT := out
 TEST_BINARIES := $(addprefix $(BIN)/,$(TEST_STEMS))
 # The one C++ test, built by its own rule further down.
 TEST_BINARIES += $(BIN)/dsk_bulk_cancellation_distribution
-BENCH_BINARIES := $(addprefix $(BIN)/,$(BENCH_STEMS))
 STUDY_BINARIES := $(addprefix $(BIN)/,$(STUDY_STEMS))
 APPLICATION_BINARIES := $(addprefix $(BIN)/,$(APPLICATION_STEMS))
 EXPERIMENT_BINARIES := $(addprefix $(BIN)/,$(EXPERIMENT_STEMS))
 
-# Benchmarks need clock_gettime, which -std=c11 hides, and they are never part
-# of `test`: a function that returns the wrong answer quickly is not fast.
-# -fopenmp because the scaling benchmarks time one thread against four.
-BENCH_CFLAGS := $(CFLAGS) -D_POSIX_C_SOURCE=199309L -fopenmp
-
-# ETAL_DEV=1 builds against the development et_al. at ETAL_DEV_PATH instead of
-# the installed headers, which is how a change to et_al. is measured before and
-# after without installing it. Correctness targets always use the installed
-# copy, since that is what the project actually ships against.
-ETAL_DEV_PATH ?= ..
-ifdef ETAL_DEV
-BENCH_ETAL_CFLAGS := -I$(ETAL_DEV_PATH) $(shell pkg-config --cflags openblas 2>/dev/null) -fopenmp
-BENCH_ETAL_HEADERS := $(shell find $(ETAL_DEV_PATH)/et_al. -name '*.h' 2>/dev/null)
-else
-BENCH_ETAL_CFLAGS := $(ETAL_CFLAGS)
-BENCH_ETAL_HEADERS := $(ETAL_INSTALLED_HEADERS)
-endif
-
-.PHONY: all test test-stress bench bench-performance study applications asan clean
+.PHONY: all test test-stress study applications asan clean
 
 all: $(TEST_BINARIES)
 
@@ -307,8 +247,6 @@ $(BIN)/lp_system_state_weight_correctness: applications/lp_system.h
 $(BIN)/recovery_loss_correctness: montecarlo/recovery_loss.h montecarlo/response_cache.h $(APPLICATION_HEADERS)
 $(BIN)/response_cache_state_weight_correctness: montecarlo/response_cache.h $(APPLICATION_HEADERS)
 $(BIN)/response_cache_state_weight_archive_agreement: montecarlo/response_cache.h $(APPLICATION_HEADERS)
-$(BIN)/qvarma_growth_states_correctness: montecarlo/response_cache.h $(APPLICATION_HEADERS)
-$(BIN)/qvarma_growth_state_jacobian_gap: montecarlo/response_cache.h $(APPLICATION_HEADERS)
 $(BIN)/response_variance_run_count: montecarlo/response_cache.h $(APPLICATION_HEADERS)
 $(BIN)/progress_file_torn_tail_repair: montecarlo/progress_file.h
 $(BIN)/own_deviation_loss_held_out_mean_correctness: montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h \
@@ -331,20 +269,6 @@ test-$(1)-stress: $(BIN)/$(1) | out/tests
 endef
 $(foreach stem,$(TEST_STEMS),$(eval $(call test_targets_for_stem,$(stem))))
 
-# Benchmarks are built separately because they need different flags and must
-# not be swept into the aggregate test targets.
-define bench_target_for_stem
-.PHONY: bench-$(1)
-$(BIN)/$(1): benchmarks/$(1).c $(HEADERS) $(BENCH_ETAL_HEADERS) | $(BIN)
-	$(CC) $(BENCH_CFLAGS) $(BENCH_ETAL_CFLAGS) $(INCLUDES) $$< -o $$@ $(ETAL_LIBS)
-bench-$(1): $(BIN)/$(1) | out/benchmarks
-	./$(BIN)/$(1)
-endef
-$(foreach stem,$(BENCH_STEMS),$(eval $(call bench_target_for_stem,$(stem))))
-
-bench-performance: $(BENCH_BINARIES) | out/benchmarks
-	@for binary in $(BENCH_BINARIES); do ./$$binary || exit 1; done
-
 # Studies are neither correctness gates nor speed measurements: they answer a
 # question about the model's behaviour and write their answer to out/studies/.
 # Kept out of `test` because they take minutes and have no pass or fail.
@@ -363,10 +287,6 @@ study-inputs:
 	@test -d out/simulation/abm_system || { \
 	  echo "out/simulation/abm_system/ is missing. The studies read the simulated dataset"; \
 	  echo "and never rebuild it; simulation/abm_system_simulate_all.sh produces it."; \
-	  exit 1; }
-	@test -d out/simulation/abm_system_fit_qvarma || { \
-	  echo "out/simulation/abm_system_fit_qvarma/ is missing. The studies read the fit cache and"; \
-	  echo "never rebuild it; make sim-abm_system_fit_qvarma produces it."; \
 	  exit 1; }
 
 .PHONY: study-inputs study-robustness
@@ -417,7 +337,7 @@ $(foreach stem,$(MONTECARLO_STEMS),$(eval $(call montecarlo_target_for_stem,$(st
 # Every script writes under out/ in the folder that mirrors its own, so
 # old/naive_mae_loss/studies/x.c writes to out/old/naive_mae_loss/studies/. The
 # folders are made here, so a fresh clone can run any target without a mkdir.
-OUTPUT_DIRS := $(sort out/applications out/simulation out/tests out/benchmarks out/studies out/montecarlo \
+OUTPUT_DIRS := $(sort out/applications out/simulation out/tests out/studies out/montecarlo \
                        $(patsubst %/,out/%,$(dir $(OLD_SOURCES))))
 $(OUTPUT_DIRS):
 	@mkdir -p $@
@@ -434,16 +354,15 @@ $(foreach source,$(OLD_SOURCES),$(eval $(call old_target_for_source,$(notdir $(b
 # The headers the rules above do not know about.
 OLD_BENCHMARK_HEADER := old/montecarlo_one_benchmark/benchmark.h
 $(addprefix $(BIN)/,lp_irf_loss lp_mcs lp_sweep sweep_cops sweep_grid): simulation/abm_system_lp.h montecarlo/response_cache.h
-$(foreach prefix,single_state other_state_weights mean_jacobian_qvarma,$(addprefix $(BIN)/$(prefix)_,seri_true_configuration_recovery_report \
+$(foreach prefix,single_state other_state_weights,$(addprefix $(BIN)/$(prefix)_,seri_true_configuration_recovery_report \
     seri_against_naive_grid seri_against_naive_by_configuration seri_corrected_against_uncorrected_grid \
     rows_split)): montecarlo/response_cache.h
-$(BIN)/single_state_response_variance_by_configuration $(BIN)/other_state_weights_response_variance_by_configuration \
-    $(BIN)/mean_jacobian_qvarma_response_variance_by_configuration: \
+$(BIN)/single_state_response_variance_by_configuration $(BIN)/other_state_weights_response_variance_by_configuration: \
     montecarlo/recovery_loss.h montecarlo/response_cache.h
 $(addprefix $(BIN)/,abm_system_lp_irf_loss abm_system_lp_mcs): simulation/abm_system_lp.h
-$(addprefix $(BIN)/,irf_loss lp_irf_loss lp_sweep score_loss qvarma_recovery_diagnostics lp_recovery_diagnostics): \
+$(addprefix $(BIN)/,irf_loss lp_irf_loss lp_sweep score_loss lp_recovery_diagnostics): \
     $(OLD_BENCHMARK_HEADER)
-$(addprefix $(BIN)/,qvarma_recovery_diagnostics lp_recovery_diagnostics): \
+$(BIN)/lp_recovery_diagnostics: \
     old/montecarlo_one_benchmark/studies/recovery_noise.h
 $(addprefix $(BIN)/,us_lp_fit_r_levels abm_system_fit_lp_r_levels abm_system_lp_r_levels_irf_loss \
     abm_system_lp_r_levels_mcs lp_system_r_levels_transform lp_recovery_diagnostics): \
@@ -516,13 +435,11 @@ endef
 $(eval $(call grid_loss_mode_target,naive,NAIVE))
 $(eval $(call grid_loss_mode_target,adjusted,ADJUSTED))
 
-# The four grids over the models the grids of montecarlo/ leave out, one folder
+# The grids over the models the grids of montecarlo/ leave out, one folder
 # of old/ per group: state 1 and state 2 on their own (prefix single_state_,
 # old/montecarlo_single_states/), both states under the three state weights
 # other than the causal HP cycle at the estimated lambda (prefix
-# other_state_weights_, old/montecarlo_other_state_weights/), and the t-QVARMA at
-# the sample mean of D_t (prefix mean_jacobian_qvarma_,
-# old/montecarlo_mean_jacobian_qvarma/). The grids build at
+# other_state_weights_, old/montecarlo_other_state_weights/). The grids build at
 # -O3 like those of montecarlo/ and with their own rules for the same reason;
 # the two bootstrap comparisons are the folder's
 # <prefix>seri_corrected_against_uncorrected_grid pointed at the bootstrap grids'
@@ -564,7 +481,6 @@ old-$(1)_seri_against_bootstrap_grid: $(BIN)/$(1)_seri_against_bootstrap_grid | 
 endef
 $(eval $(call discarded_model_rules,single_state,montecarlo_single_states))
 $(eval $(call discarded_model_rules,other_state_weights,montecarlo_other_state_weights))
-$(eval $(call discarded_model_rules,mean_jacobian_qvarma,montecarlo_mean_jacobian_qvarma))
 
 # The two Seri grids over the local projections fitted with inflation and the
 # interest rate in first differences (old/montecarlo_differenced_lp/), at -O3
@@ -598,11 +514,9 @@ old-sweep_grid: $(BIN)/sweep_grid | out/old/naive_mae_loss/montecarlo
 	./$(BIN)/sweep_grid
 
 # The discarded drivers, each building what it runs first: the one-benchmark
-# experiment under the t-QVARMA and under the local projections, and every run
-# of cop_0191 as the benchmark.
-.PHONY: old-montecarlo_one_benchmark old-montecarlo_one_benchmark_lp old-montecarlo_every_run_of_cop_0191
-old-montecarlo_one_benchmark: $(addprefix $(BIN)/,benchmark_choice irf_loss mcs mcs_statistic_comparison) | out/old/montecarlo_one_benchmark
-	./old/montecarlo_one_benchmark/run.sh
+# experiment under the local projections, and every run of cop_0191 as the
+# benchmark.
+.PHONY: old-montecarlo_one_benchmark_lp old-montecarlo_every_run_of_cop_0191
 old-montecarlo_one_benchmark_lp: $(addprefix $(BIN)/,lp_irf_loss lp_mcs) | out/old/montecarlo_one_benchmark
 	./old/montecarlo_one_benchmark/lp_run.sh
 old-montecarlo_every_run_of_cop_0191: $(BIN)/sweep_irf | out/old/montecarlo_every_run_of_cop_0191
@@ -616,12 +530,7 @@ old-montecarlo_every_run_of_cop_0191: $(BIN)/sweep_irf | out/old/montecarlo_ever
 $(BIN)/abm_system_simulate: simulation/abm_system_simulate.c $(HEADERS) $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
 	$(CC) $(CFLAGS) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
 
-# us_data.h reads out/applications/us_system.csv rather than the raw file, so a
-# standalone run has to regenerate it first rather than trust whatever an
-# earlier run left behind.
-app-us_qvarma_spec_choice: app-us_prepare_data
-
-# sim-abm_system_fit_qvarma has no prerequisite that builds its dataset. It fits
+# sim-abm_system_fit_lp has no prerequisite that builds its dataset. It fits
 # every subdirectory of out/simulation/abm_system whatever wrote it, and the two writers
 # cannot share that directory: applications/abm_system_convert_rdata.c produces
 # EstimationSeries* from the .Rdata files under dataset/simulated, and
@@ -631,26 +540,10 @@ app-us_qvarma_spec_choice: app-us_prepare_data
 # also takes days, which is not something make should start;
 # simulation/abm_system_simulate_all.sh runs it.
 
-# throughput_dataset deliberately does not appear as a prerequisite of
-# app-throughput_fit: it writes 21 GB and takes tens of minutes, so
-# rerunning the throughput test must not rebuild the dataset it reads.
-old-abm_system_irf_loss: app-us_qvarma_spec_choice
-old-abm_system_mcs: old-abm_system_irf_loss
-old-abm_system_mcs_statistic_comparison: old-abm_system_irf_loss
-# The score loss needs the same real-data fit and no fit of its own: it
-# evaluates the score of that estimate on every simulated series rather than
-# fitting one, so it does not depend on sim-abm_system_fit_qvarma the way the
-# IRF loss does.
-old-abm_system_score_loss: app-us_qvarma_spec_choice
-old-abm_system_mcs_statistic_comparison_score: old-abm_system_score_loss
-old-abm_system_winner_irf: old-abm_system_mcs
-# Two of the naive-loss studies read another one's output and are not chained
-# to it, since each takes minutes: old-abm_system_winner_normality reads the
-# theta table old-abm_system_winner_diagnostics writes, and
-# old-abm_system_winner_tail_comparison the held-nu US fits
-# old-us_qvarma_nu_sensitivity writes. Run the producer first.
-# The local-projection route against the US data. The simulated fits come from
-# sim-abm_system_fit_lp, which, like sim-abm_system_fit_qvarma, is not rerun
+# The local-projection route against the US data. us_data.h reads
+# out/applications/us_system.csv rather than the raw file, so a standalone run
+# has to regenerate it first rather than trust whatever an earlier run left
+# behind. The simulated fits come from sim-abm_system_fit_lp, which is not rerun
 # as a prerequisite.
 app-us_lp_fit: app-us_prepare_data
 old-abm_system_lp_irf_loss: app-us_lp_fit
@@ -662,42 +555,6 @@ old-abm_system_lp_mcs: old-abm_system_lp_irf_loss
 old-us_lp_fit_r_levels: app-us_prepare_data
 old-abm_system_lp_r_levels_irf_loss: old-us_lp_fit_r_levels
 old-abm_system_lp_r_levels_mcs: old-abm_system_lp_r_levels_irf_loss
-
-# One throughput run per solver budget. 86.85% of the 500,000 fits at a cap of
-# 2000 stopped at the cap, so what a larger budget costs and what it moves is
-# measured rather than assumed, which needs both budgets on disk at once. The
-# cap is in the binary's own name as well as in every file it writes, so make
-# cannot hand back a binary built at one budget for a request at another.
-THROUGHPUT_ITERATION_CAPS := 2000 4000 8000
-
-# One comparison binary per pair of budgets, named for the pair, because the
-# budgets it reads are compile-time constants and its report is named for them
-# too. A pair is added here rather than passed on the command line so that make
-# cannot serve a binary built for one pair against a request for another.
-THROUGHPUT_BUDGET_PAIRS := 2000_4000 4000_8000
-
-define scale_comparison_for_pair
-.PHONY: app-throughput_iteration_budget-i$(1)
-$(BIN)/throughput_iteration_budget_i$(1): applications/throughput_iteration_budget.c \
-                                                    $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(CFLAGS) -DMAT_DOUBLE -fopenmp \
-	      -DBASE_ITERATIONS=$(word 1,$(subst _, ,$(1))) -DHIGH_ITERATIONS=$(word 2,$(subst _, ,$(1))) \
-	      $(ETAL_CFLAGS) $(INCLUDES) $$< -o $$@ $(ETAL_LIBS)
-app-throughput_iteration_budget-i$(1): $(BIN)/throughput_iteration_budget_i$(1) | out/applications
-	./$(BIN)/throughput_iteration_budget_i$(1)
-endef
-$(foreach pair,$(THROUGHPUT_BUDGET_PAIRS),$(eval $(call scale_comparison_for_pair,$(pair))))
-
-define scale_fit_target_for_cap
-.PHONY: app-throughput_fit-i$(1)
-$(BIN)/throughput_fit_i$(1): applications/throughput_fit.c \
-                                          $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(CFLAGS) -DMAT_DOUBLE -DMAX_ITERATIONS=$(1) -fopenmp $(ETAL_CFLAGS) $(INCLUDES) \
-	      $$< -o $$@ $(ETAL_LIBS)
-app-throughput_fit-i$(1): $(BIN)/throughput_fit_i$(1) | out/applications
-	./$(BIN)/throughput_fit_i$(1)
-endef
-$(foreach cap,$(THROUGHPUT_ITERATION_CAPS),$(eval $(call scale_fit_target_for_cap,$(cap))))
 
 # The flags of the three state weights other than lpirfs' (applications/lp_system.h,
 # LpSystemStateWeight): the causal HP cycle, an estimated lambda, and both. The
@@ -786,9 +643,6 @@ test-dsk_tail_replicate_reproduction: model model-upstream
 
 applications: $(APPLICATION_BINARIES) | out/applications
 	@for binary in $(APPLICATION_BINARIES); do ./$$binary || exit 1; done
-
-bench: $(BENCH_BINARIES) | out/benchmarks
-	@for binary in $(BENCH_BINARIES); do ./$$binary || exit 1; done
 
 # Eleven of the sixteen stems run the simulator, so every build they reach for has
 # to exist before the loop starts. The per-stem targets below declare the same

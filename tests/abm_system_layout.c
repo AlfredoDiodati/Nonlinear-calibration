@@ -21,7 +21,7 @@ anything; it takes a few hundredths of a second.
 
 2. Does it agree with the real data's own convention? The US series reach the
    auxiliary model through a different route - applications/us_prepare_data.c
-   writes 100 ln(level) and applications/us_qvarma_spec_choice.c's build_block
+   writes 100 ln(level) and applications/us_data.h's us_system_growth_block
    differences that - while the simulated series are transformed here in one
    step. The two are the same function composed in the opposite order, and the
    whole comparison the project makes rests on them agreeing. Checked directly,
@@ -157,7 +157,7 @@ static void test_transform_is_what_it_claims(void) {
 }
 
 /* The route the US data takes: 100 ln(level) written by us_prepare_data.c, then
-   differenced by us_qvarma_spec_choice.c's build_block. Employment there is
+   differenced by us_data.h's us_system_growth_block. Employment there is
    already on a 0-100 scale and the interest rate already in percentage points,
    which is what the 100s below stand in for. */
 static Mat real_data_route(Mat levels, int start) {

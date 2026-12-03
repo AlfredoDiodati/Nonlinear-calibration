@@ -3,7 +3,7 @@ Fits the linear and the state-dependent local projections to the US data, the
 real-data benchmark the simulated fits of simulation/abm_system_fit_lp.c are
 compared against.
 
-The series are the ones the t-QVARMA is fitted on: applications/us_data.h's
+The series: applications/us_data.h's
 us_system_growth_block turns out/applications/us_system.csv into GDP growth,
 energy growth, employment change, inflation and the interest rate, 187 quarters
 from 1973Q2 to 2019Q4. applications/lp_system.h's lp_system_from_stored then

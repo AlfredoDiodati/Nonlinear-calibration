@@ -22,7 +22,7 @@ series every dataset of this project holds (simulation/abm_system.h's rows:
 GDP_growth, EN_growth, Employment_change, Inflation, InterestRate).
 
 lp_system_from_stored gives the fitted series: the five stored series
-themselves, the ones the t-QVARMA is fitted on, in the same order, and as the
+themselves, in the same order, and as the
 series that decides the state the 4-period moving average of log GDP, built
 as in the R code the local projections were first run with:
 
@@ -105,15 +105,14 @@ static inline void lp_system_from_stored(Mat stored, Mat *y, Mat *switching) {
 }
 
 /*
-The stored series the t-QVARMA treats as co-integrated: with K_star = 3
-(simulation/abm_system_fit_qvarma.c) its first three rows are I(0) and the
-last two, inflation and the interest rate, are I(1) and co-integrated with
-rank one. Every row from LP_SYSTEM_FIRST_COINTEGRATED on is one of them.
+Inflation and the interest rate, the stored series the differenced variant
+below takes in first differences: every row from LP_SYSTEM_FIRST_COINTEGRATED
+on is one of them.
 */
 #define LP_SYSTEM_FIRST_COINTEGRATED STORED_INFLATION
 
 /*
-lp_system_from_stored with the co-integrated series in first differences: row
+lp_system_from_stored with inflation and the interest rate in first differences: row
 k of y at period t is stored_k,t - stored_k,(t-1) for inflation and the
 interest rate, and the stored value for the other three. The period before the
 first fitted one is stored period 2, which the moving average already drops,
@@ -127,7 +126,7 @@ static inline void lp_system_from_stored_differenced(Mat stored, Mat *y, Mat *sw
         for (int t = first; t < stored.c; t++) AT(*y, k, t - first) = AT(stored, k, t) - AT(stored, k, t - 1);
 }
 
-/* The fitted series under either treatment of the co-integrated pair. */
+/* The fitted series with inflation and the interest rate in levels or in first differences. */
 static inline void lp_system_fitted_series(Mat stored, int difference_cointegrated, Mat *y, Mat *switching) {
     if (difference_cointegrated) lp_system_from_stored_differenced(stored, y, switching);
     else lp_system_from_stored(stored, y, switching);

@@ -15,14 +15,14 @@
 /*
 Converts one replicate of one ABM-simulated dataset (an .Rdata file under
 dataset/simulated/) into the same K x T layout
-applications/us_qvarma_spec_choice.c's own build_block() produces from the
+applications/us_data.h's us_system_growth_block produces from the
 real data - GDP_growth, EN_growth, Employment_change, Inflation,
 InterestRate - so the auxiliary model can be fit to a simulated series with
 no change to how a fit is called. Named for what the data is (the ABM's own
 simulated economic system, converted into this project's own "system"
 layout - us_data.h's own load_us_system is the real-data counterpart), not
 for the model that eventually consumes it - this is a data-conversion
-primitive, not a QVARMA of any kind, and does not fit anything or loop over
+primitive, not a model of any kind, and does not fit anything or loop over
 replicates or files itself. It exists to be called from inside whichever
 script needs one (file, replicate) pair at a time -
 applications/abm_system_convert_rdata.c converts every one of them up front.
@@ -43,7 +43,7 @@ differently.
 
 Every transformation below was checked against the real data's own equivalent
 series (out/applications/us_system.csv, the same five, computed the same way
-applications/us_qvarma_spec_choice.c's own build_block() does) before being
+applications/us_data.h's us_system_growth_block does) before being
 adopted: the mean and sd of each of the five, real against simulated, replicate
 0 of EstimationSeriesSample1_1.Rdata, came out the same order of magnitude
 throughout, which a wrong scale (log10 instead of ln, or a missed

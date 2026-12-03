@@ -17,7 +17,7 @@ export LC_ALL=C
 # Nothing here decides how results are stored. The coordinator writes
 # compressed .npz archives through abm_system_write_batch, ten replications to
 # an archive, which is the same layout applications/abm_system_convert_rdata.c
-# produces and simulation/abm_system_fit_qvarma.c reads.
+# produces and simulation/abm_system_fit_lp.c reads.
 #
 # Resuming is re-running. An archive already on disk is skipped whole, so an
 # interrupted run, a re-submitted job and a deliberate extension to more

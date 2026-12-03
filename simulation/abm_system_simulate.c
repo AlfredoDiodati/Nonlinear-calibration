@@ -6,7 +6,7 @@ replication) pair, the five series the auxiliary model is fitted on:
     out/simulation/abm_system/cop_0001/batch_000.npz
 
 That is the layout and the five series applications/abm_system_convert_rdata.c
-produces from the older .Rdata dataset, so simulation/abm_system_fit_qvarma.c
+produces from the older .Rdata dataset, so simulation/abm_system_fit_lp.c
 reads either without knowing which wrote it and no extraction pass is needed
 after this one. Both writers go through abm_system_write_batch, so the layout
 is defined in one place.
@@ -413,7 +413,7 @@ int main(int argc, char **argv) {
     }
     cluster_init(argc, argv, simulate_range, &simulation);
 
-    /* simulation/abm_system_fit_qvarma.c fits every subdirectory of the output
+    /* simulation/abm_system_fit_lp.c fits every subdirectory of the output
        directory whatever wrote it, so a run of this design cannot share one with
        the older .Rdata-derived dataset. */
     const char *output_dir = getenv("ABM_SYSTEM_OUTPUT_DIR");

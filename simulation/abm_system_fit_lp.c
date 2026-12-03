@@ -4,7 +4,7 @@ the R code (package lpirfs) they were first run with except for the state
 weight, to every replicate under out/simulation/abm_system/, and stores the fits
 once, beside the dataset, for every later comparison to read rather than refit.
 
-Each replicate's five stored series, the ones the t-QVARMA is fitted on, go
+Each replicate's five stored series go
 through applications/lp_system.h's lp_system_from_stored, which drops the first
 three periods and adds R's 4-period moving average of log GDP as the series
 that decides the state, and then through et_al's lp_lin_and_nl_causal at the
@@ -34,8 +34,10 @@ it is not retried on every run only to fail the same way.
 - ./bin/abm_system_fit_lp fits what is not stored.
 - ./bin/abm_system_fit_lp --refit ignores what is stored and fits everything.
 
-One task per configuration. openblas_set_num_threads(1) for the reason
-simulation/abm_system_fit_qvarma.c gives: the parallelism is the outer loop.
+One task per configuration, and openblas_set_num_threads(1): otherwise
+OpenBLAS starts its own thread pool inside every OpenMP worker and
+oversubscribes the cores, and the matrices of one fit are small (K = 5), so
+all the parallelism belongs to the outer loop over configurations.
 
 out/simulation/abm_system_fit_lp_manifest.txt records per replicate whether its
 configuration was loaded or fitted, the VAR's statuses, how many horizons of

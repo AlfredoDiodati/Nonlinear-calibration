@@ -49,8 +49,8 @@ different loss: naive (the plain squared error), adjusted (the squared error
 less the variance term) and bias-corrected (also less the finite-sample
 biases). `out/montecarlo/run_seri_grids_detached.sh` runs them one after the
 other on this machine and the machines in `CLUSTER_ADDRS`, and
-`montecarlo/recovery_report.c` compares them. The t-QVARMA and the bootstrap
-(Hansen et al.) grids are not run.
+`montecarlo/recovery_report.c` compares them. The bootstrap (Hansen et al.)
+grids are not run.
 
 The sections below record the earlier runs on the previous dataset. Several
 of the programs they name, the bootstrap grids, the single-machine naive and
@@ -60,23 +60,18 @@ adjusted grids and their comparison and report programs, were removed from
 ## The experiment: every run of every configuration as the benchmark
 
 Every run of every configuration is the benchmark in turn, 1,000,000
-benchmarks per model, five million confidence sets in all, under the five
-models: the t-QVARMA (p1q1r2, total responses to horizon 20, 525 entries per
-run) and the four local projections of "The local projections" below, linear,
-state 1 and state 2 (400 entries each) and both states stacked (800 entries).
-It answers, for each configuration, how often the procedure returns it when it
-is the right answer.
+benchmarks per model, under the four local projections of "The local
+projections" below, linear, state 1 and state 2 (400 entries each) and both
+states stacked (800 entries). It answers, for each configuration, how often
+the procedure returns it when it is the right answer.
 
-The grids run three models: the linear projection, both states stacked under
+The grids run two models: the linear projection and both states stacked under
 the causal HP cycle at the estimated lambda ("The four grids under the other
-three state weights" below) and the t-QVARMA with its two growth states stacked
-("The t-QVARMA conditional on the growth state" below). The other models are
-discarded: state 1 and state 2 on their own, in `old/montecarlo_single_states/`
-and `out/old/montecarlo_single_states/`, both states under the other three
+three state weights" below). The other models are discarded: state 1 and
+state 2 on their own, in `old/montecarlo_single_states/` and
+`out/old/montecarlo_single_states/`, and both states under the other three
 state weights, in `old/montecarlo_other_state_weights/` and
-`out/old/montecarlo_other_state_weights/`, and the t-QVARMA at the sample mean
-of D_t, in `old/montecarlo_mean_jacobian_qvarma/` and
-`out/old/montecarlo_mean_jacobian_qvarma/`. `docs/OLD_EXPERIMENTS.md` says why.
+`out/old/montecarlo_other_state_weights/`. `docs/OLD_EXPERIMENTS.md` says why.
 The results below that quote them were measured before.
 
 - `make mc-true_configuration_recovery` builds at -O3 and runs.
@@ -106,7 +101,7 @@ Settings read from the environment:
 
 - `TRUE_CONFIGURATION_RECOVERY_RUN_BLOCK`: how many run indices one model does
   before the next model takes the same ones, default all 1000 (one model at a
-  time, t-QVARMA first).
+  time).
 - `ABM_SYSTEM_LP_FIT_DIR`, `ABM_SYSTEM_INPUT_DIR`: where the local-projection
   fits and the dataset are read from, default
   `out/simulation/abm_system_fit_lp` and `out/simulation/abm_system`.
@@ -134,15 +129,15 @@ two can be compared row by row.
 The full grid was started on 2026-10-12 as the user service
 `true-configuration-recovery` (`systemd-run --user`, memory capped at 6 GB, all
 16 hardware threads), log in `out/montecarlo/true_configuration_recovery.log`.
-It stopped when the machine rebooted at 16:32 that day, during t-QVARMA run 182,
-with 182,704 benchmarks in its progress file. A rerun resumes from there; at
+It stopped when the machine rebooted at 16:32 that day, with 182,704
+benchmarks in its progress file. A rerun resumes from there; at
 0.125 s per benchmark it had about 168 hours left.
 
 It was restarted on 2026-10-16 at 19:48 under the same unit name, memory capped
 at 5 GB, all 16 hardware threads, log appended to the same file. Before the
 restart, a test build of the current source and the et_al installed that day
 (`FIRST_MODEL=0 LAST_MODEL=0 RUN_LIMIT=1 BENCHMARK_LIMIT=64`, so run 0 of
-`cop_0001` to `cop_0064` under the t-QVARMA) wrote rows byte for byte equal to
+`cop_0001` to `cop_0064` under the first model) wrote rows byte for byte equal to
 the first 64 rows of the progress file, so the resumed rows and the rows from
 2026-10-12 come from the same computation
 (`out/montecarlo/true_configuration_recovery_resume_check/`). Its first minutes
@@ -155,22 +150,21 @@ smallest-loss configuration), different confidence sets (MCS_TR with 2000
 bootstrap resamples against `seri_mcs`, both at $\alpha = 0.05$). It is
 `montecarlo/seri_corrected_against_uncorrected_grid.c` built with the two grids'
 files and labels, into `out/montecarlo/seri_against_bootstrap_grid_report.txt`,
-and reads this grid's progress file while it runs. Measured 2026-10-19, with the
-t-QVARMA and LP linear finished (1,000,000 benchmarks each) and LP state 1 at
-295,384, Seri against bootstrap:
+and reads this grid's progress file while it runs. Measured 2026-10-19, with
+LP linear finished (1,000,000 benchmarks) and LP state 1 at 295,384, Seri
+against bootstrap:
 
-- The configuration in the set: t-QVARMA 10.5% and 66.3%, LP linear 14.7%
-  and 26.0%, LP state 1 11.6% and 41.2%. Alone in the set: 3.6% and 0.0%, 5.2%
-  and 3.0%, 0.9% and 0.4%.
-- Mean set size: t-QVARMA 2.60 and 328.5 (largest 32 and 573), LP linear 2.80
-  and 9.64 (39 and 111), LP state 1 12.3 and 119.0 (281 and 698).
+- The configuration in the set: LP linear 14.7% and 26.0%, LP state 1 11.6%
+  and 41.2%. Alone in the set: 5.2% and 3.0%, 0.9% and 0.4%.
+- Mean set size: LP linear 2.80 and 9.64 (largest 39 and 111), LP state 1 12.3
+  and 119.0 (281 and 698).
 - The Seri set never holds the configuration when the bootstrap set does not
-  (0.0% of benchmarks under all three models).
-- Configurations in their own set in at least half of their benchmarks:
-  t-QVARMA 20 and 712, LP linear 17 and 31, LP state 1 7 and 129. The
-  correlation across configurations of the two own rates: 0.22, 0.98, 0.65.
-- Mean noise rank of the set members (1 the least noisy, middle 500.5):
-  t-QVARMA 410 and 686, LP linear 464 and 466, LP state 1 457 and 534.
+  (0.0% of benchmarks under both models).
+- Configurations in their own set in at least half of their benchmarks: LP
+  linear 17 and 31, LP state 1 7 and 129. The correlation across
+  configurations of the two own rates: 0.98 and 0.65.
+- Mean noise rank of the set members (1 the least noisy, middle 500.5): LP
+  linear 464 and 466, LP state 1 457 and 534.
 
 ## The bootstrap grid with the loss left uncorrected
 
@@ -182,7 +176,7 @@ subtracted, $L_{is} = \frac{1}{K} \sum_h (\widehat{IR}_{ish} -
 \widehat{IR}_{dh})^2$, computed by `montecarlo/recovery_loss.h`'s
 `recovery_loss_fill` with every configuration's subtracted variance set to zero.
 Everything else is the grid above's: the same 1,000,000 benchmarks per model
-under all five models, the benchmark's run index held out of every column,
+under all four local projections, the benchmark's run index held out of every column,
 MCS_TR at $\alpha = 0.05$, block length 1, bootstrap variance, 2000 resamples,
 seed 123 stream 0. The source differs from
 `montecarlo/true_configuration_recovery.c` only in the zero correction, the file
@@ -218,9 +212,8 @@ of their variances, while the bootstrap spread of those differences does not.
 
 Plan, none of it run:
 
-1. After the grid above finishes, a trial over runs 0 and 1 of the t-QVARMA
-   (`FIRST_MODEL=0 LAST_MODEL=0 RUN_LIMIT=2`, 2000 benchmarks, about 4 minutes)
-   into `out/montecarlo/uncorrected_true_configuration_recovery_trial/`, and the
+1. After the grid above finishes, a trial over runs 0 and 1 of the linear
+   projection (`RUN_LIMIT=2`, 2000 benchmarks) into `out/montecarlo/uncorrected_true_configuration_recovery_trial/`, and the
    comparison report on those 2000 benchmarks.
 2. Then the full grid as the user service
    `uncorrected-true-configuration-recovery`, all 16 threads, memory capped at
@@ -275,28 +268,20 @@ far, or the finished result, into
 `out/montecarlo/seri_true_configuration_recovery_report.txt`: per model, how
 often the benchmark's configuration is in the set, alone and first by mean loss,
 the set sizes, how many configurations are recovered in at least half and 90% of
-their own benchmarks, and, on the t-QVARMA benchmarks the bootstrap grid above
-also finished, how often each procedure's set holds the configuration. It can
-run while the grid does, and reads only.
+their own benchmarks. It can run while the grid does, and reads only.
 
-The grid finished on 2026-10-14 at 20:38, 5,000,000 benchmarks, with no error
-in its log. Over all 1,000,000 benchmarks per model, alpha 0.05, from
+The grid finished on 2026-10-14 at 20:38 with no error in its log. Over all
+1,000,000 benchmarks per model, alpha 0.05, from
 `out/montecarlo/seri_true_configuration_recovery_report.txt`:
 
-- t-QVARMA: the benchmark's configuration in the set 10.5%, alone 3.6%,
-  first by mean loss 6.2%, mean set size 2.60, largest 32.
-- LP linear: 14.7%, alone 5.2%, first 8.5%, mean set size 2.80, largest 39.
+- LP linear: the benchmark's configuration in the set 14.7%, alone 5.2%,
+  first by mean loss 8.5%, mean set size 2.80, largest 39.
 - LP state 1: 11.7%, alone 0.9%, first 2.5%, mean set size 12.34, largest 281.
 - LP state 2: 10.1%, alone 0.8%, first 2.3%, mean set size 10.72, largest 227.
 - LP both states: 24.3%, alone 1.2%, first 4.4%, mean set size 17.48,
   largest 399.
 - No configuration is in its own set in 90% of its 1000 benchmarks under any
-  model; the most often recovered reaches 84.5% (t-QVARMA). Under the
-  t-QVARMA 122 configurations are never in their own set.
-- On the 182,704 t-QVARMA benchmarks the bootstrap grid also finished: the
-  configuration is in both sets 10.4%, in the Seri set only 0.03% (46), in
-  the bootstrap set only 55.8%, in neither 33.8%; mean set size 2.60 against
-  327.98.
+  model.
 
 `make mc-seri_against_naive_grid` compares this grid, benchmark by benchmark,
 with the discarded naive-loss grid (`docs/OLD_MONTECARLO_NAIVE_MAE_GRID.md`:
@@ -304,22 +289,21 @@ mean absolute error, no correction, MCS_TR, 2000 resamples), both over the
 same 1,000,000 benchmarks per model, into
 `out/montecarlo/seri_against_naive_grid_report.txt`. Measured 2026-10-15:
 
-- The configuration in the set, Seri against naive: t-QVARMA 10.5% and 9.5%,
-  LP linear 14.7% and 10.7%, state 1 11.7% and 1.5%, state 2 10.1% and 1.6%,
-  both states 24.3% and 1.2%.
-- Its mean rank by mean loss, out of 1000: t-QVARMA 186 and 181, LP linear 80
-  and 177, state 1 168 and 388, state 2 182 and 411, both states 112 and 407.
-- Mean set size: t-QVARMA 2.60 and 2.94, LP linear 2.80 and 3.09, state 1
-  12.34 and 5.29, state 2 10.72 and 6.89, both states 17.48 and 6.97.
-- Median set size: t-QVARMA 2 and 2, LP linear 2 and 2, state 1 8 and 2,
-  state 2 7 and 4, both states 10 and 3.
+- The configuration in the set, Seri against naive: LP linear 14.7% and
+  10.7%, state 1 11.7% and 1.5%, state 2 10.1% and 1.6%, both states 24.3%
+  and 1.2%.
+- Its mean rank by mean loss, out of 1000: LP linear 80 and 177, state 1 168
+  and 388, state 2 182 and 411, both states 112 and 407.
+- Mean set size: LP linear 2.80 and 3.09, state 1 12.34 and 5.29, state 2
+  10.72 and 6.89, both states 17.48 and 6.97.
+- Median set size: LP linear 2 and 2, state 1 8 and 2, state 2 7 and 4, both
+  states 10 and 3.
 - Configurations in their own set in at least half of their benchmarks, Seri
-  and naive: t-QVARMA 20 and 68, LP linear 17 and 35, state 1 7 and 3,
-  state 2 10 and 6, both states 18 and 4. Never in their own set: t-QVARMA
-  122 and 472, every LP model 0 under Seri against 188 to 772 under naive.
-- The two losses give the same configuration the smallest mean loss in 14.7%
-  of t-QVARMA benchmarks, 9.8% for LP linear and about 1% for the state
-  models.
+  and naive: LP linear 17 and 35, state 1 7 and 3, state 2 10 and 6, both
+  states 18 and 4. Never in their own set: every LP model 0 under Seri against
+  188 to 772 under naive.
+- The two losses give the same configuration the smallest mean loss in 9.8% of
+  LP linear benchmarks and about 1% for the state models.
 
 `make mc-seri_against_naive_by_configuration` computes, for both grids from the
 same code, the per-configuration tables the naive grid's Python scripts wrote
@@ -346,15 +330,13 @@ ranks by noise, and the Spearman correlation across the 1000 configurations
 between noise and the own and off-target rates of each grid. Measured
 2026-10-15:
 
-- `cop_0191` is among the least noisy: rank 47 of 1000 under the t-QVARMA,
-  3, 3, 6 and 4 under LP linear, state 1, state 2 and both states, with noise
-  5 to 12 times below the median configuration's.
-- Noise against the off-target rate, Seri and naive: t-QVARMA -0.42 and
-  -0.55, LP linear -0.27 and -0.45, state 1 -0.26 and -0.53, state 2 -0.17
-  and -0.67, both states -0.80 and -0.74.
-- Noise against the own rate, Seri and naive: t-QVARMA -0.56 and -0.51, LP
-  linear 0.34 and -0.02, state 1 0.34 and -0.08, state 2 0.28 and -0.19,
-  both states -0.05 and -0.05.
+- `cop_0191` is among the least noisy: rank 3, 3, 6 and 4 of 1000 under LP
+  linear, state 1, state 2 and both states.
+- Noise against the off-target rate, Seri and naive: LP linear -0.27 and
+  -0.45, state 1 -0.26 and -0.53, state 2 -0.17 and -0.67, both states -0.80
+  and -0.74.
+- Noise against the own rate, Seri and naive: LP linear 0.34 and -0.02,
+  state 1 0.34 and -0.08, state 2 0.28 and -0.19, both states -0.05 and -0.05.
 
 Since the column means of the two losses are equal, the rank of the
 benchmark's configuration and the configuration with the smallest mean loss
@@ -405,58 +387,11 @@ correlation of noise with the own and off-target rates and the mean noise rank
 The noise ranks are the direct measure of the bias the correction is meant to
 remove: with no dependence on noise they sit near the middle rank, 500.5.
 
-### Trial over runs 0 and 1 of the t-QVARMA
-
-Setup: a test build with `FIRST_MODEL=0 LAST_MODEL=0 RUN_LIMIT=2`, so runs 0
-and 1 of all 1000 configurations as the benchmark under the t-QVARMA, 2000
-benchmarks, every other setting as in the full grid; the comparison run
-against the corrected grid's finished result on those 2000 benchmarks.
-Machine: AMD Ryzen 7 4800H, 16 hardware threads, nothing else heavy running,
-under a 4 GB memory cap. Rows, log and report in
-`out/montecarlo/seri_uncorrected_true_configuration_recovery_trial/`, measured
-2026-10-15.
-
-- Time: 0.0152 s per benchmark, wall clock over the whole trial including
-  reading the response cache.
-- The corrected side equals the corrected grid's own trial above: in the set
-  9.9%, first by mean loss 6.2%, mean set size 2.56, largest 22.
-- Corrected against uncorrected: the benchmark's configuration in the set
-  9.9% and 4.1%, alone 4.1% and 0.9%, first by mean loss 6.2% and 1.8%, mean
-  rank 187 and 306 out of 1000, mean set size 2.56 and 2.79.
-- In both sets 2.5%, corrected only 7.4%, uncorrected only 1.6%, neither
-  88.5%. Same smallest-loss configuration in 11.7% of benchmarks.
-- Mean noise rank of the smallest-loss configuration: 388 corrected, 164
-  uncorrected; of the set members 426 and 190.
-- Two runs per configuration is too few for the per-configuration rates to
-  mean much; they are in the report but not summarised here.
-
 The full grid was started on 2026-10-15 at 12:01 as the user service
 `seri-uncorrected-true-configuration-recovery` (`systemd-run --user`, memory
 capped at 5 GB, all 16 hardware threads), log in
 `out/montecarlo/seri_uncorrected_true_configuration_recovery.log`, with about 26
 hours estimated at its start.
-
-### Trial over runs 0 and 1 of the t-QVARMA
-
-Setup: a test build with `FIRST_MODEL=0 LAST_MODEL=0 RUN_LIMIT=2`, so runs 0 and
-1 of all 1000 configurations as the benchmark under the t-QVARMA, 2000
-benchmarks, every other setting as in the full grid. Machine: AMD Ryzen 7 4800H,
-16 hardware threads, nothing else heavy running, under a 6 GB memory cap. Rows
-in `out/montecarlo/seri_true_configuration_recovery_trial/progress.csv`, log in
-`out/montecarlo/seri_true_configuration_recovery_trial/trial.log`, measured
-2026-10-13.
-
-- Time: 0.0215 s per benchmark, wall clock over the whole trial including
-  reading the response cache, against 0.125 s per benchmark for the grid
-  above. The loss pass now dominates, not the confidence set.
-- Rank and smallest-loss configuration: equal to the grid above's on all 2000
-  benchmarks, as they must be. The benchmark's configuration has the smallest
-  mean loss in 6.2% of them.
-- The benchmark's configuration is in the set in 9.9% of benchmarks, against
-  64.8% under the grid above on the same 2000 benchmarks.
-- Set size: mean 2.56, smallest 1, largest 22, against a mean of 319 under
-  the grid above. The set was decided by an accepted test in 58.9% of
-  benchmarks.
 
 ## The Seri grid with the mean taken from runs outside the loss matrix
 
@@ -494,8 +429,8 @@ average is the mean response variance to 0.15% while the term without
 S/(S+1) is 19.8% above it (passed 2026-11-25). Everything else is the Seri
 grid's: the benchmark's run index held out of every column, `seri_mcs` at
 alpha 0.05, the same columns. 900 benchmarks per configuration, 900,000 per
-model, for the linear projection, both states under the causal HP cycle at the
-estimated lambda and the t-QVARMA with its two growth states.
+model, for the linear projection and both states under the causal HP cycle at
+the estimated lambda.
 
 ### How many runs for the mean
 
@@ -515,9 +450,6 @@ bounded at 100 per configuration. Cached responses of all 1000 runs of all
   percentile 0.112, 62.7% of configurations below 0.05.
 - NLP both states (causal HP cycle, estimated lambda): run count 232. At
   m = 100, median 0.026, 95th percentile 0.081, 77.8% below 0.05.
-- t-QVARMA growth states: run count 939. At m = 100, median 0.126, 95th
-  percentile 0.640, largest 3.45, 22.3% below 0.05; at m = 500 still only
-  50.6% below.
 
 No model meets the criterion within 100 runs, so the grid uses the bound,
 S = 100, for every model.
@@ -531,7 +463,7 @@ draws V_i(m) / V_i(1000) against m as quantile bands across configurations into
 ### Trial and full run
 
 Trial: a test build with `RUN_LIMIT=1 BENCHMARK_LIMIT=64`, so run 0 of
-`cop_0001` to `cop_0064` under the three models, 192 benchmarks; no response
+`cop_0001` to `cop_0064` under each model, 64 benchmarks per model; no response
 missing, 100 mean runs and 900 loss runs per model. Rows and log in
 `out/montecarlo/seri_held_out_mean_trial/`.
 
@@ -547,7 +479,7 @@ rows. Its first minutes ran at about 0.015 s per benchmark on the linear
 projection.
 
 It finished on 2026-11-26 at 17:54 with exit status 0, 900,000 benchmarks per
-model, about 0.024 s per benchmark over the whole run (0.04 s on the t-QVARMA).
+model, about 0.024 s per benchmark over the whole run.
 Against the grid with the mean from all runs, over the 900,000 benchmarks both
 hold (runs 0 to 899), seri_mcs at alpha 0.05, true configuration in the set
 first with the full-sample mean, then with the held-out mean:
@@ -556,11 +488,9 @@ first with the full-sample mean, then with the held-out mean:
   8.6% and 8.5%.
 - Both states under the causal HP cycle at the estimated lambda: 38.6% and
   40.2%, mean set size 27.78 and 30.49, first 7.0% and 6.8%.
-- t-QVARMA with its two growth states: 10.5% and 11.1%, mean set size 2.60 and
-  3.26, first 6.2% and 5.6%.
 
-The two agree on whether the true configuration is in the set in 98.3%, 95.4%
-and 97.8% of benchmarks. The held-out grid also has 100 fewer loss rows per
+The two agree on whether the true configuration is in the set in 98.3% and
+95.4% of benchmarks. The held-out grid also has 100 fewer loss rows per
 column, so these differences mix the change of mean with the smaller sample.
 Report in
 `out/old/montecarlo_full_sample_mean_seri/seri_full_sample_mean_against_held_out_mean_grid_report.txt`.
@@ -574,7 +504,7 @@ full-sample grid is in `old/montecarlo_full_sample_mean_seri/`
 
 The procedure of `docs/bias_expansion_requirements.md` for the linear
 projection and both states of the state-dependent projection under the causal
-HP cycle at the estimated lambda; the t-QVARMA is not part of it. The loss of
+HP cycle at the estimated lambda. The loss of
 the grid above removes the variance term of the expected squared error and
 leaves the bias b of the estimated responses on both sides. This grid uses
 that document's loss (3.3): the variance term removed, each configuration's
@@ -985,7 +915,7 @@ deleted.
 Every one of the 1,000,000 simulated runs (1000 configurations, 1000 runs each,
 `out/simulation/abm_system/`) goes through two steps.
 
-The series are the five the t-QVARMA is fitted on, as stored: GDP growth,
+The series are the five stored ones: GDP growth,
 energy growth, employment change, inflation and the interest rate, in that
 order (`lp_system_from_stored` in `applications/lp_system.h`). The series that
 decides the state is the 4-period moving average of a log GDP level rebuilt
@@ -1070,53 +1000,6 @@ the linear regressions against 41 in the state-dependent ones, the linear part
 is perhaps a fifth of the 54 minutes the three other weights took over the
 three samples on 2026-11-19, so about 10 minutes per full refit.
 
-## The t-QVARMA conditional on the growth state
-
-The t-QVARMA's response depends on the data only through D, the Jacobian of
-the score with respect to the standardised shock. The model above uses the
-sample mean of D_t over all periods. `qvarma_growth_states` uses two
-conditional means instead, one per state of the economy, and stacks the two
-responses into one vector, as the NLP stacks its two states.
-
-The state of period t is decided by g_(t-1), the mean of GDP growth over the
-four periods t-4..t-1. Period t is in recession when g_(t-1) is at or below the
-20th percentile of g_(t-1) over the run's periods 5 to 400, and in expansion
-otherwise: 80 recession and 316 expansion periods per run. Periods 1 to 4 have
-no g_(t-1) and are in neither state. D_expansion and D_recession are the plain
-means of D_t over each state's periods, and each gives the 525 total responses
-of the same fit, horizons 0 to 20; the vector is the expansion responses
-followed by the recession ones, 1050 entries. No weight is shared with the NLP
-and nothing estimated for it is used.
-
-The state is lagged because D_t is a function of the period's own residual: a
-period of very low growth is mostly one with a large negative GDP shock, so
-conditioning on growth at t would select periods with large residuals, and so
-small D_t, by construction.
-
-`./bin/response_cache_build qvarma_growth_states` builds the model's response
-cache without running a confidence set: the filter of every cached t-QVARMA
-fit is run again to get D_t, nothing is refitted. On 2026-11-24 it took 336 s
-on 16 threads, 4.2 GB, and no run lacked a response.
-`out/montecarlo/run_response_cache_build_detached.sh <model>` runs it detached
-and then `tests/qvarma_growth_states_correctness.c`, which on runs 0 to 9 of
-`cop_0001`, `cop_0500` and `cop_1000` recomputes the split and the two means
-from their definitions and compares them, and the cached responses, exactly.
-
-All four grids run it. The two bootstrap grids have not been run on it:
-`out/montecarlo/run_bootstrap_qvarma_growth_states_grids_detached.sh` runs
-them, corrected loss then uncorrected, adding the model to their results the
-way the Seri launcher below does, log
-`out/montecarlo/bootstrap_qvarma_growth_states_grids.log`. A test build
-of each Seri grid over run 0 of the first 128 configurations
-(`out/montecarlo/qvarma_growth_states_trial/`) found no missing response and
-took 0.049 s per benchmark under the corrected loss and 0.024 s under the
-uncorrected one. The full runs were started on 2026-11-24 at 19:13 by
-`out/montecarlo/run_seri_qvarma_growth_states_grids_detached.sh`, corrected
-loss first, each adding the model to the result that already holds the other
-three, whose earlier copy is kept in `out/montecarlo/before_qvarma_growth_states/`
-and checked to be unchanged at the start of the new result; log
-`out/montecarlo/seri_qvarma_growth_states_grids.log`.
-
 ## A separate pipeline that refits nothing
 
 This is its own pipeline, in its own directory, writing to its own
@@ -1125,18 +1008,16 @@ the main pipeline stays exactly as it is, and a change here cannot affect a
 real-data result.
 
 What is reused is that pipeline's **output**:
-`out/simulation/abm_system_fit_qvarma/`, the million cached t-QVARMA fits, and
 `out/simulation/abm_system_fit_lp/`, the million local-projection fits. No
 model is estimated anywhere in this experiment.
 
 `montecarlo/response_cache.h` holds every run's response vector under one model
 as float32, in `out/montecarlo/sweep_grid_response_cache/<model>.f32`, or for a
 model whose experiment is discarded under the out/old/ folder of that
-experiment (`response_cache_model_dir`) (2.1 GB
-for the t-QVARMA, 1.6 GB per local projection, 3.2 GB for both states, ignored
-by git). The files were built from the fits by the naive-loss grid between
-2026-09-29 and 2026-10-05, after the last local-projection refit (2026-09-27)
-and the last t-QVARMA fit (2026-09-10). Both states' file holds, for every run,
+experiment (`response_cache_model_dir`) (1.6 GB per local projection, 3.2 GB
+for both states, ignored by git). The files were built from the fits by the
+naive-loss grid between 2026-09-29 and 2026-10-05, after the last
+local-projection refit (2026-09-27). Both states' file holds, for every run,
 its 400 state-1 entries followed by its 400 state-2 entries, bit for bit those
 of the two state files. A file is mapped into memory rather than read into it,
 so when memory is short the system drops parts of it and reads them back from

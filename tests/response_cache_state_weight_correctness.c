@@ -66,10 +66,15 @@ static void check_model_table(FILE *report) {
     check(report, parts_ok, "a model's sibling of each part has the same weight and that part");
     int distinct = 1;
     for (int a = 0; a < N_MODELS; a++)
-        for (int b = a + 1; b < N_MODELS; b++) distinct &= strcmp(model_label[a], model_label[b]) != 0;
+        for (int b = a + 1; b < N_MODELS; b++)
+            if (model_label[a] && model_label[b]) distinct &= strcmp(model_label[a], model_label[b]) != 0;
     check(report, distinct, "the labels are distinct");
+    int labelled = 1;
+    for (int model = 0; model < N_MODELS; model++) labelled &= (model_label[model] != NULL) == model_is_lp(model);
+    check(report, labelled, "a value has a label exactly when it is a local-projection model");
     int fits = 1;
-    for (int model = 0; model < N_MODELS; model++) fits &= strlen(model_label[model]) < MODEL_LABEL_CAPACITY;
+    for (int model = 0; model < N_MODELS; model++)
+        if (model_label[model]) fits &= strlen(model_label[model]) < MODEL_LABEL_CAPACITY;
     check(report, fits, "every label fits MODEL_LABEL_CAPACITY with its terminator");
 }
 

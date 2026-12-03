@@ -11,7 +11,7 @@ This is the older of the two ways to fill a dataset directory. The design
 experiment the project now reports is filled by
 simulation/abm_system_simulate.c instead, which runs the simulator over
 out/simulation/abm_system_design.csv and writes cop_NNNN directories. The two
-cannot share an output directory: simulation/abm_system_fit_qvarma.c fits
+cannot share an output directory: simulation/abm_system_fit_lp.c fits
 every subdirectory it finds whatever wrote it, so two datasets sitting
 there at once would be fitted together with nothing in the results to say
 so. This script refuses to start when the directory it is about to write
@@ -98,7 +98,7 @@ static int output_dir_is_free(const char *dir) {
     if (occupied) {
         fprintf(stderr,
                 "%s already holds cop_* directories, which the parameter design wrote.\n"
-                "simulation/abm_system_fit_qvarma.c fits every subdirectory it finds and\n"
+                "simulation/abm_system_fit_lp.c fits every subdirectory it finds and\n"
                 "cannot tell two datasets apart, so this script will not add to that one.\n\n"
                 "Write somewhere else instead:\n\n"
                 "  ABM_SYSTEM_RDATA_DIR=out/dataset/abm_system_rdata ./bin/abm_system_convert_rdata\n",

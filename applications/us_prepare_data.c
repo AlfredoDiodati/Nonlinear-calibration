@@ -9,8 +9,7 @@ GDP, CPI and energy demand trend upwards and are put in log-levels times 100,
 
 to stabilise their variance. Employment and the interest rate are already
 rates and enter in their own units. The models are fitted on first
-differences of these levels, built later (build_block in
-applications/us_qvarma_spec_choice.c and us_system_growth_block in
+differences of these levels, built later (us_system_growth_block in
 applications/us_data.h); this script writes the levels only.
 
 Employment is not a column us_real.csv has; it is 100 minus Unemployment.
@@ -20,7 +19,7 @@ nothing to remove.
 
 The sample is us_real.csv's rows 0 to 187, 1973Q1 to 2019Q4, 188 quarters.
 Post-2019 is excluded to avoid the COVID quarters. Differencing then leaves 187
-quarters, 1973Q2 to 2019Q4, the sample the t-QVARMA is estimated on.
+quarters, 1973Q2 to 2019Q4, the sample the models are estimated on.
 
 Writes out/applications/us_system.csv, the five variables over that sample, with
 a Quarter column so a reader does not have to count rows against this comment.

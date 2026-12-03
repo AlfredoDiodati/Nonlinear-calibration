@@ -323,12 +323,6 @@ when 3 a1^2 + 2 a1 b1 + b1^2 < 1. Time-varying dispersion is what the
 cross-section section found, so this is the natural description of the series
 rather than of one observation.
 
-One fit already in this project does not settle the question.
-`applications/us_qvarma_spec_choice.c` fits a Student t and gives nu near 7 on
-the US data against nu in the thousands on the simulated ones, but that is the
-conditional innovation after the QVARMA filter, not the unconditional marginal
-these sections measure.
-
 ## Fitting those laws
 
 `studies/abm_system_marginal_fit.c` fits all eight by maximum likelihood.
