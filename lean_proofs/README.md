@@ -15,6 +15,19 @@ Lean's standard axioms (propext, Classical.choice, Quot.sound), and no proof use
   specific to the model; Mathlib has no notion of bounded in probability.
 - `Bias/EstimatorVariance.lean`: Section 3, variance of the estimator (B7).
 - `Bias/Consistency.lean`: Section 3, root-T consistency (B9).
+- `Bias/Expansion.lean`: B1'(a) and B3'(a) of `docs/precise_statements_B1_B3_B8.md`, the
+  stochastic expansions with O_p(T^(-3/2)) remainders.
+- `Bias/ExactCovariance.lean`: B3'(b), T (C_T - C-tilde_T) -> 0 for the exact covariance.
+- `Bias/ExactBias.lean`: B1'(b), B1'(c), the OLS remainder (B1.4) and its moment bound, and
+  B4', the bias formula with exact moments.
+- `Bias/PlugIn.lean`: B8', the plug-in estimator from M reference runs, with probability
+  bounds uniform in M or in T; includes the sample-covariance rate (hypothesis 3) and the
+  uniform consistency of sample means (hypothesis 2).
+- `Bias/LocalProjection.lean`: the conditions of the bias results for the least squares local
+  projections the code corrects (`docs/lp_conditions.md`): the exact error and expansion of
+  least squares, R_T = 0, the moment reduction and the bound on the state-dependent regressors.
+- `Bias/PlugInEstimator.lean`: the estimator (3.10) is linear in (C, Sigma) with coefficients
+  continuous at (beta_0, H, R), the form `B8_plugin` needs.
 - `checks/statement_dump.sh`: prints the full statement (`pp.all`) and the axioms of every
   def and theorem in `Bias/`, to `out/lean_proofs/checks/statement_dump.txt` by default.
 - `checks/compare_variants.sh`: times every file under two versions of the sources,
@@ -70,6 +83,15 @@ Bias/EstimatorVariance.lean
 Bias/Consistency.lean
 - B9: `B9_root_T_consistency` (sqrt(T) ||betahat_T - beta_0|| = O_p(1)); `root_error_bound` (the deterministic step); `B9_lipschitz_constant_bounded` (Mbar_T = O_p(1) from E Mbar_T <= C).
 
+B1, B3, B4 and B8 in the precise form of `docs/precise_statements_B1_B3_B8.md`:
+- B1'(a): `B1_expansion_remainder` (T^(3/2) |rho_T| = O_p(1)).
+- B1'(b), (B1.2): `B1_expansion_bias`.
+- B1'(c), (B1.3): `B1_exact_bias`, `B1_remainder_rate`; for OLS with linear g, (B1.4) `B1_ols_remainder` and the moment bound `B1_ols_remainder_moment`.
+- B3'(a): `B3_expansion_remainder` ((3.6) summed over c, with an O_p(T^(-3/2)) remainder).
+- B3'(b), (B3.2): `B3_exact_covariance`.
+- B4', (B4.1): `B4_exact_bias_formula`; Sigma replaced by Var(betahat): `sigma_replacement`.
+- B8', (B8.1)-(B8.2): `B8_plugin`, applied with `phiPlug` (`Fplug_linear`, `phiPlug_continuousAt`), with hypothesis 2 from `sample_mean_uniformlyToZero` and `uniformlyConsistent_pi`, and hypothesis 3 from `sample_cov_rootM`.
+
 ## Assumptions the Lean statements make explicit
 
 - T6 unconditional mean: bhat independent of IR^{d*} (true because the reference runs are independent of the data), E bhat = b, finite second moment of bhat.
@@ -78,8 +100,12 @@ Bias/Consistency.lean
 - DB2: only E*[W_tt] = 1 and sum_t q_t(betahat_d) = 0; no independence between bootstrap draws.
 - (4.4): X'X and X'WX invertible for the given draw.
 - B7: sup_T E||sqrt(T)(betahat_T - beta_0)||^q and sup_T E||sqrt(T) delta_1||^q finite for some q > 2, sqrt(T)(betahat_T - beta_0) - sqrt(T) delta_1 -> 0 in probability (from (1.1), taken as a hypothesis), E delta_1 = 0, measurable random vectors.
-- B9: s_T differentiable on a ball around beta_0; Assumption C on that ball with Mbar_T = O_p(1); Assumption B at beta_0 only (a left inverse of H_T(beta_0) with O_p(1) norm); betahat_T a root and consistent; sup_T E(sqrt(T) ||s_T(beta_0)||)^q finite for some q > 0. The note's proof instead applies Assumption B at a mean-value point chosen row by row, which needs B uniformly over the neighbourhood and does not give H_T at a single point; the Lean proof uses Assumption C so that only H_T(beta_0) is inverted.
+- B9: s_T differentiable on a ball around beta_0; Assumption C on that ball with Mbar_T = O_p(1); Assumption B at beta_0 only (a left inverse of H_T(beta_0) with O_p(1) norm); betahat_T a root and consistent; sup_T E(sqrt(T) ||s_T(beta_0)||)^q finite for some q > 0. These match B9 and Proposition D.1 as now written in the note and the full document.
+- B1'(a), B3'(a): the O_p(1) inputs of the precise statements (sqrt(T) ||delta_1||, T ||delta_2||, T^(3/2) ||rho^beta||, sqrt(T) ||H_T(beta_0) - H||, sqrt(T) ||R_T(beta_0) - R||); the Taylor bound for g on a ball; for B3, H_T differentiable on a ball with the Lipschitz bound of Assumption C.
+- B3'(b): moments of order q > 2 of sqrt(T) times ||H_T(betahat) - H||, ||betahat - beta_0||, ||H_T(beta_0) - H|| and ||delta_1||; the remainder of B3'(a); sqrt(T) ||E betahat - beta_0|| -> 0 (B7); measurability of the random vectors and norms involved. The exact covariance is written as E[(H_T(betahat) - H)(betahat - E betahat)], whose coordinate a is sum_c Cov(H_T(betahat)_ac, betahat_c).
+- B1'(c), OLS bound: for T >= 1, E||H_T^{-1}||^3, E(sqrt(T) ||H_T - H||)^6 and E(sqrt(T) ||s_T(beta_0)||)^3 bounded.
+- B8': runs pairwise independent across m with the same means, covariances and bounded fourth central moments (hypothesis 3); E|V_{T,m} - v_0| <= e_T -> 0 for each coordinate of (betahat, H_T(betahat), R_T(betahat)) (hypothesis 2); T m_T bounded; T (F(theta_0, m_T) - b_T) -> 0, which is B4'; H invertible and grad g, hess g continuous at beta_0.
 
 ## Not checked
 
-T2 and T4 (arguments, not identities); Var(sigma-hat^2) = (kappa - 1) sigma^4 / M + O(M^-2) in T5; B1, B3 and B8, which are approximate-moment statements; the orders in the variance reduction of DB2; DB4, DB5 and the design choices.
+T2 and T4 (arguments, not identities); Var(sigma-hat^2) = (kappa - 1) sigma^4 / M + O(M^-2) in T5; the approximate-moment versions of B1, B3 and B8 in the note, which are replaced by the precise versions above; the orders in the variance reduction of DB2; DB4, DB5 and the design choices. The expansion (1.1) itself (input I2) and the Taylor bound for a C^3 map g are hypotheses.

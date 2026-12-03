@@ -126,11 +126,15 @@ Since $\mathbb E\,s_T(\beta_0) = 0$, $\mathbb E\,\delta_1 = 0$ and the bias of $
 
 ### 5.2 Bias of the IRF
 
-A second-order Taylor expansion of $g$ around $\beta_0$ together with (5.1) gives, under the conditions of Section 7.4,
+Let $\Sigma = \mathbb E\,\delta_1\delta_1'$, with the derivatives of $g$ evaluated at $\beta_0$, and let
+
+$$\rho_T = g(\hat\beta) - g(\beta_0) - \nabla g'(\delta_1 + \delta_2) - \tfrac12\,\delta_1'\nabla^2 g\,\delta_1 \tag{5.4a}$$
+
+be the remainder of the second-order expansion. A Taylor expansion of $g$ around $\beta_0$ together with (5.1) gives $\rho_T = O_p(T^{-3/2})$ under the conditions of Section 7.4. If moreover $g(\hat\beta)$ is integrable and $T\,\mathbb E|\rho_T| \to 0$ (Section 7.4 and Section 8), the exact bias $b = \mathbb E\,g(\hat\beta) - g(\beta_0)$ satisfies
 
 $$b = \nabla g'\,\mathbb E\,\delta_2 + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\Sigma\right) + o\!\left(T^{-1}\right) \tag{5.4}$$
 
-where $\Sigma = \mathbb E\,\delta_1\delta_1'$ and the derivatives of $g$ are evaluated at $\beta_0$.
+because $\mathbb E\,\delta_1 = 0$ and $b$ minus the first two terms is $\mathbb E\,\rho_T$.
 
 ### 5.3 Second-order term
 
@@ -146,7 +150,7 @@ Define
 
 $$C_a = \sum_c \operatorname{Cov}\!\left(H_T(\hat\beta)_{ac},\ \hat\beta_c\right) \tag{5.6}$$
 
-Proposition A.1 shows that
+the exact covariance that the reference runs estimate. Proposition A.1 shows that
 
 $$\mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right] = C - v + o\!\left(T^{-1}\right) \tag{5.7}$$
 
@@ -161,6 +165,8 @@ $$\mathbb E\,\delta_2 = -H^{-1}C + \tfrac12 H^{-1}v + o\!\left(T^{-1}\right) \ta
 and, substituting into (5.4),
 
 $$b = \nabla g'\,H^{-1}\left(\tfrac12 v - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\Sigma\right) + o\!\left(T^{-1}\right) \tag{5.9}$$
+
+By Proposition B.1, $\Sigma$ may be replaced by $\operatorname{Var}(\hat\beta)$ in the trace and in $v = R\circ\Sigma$ without changing the error order, so every moment on the right of (5.9) is an exact moment of an observable quantity.
 
 ### 5.6 Estimation
 
@@ -179,11 +185,11 @@ For OLS, $s_T(\beta) = T^{-1}\sum_t x_t(x_t'\beta - y_t)$, so $H_T = T^{-1}\sum_
 
 The same reference simulations provide $\overline{IR}(h)$ in (3.2)–(3.3), computed as $M^{-1}\sum_m g_h(\hat\beta_m)$. $M$ is fixed by the simulation design; Section 9 repeats the analysis with $M$ doubled to check that the reference sampling error is negligible.
 
-By Proposition C.1,
+By Proposition C.1, $T(\hat b - b) = A_{T,M} + B_{T,M}$ with
 
-$$\hat b - b = o\!\left(T^{-1}\right) + O_p\!\left(M^{-1/2}\,T^{-1}\right) \tag{5.11}$$
+$$\sup_{M \ge 2} P\left(|A_{T,M}| > \eta\right) \xrightarrow[T \to \infty]{} 0 \ \ \forall \eta > 0, \qquad \sup_{T,\ M \ge 2} P\left(\sqrt M\,|B_{T,M}| > K\right) \xrightarrow[K \to \infty]{} 0 \tag{5.11}$$
 
-The second term is the Monte Carlo error of the reference simulations. It is of order $b/\sqrt M$, is not reflected in the MCS, and must be made small by the choice of $M$.
+that is, $\hat b - b = o_p(T^{-1}) + O_p(M^{-1/2}T^{-1})$, the first term uniformly in $M$ and the second uniformly in $T$. The second term is the Monte Carlo error of the reference simulations. It is of order $b/\sqrt M$, is not reflected in the MCS, and must be made small by the choice of $M$. The rate $M^{-1/2}$ needs fourth moments of $\sqrt T(\hat\beta - \beta_0)$ and $\sqrt T(H_T(\hat\beta) - H)$ (Section 7.3); with moments of order $2 + \varepsilon$ only, the term still vanishes as $M \to \infty$, but at the slower rate $M^{-\varepsilon/(2+\varepsilon)}$.
 
 ## 6. Bias of the data IRF
 
@@ -261,13 +267,15 @@ For some $\varepsilon > 0$:
 - [ ] $\sup_T \mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|^{2+\varepsilon} < \infty$.
 - [ ] $\sup_T \mathbb E\|\sqrt T(H_T(\beta_0) - H)\|^{2+\varepsilon} < \infty$. For OLS this is the bound on $\sqrt T(H_T(\hat\beta) - H)$, since $H_T$ does not depend on $\beta$.
 - [ ] $R_T(\hat\beta)$ is uniformly integrable over $T$. For OLS it holds trivially, since $R_T = 0$.
+- [ ] For the rate $M^{-1/2}$ in (5.11): $\sup_T \mathbb E\|\sqrt T(\hat\beta - \beta_0)\|^4 < \infty$ and $\sup_T \mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|^4 < \infty$. These bound the variances of the products entering $\hat\Sigma$ and $\hat C$ uniformly in $T$.
 
-The conditions on $\hat\beta$ and $H_T$ are needed because $\hat\Sigma$ and $\hat C$ are sample moments of $\hat\beta_m$ and $H_{T,m}(\hat\beta_m)$ and therefore estimate exact moments, whereas (5.9) is stated in terms of moments of the expansion.
+The conditions on $\hat\beta$ and $H_T$ are needed because $\hat\Sigma$ and $\hat C$ are sample moments of $\hat\beta_m$ and $H_{T,m}(\hat\beta_m)$ and therefore estimate exact moments; (5.7) and (5.9) are stated in terms of these exact moments.
 
 ### 7.4 The map $g$
 
 - [ ] $\beta_0$ is in the interior of the compact parameter space used to establish consistency.
 - [ ] Each $g_h$ is three times continuously differentiable in a neighbourhood of $\beta_0$; twice differentiable with a Lipschitz second derivative suffices. This excludes points where the map involves a singular matrix inversion, a Cholesky factor of a matrix that is not positive definite, or a change of sign or ordering convention.
+- [ ] $g_h(\hat\beta)$ is integrable and the expansion remainder (5.4a) satisfies $T\,\mathbb E|\rho_T| \to 0$; this is what makes $b$ in (5.4) the exact bias (Section 8). For OLS with a linear $g$ a sufficient condition is that $\mathbb E\|H_T^{-1}\|^3$, $\mathbb E\|\sqrt T(H_T - H)\|^6$ and $\mathbb E\|\sqrt T s_T(\beta_0)\|^3$ are bounded in $T$ (Appendix E).
 
 ### 7.5 MCS
 
@@ -288,9 +296,9 @@ The conditions on $\hat\beta$ and $H_T$ are needed because $\hat\Sigma$ and $\ha
 
 The exact bias of $\hat\beta$ is $\mathbb E(\hat\beta - \beta_0)$, which need not exist. The approximate bias is the expectation of the truncated expansion, $\mathbb E(\delta_1 + \delta_2)$, which exists under moment conditions on $q_t$ even when the exact bias does not (Bao and Ullah, 2007, footnote 1). The two coincide up to $o(T^{-1})$ when the expectation of the remainder is $o(T^{-1})$, which requires a uniform-integrability condition.
 
-In (5.4)–(5.9), $b$ is the approximate bias. The result established is therefore that the correction removes the bias of the IRF to order $T^{-1}$ in the approximate-moment sense. It is not established that the exact bias of the corrected loss is $o(T^{-1})$.
+In (5.4)–(5.11), $b$, $C$ and $\operatorname{Var}(\hat\beta)$ are exact moments. The expansion enters only through stochastic orders ($O_p$) and through exact expectations of its terms, and the step from the expansion to the exact moments is made by explicit integrability conditions: $T\,\mathbb E|\rho_T| \to 0$ for (5.4) (Section 7.4), and the moment bounds of Section 7.3 for (5.7) and (5.11), used through uniform integrability and Vitali's theorem. Under these conditions the correction removes the exact bias of the IRF to order $T^{-1}$. An earlier version stated (5.4)–(5.11) only in the approximate-moment sense; the changes are listed in item F6 of `new_theory_for_validation.md`, and Propositions A.1, B.1, C.1 and D.1 are checked in Lean (`lean_proofs/`).
 
-This does not affect the validity of the MCS: under A1 and A5, (1.5) holds for the CoPs that minimize the exact mean of the per-run loss. What is not guaranteed is that, for (3.3), this exact mean is within $o(T^{-1})$ of the target (2.6). The loss (3.2) does not use $\hat b$ and is not affected. Without uniform integrability, the correction need not reduce the exact bias; with heavy-tailed estimators the exact residual bias may exceed the uncorrected one. If the correction performs poorly in applications, the exact-moment argument of Appendix E should be carried out.
+The MCS is valid in any case: under A1 and A5, (1.5) holds for the CoPs that minimize the exact mean of the per-run loss. What depends on the conditions above is that, for (3.3), this exact mean is within $o(T^{-1})$ of the target (2.6). The loss (3.2) does not use $\hat b$ and is not affected. The condition $T\,\mathbb E|\rho_T| \to 0$ is the one that can fail in practice: with heavy-tailed estimators, for instance OLS with a regressor matrix that is near singular with non-negligible probability, the exact residual bias may exceed the uncorrected one. Appendix E gives sufficient conditions.
 
 ## 9. Monte Carlo design
 
@@ -332,11 +340,17 @@ Yokoyama, R. (1980). Moment bounds for stationary mixing sequences. *Zeitschrift
 
 ## Appendix A. Proof of (5.7)
 
-**Proposition A.1.** Under Assumptions A–C, $\sqrt T$-consistency and summable autocovariances of $\nabla^2 q_t(\beta_0)$, in the approximate-moment sense,
+**Proposition A.1.** Let $\tilde C_a = \mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right]_a + v_a$.
 
-$$C_a = \mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right]_a + v_a + O\!\left(T^{-3/2}\right) \tag{A.1}$$
+(a) Under Assumptions A–C, $\sqrt T$-consistency and summable autocovariances of $\nabla^2 q_t(\beta_0)$, (A.4) below holds with an $O_p(T^{-3/2})$ remainder.
 
-*Proof.* The argument follows Rilstone et al. (1996, Lemma 3.1). By the mean value theorem and Assumption C,
+(b) If in addition the moment bounds of Section 7.3 on $\sqrt T(\hat\beta - \beta_0)$, $\sqrt T\delta_1$, $\sqrt T(H_T(\hat\beta) - H)$ and $\sqrt T(H_T(\beta_0) - H)$ hold and $\sqrt T(\mathbb E\hat\beta - \beta_0) \to 0$ (Proposition B.1), then the exact covariance (5.6) satisfies
+
+$$T\left(C_a - \tilde C_a\right) \to 0 \tag{A.1}$$
+
+which is (5.7).
+
+*Proof.* Part (a) follows Rilstone et al. (1996, Lemma 3.1). By the mean value theorem and Assumption C,
 
 $$H_T(\hat\beta)_{ac} = H_T(\beta_0)_{ac} + \sum_d R_T(\beta_0)_{acd}\,(\hat\beta - \beta_0)_d + r_{ac} \tag{A.2}$$
 
@@ -348,7 +362,9 @@ Hence $H_T(\hat\beta) - H_T(\beta_0) - R\,\delta_1 = O_p(T^{-1})$, and multiplyi
 
 $$\left(H_T(\hat\beta)_{ac} - H_{ac}\right)(\hat\beta - \beta_0)_c = \left(H_T(\beta_0)_{ac} - H_{ac}\right)\delta_{1,c} + \sum_d R_{acd}\,\delta_{1,d}\,\delta_{1,c} + O_p\!\left(T^{-3/2}\right) \tag{A.4}$$
 
-Because $\mathbb E\,H_T(\hat\beta) - H = O(T^{-1})$ and $\mathbb E\,\hat\beta - \beta_0 = O(T^{-1})$, centring at $(H, \beta_0)$ rather than at the means changes the covariance by $O(T^{-2})$. Taking approximate expectations in (A.4) and summing over $c$ yields (A.1), the second term giving $\sum_{c,d}R_{acd}\Sigma_{cd} = v_a$. $\square$
+For (b), sum (A.4) over $c$ and multiply by $T$. The two sides differ by a term that tends to zero in probability, by (a). By Hölder's inequality both sides are bounded in $L^{1+\varepsilon/2}$ uniformly in $T$, since each term is a product of two of the $L^{2+\varepsilon}$-bounded quantities above; so both are uniformly integrable, and by Vitali's convergence theorem their expectations differ by $o(1)$. The expectation of the right side is $T\tilde C_a$, the second term giving $\sum_{c,d}R_{acd}\Sigma_{cd} = v_a$. The expectation of the left side is $T\,\mathbb E[(H_T(\hat\beta) - H)(\hat\beta - \beta_0)]_a$, which differs from $T C_a = T\,\mathbb E[(H_T(\hat\beta) - H)(\hat\beta - \mathbb E\hat\beta)]_a$ by at most $\mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|\cdot\sqrt T\|\mathbb E\hat\beta - \beta_0\| = O(1)\cdot o(1)$. $\square$
+
+Both parts are checked in Lean (`B3_expansion_remainder`, `B3_exact_covariance`).
 
 ## Appendix B. Variance of the estimator
 
@@ -372,33 +388,25 @@ and (B.1) follows from (B.3) and (B.4). $\square$
 
 ## Appendix C. Accuracy of the plug-in estimator
 
-**Proposition C.1.** Under the assumptions of Section 7, (5.11) holds.
+**Proposition C.1.** Under the assumptions of Section 7, with independent reference runs, $H$ invertible and $\nabla g$, $\nabla^2 g$ continuous at $\beta_0$, (5.11) holds. Without the fourth-moment condition of Section 7.3, (5.11) holds with $B_{T,M} \to 0$ in probability as $M \to \infty$, uniformly in $T$, in place of the $\sqrt M$ rate.
 
-*Proof.* By Hölder's inequality, the $L^{2+\varepsilon}$ bounds on $\sqrt T(\hat\beta - \beta_0)$, $\sqrt T\delta_1$, $\sqrt T(H_T(\hat\beta) - H)$ and $\sqrt T(H_T(\beta_0) - H)$ bound $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$ and $T$ times the leading terms of (A.4) in $L^{1+\varepsilon/2}$, so both are uniformly integrable. Their difference tends to zero in probability by (A.4), and Vitali's convergence theorem gives that the exact covariance (5.6) equals its approximate counterpart in (A.1) up to $o(T^{-1})$. Write
+*Proof.* Write
 
-$$b = F(\beta_0, H, R, C, \Sigma) + o\!\left(T^{-1}\right) \tag{C.1}$$
+$$F(\beta, H, R, C, \Sigma) = \nabla g(\beta)'H^{-1}\left(\tfrac12 R\circ\Sigma - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g(\beta)\,\Sigma\right) \tag{C.1}$$
 
-with
+so that $\hat b = F(\bar\beta, \hat H, \hat R, \hat C, \hat\Sigma)$, and by (5.9) and Proposition B.1, $T(F(\beta_0, H, R, C, \operatorname{Var}\hat\beta) - b) \to 0$.
 
-$$F(\beta, H, R, C, \Sigma) = \nabla g(\beta)'H^{-1}\left(\tfrac12 R\circ\Sigma - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g(\beta)\,\Sigma\right) \tag{C.2}$$
+$F$ is linear in the moments $m = (C, \Sigma)$: $F = \sum_k\phi_k(\beta, H, R)\,m_k$, where the coefficients are $-w_a$ for $C_a$ and $\tfrac12\sum_a w_a R_{acd} + \tfrac12(\nabla^2 g)_{dc}$ for $\Sigma_{cd}$, with $w = H^{-1\prime}\nabla g(\beta)$. They are continuous at $(\beta_0, H, R)$ because $H$ is invertible and $\nabla g$, $\nabla^2 g$ are continuous. Hence
 
-so that $\hat b = F(\bar\beta, \hat H, \hat R, \hat C, \hat\Sigma)$. $F$ is linear in $(C, \Sigma)$ and smooth in $(\beta, H, R)$ near the true values. Since $C, \Sigma = O(T^{-1})$, the derivatives of $F$ with respect to $(\beta, H, R)$ are $O(T^{-1})$ and those with respect to $(C, \Sigma)$ are $O(1)$.
+$$T(\hat b - b) = \underbrace{\sum_k\phi_k(\beta_0, H, R)\,T(\hat m_k - m_k)}_{B_{T,M}} + \sum_k\left[\phi_k(\bar\beta, \hat H, \hat R) - \phi_k(\beta_0, H, R)\right]\left(T m_k + T(\hat m_k - m_k)\right) + o(1) \tag{C.2}$$
 
-The plug-in errors are as follows. The reference averages estimate exact moments, so each mean shift below is exact, not approximate. $\bar\beta - \beta_0$ has mean $o(T^{-1/2})$, by the proof of Proposition B.1, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat H - H$ has mean $O(T^{-1/2})$, from the bound on $\sqrt T(H_T(\hat\beta) - H)$, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat R - R$ has mean $o(1)$, since $R_T(\hat\beta) - R \to 0$ in probability (Assumption C, Proposition D.1 and $R_T(\beta_0) - R = O_p(T^{-1/2})$) and $R_T(\hat\beta)$ is uniformly integrable (Vitali), and Monte Carlo error $O_p(M^{-1/2})$. $\hat\Sigma$ and $\hat C$ are unbiased for the exact moments, which equal $\Sigma$ and $C$ up to $o(T^{-1})$ by Proposition B.1 and the first part of this proof; their Monte Carlo error is $O_p(M^{-1/2}T^{-1})$.
+with $m = (C, \operatorname{Var}\hat\beta)$.
 
-A first-order expansion of $F$ yields contributions
+The term $B_{T,M}$. $\hat C$ and $\hat\Sigma$ are unbiased for $C$ and $\operatorname{Var}(\hat\beta)$. Each entry of $T\hat C$ and $T\hat\Sigma$ is a sum of sample covariances of the coordinates of $\sqrt T(H_T(\hat\beta_m) - H)$ and $\sqrt T(\hat\beta_m - \beta_0)$. For such a sample covariance $S_M$ with target $c$, $S_M - c$ is the mean of the centred products minus $c$, rescaled by $M/(M-1)$, plus $c/(M-1)$, minus the product of the two sample means. Under the fourth-moment condition, the first part has $M\,\mathbb E(\cdot)^2$ bounded uniformly in $T$ (Chebyshev), the second is deterministic with $\sqrt M|c|/(M-1)$ bounded, and the third has $\mathbb E[\sqrt M|\cdot|]$ bounded (Markov). Hence $\sqrt M B_{T,M} = O_p(1)$ uniformly in $T$ and $M$.
 
-$$O\!\left(T^{-1}\right)\cdot O\!\left(T^{-1/2}\right) = O\!\left(T^{-3/2}\right) \tag{C.3}$$
+The remaining term goes in $A_{T,M}$. $\mathbb E|\bar\beta - \beta_0| \le \mathbb E|\hat\beta - \beta_0| \to 0$ for every $M$, by the triangle inequality, and likewise for $\hat H$ (from the bound on $\sqrt T(H_T(\hat\beta) - H)$) and $\hat R$ ($R_T(\hat\beta) \to R$ in probability by Assumption C, Proposition D.1 and $R_T(\beta_0) - R = O_p(T^{-1/2})$, and uniform integrability with Vitali). So $(\bar\beta, \hat H, \hat R)$ converges in probability uniformly in $M$, and by continuity so does $\phi_k(\bar\beta, \hat H, \hat R)$. It multiplies $T m_k$, which is bounded, plus $T(\hat m_k - m_k)$, which is $O_p(1)$ uniformly in $M$. The product, and the $o(1)$ term, are $o_p(1)$ uniformly in $M$. $\square$
 
-from $(\beta, H)$,
-
-$$O\!\left(T^{-1}\right)\cdot o(1) = o\!\left(T^{-1}\right) \tag{C.4}$$
-
-from $R$, and
-
-$$O(1)\cdot\left[o\!\left(T^{-1}\right) + O_p\!\left(M^{-1/2}T^{-1}\right)\right] \tag{C.5}$$
-
-from $(C, \Sigma)$. The Monte Carlo contributions are $O_p(M^{-1/2}T^{-3/2})$ from $(\beta, H)$ and $O_p(M^{-1/2}T^{-1})$ from $R$, and products of errors are of smaller order. Collecting (C.1) and (C.3)–(C.5) gives (5.11). $\square$
+The proposition is checked in Lean: `B8_plugin` (the decomposition (C.2) for any estimator linear in the moments with continuous coefficients), `Fplug_linear` and `phiPlug_continuousAt` (the form of (C.1)), `sample_cov_rootM` (the term $B_{T,M}$) and `sample_mean_uniformlyToZero` with `uniformlyConsistent_pi` (the convergence uniform in $M$).
 
 ## Appendix D. $\sqrt T$-consistency
 
@@ -428,7 +436,7 @@ Only $H_T(\beta_0)$ is inverted, so Assumption B is needed at $\beta_0$ alone. A
 
 ## Appendix E. Exact-moment argument
 
-This appendix describes what would be required to replace the approximate bias by the exact bias. It is not carried out.
+This appendix gives sufficient conditions for $T\,\mathbb E|\rho_T| \to 0$, the condition under which (5.4) holds for the exact bias (Section 7.4). The OLS case with a linear $g$ is worked out at the end; the general case is described but not carried out.
 
 Write
 
@@ -455,3 +463,13 @@ The remainder $\rho_k$ consists of the remainder of the expansion of $\hat\beta$
 - [ ] (E-e) On $G$, bound each component of $\rho_k$ by products of the quantities in (E-a)–(E-c) and apply Hölder's inequality to obtain (E.4); on $G^c$ use (E-d).
 
 The same argument has to be applied to the corrected loss, which is quadratic in $IR_k$. If $IR_k$ is bounded, the loss is bounded and only the bounds on $G$ need to be repeated for the squared terms. Compared with Sections 5–6, this route requires higher moments of the simulated variables, an explicit mixing rate, a bound on the inverse Hessian in expectation, and, for the simplification in (E-d), a constrained estimator.
+
+*OLS with a linear $g$.* Here $\hat\beta - \beta_0 = -H_T^{-1}s_T(\beta_0)$ exactly, $\nabla^2 g = 0$, and $\rho_k = \nabla g'(\hat\beta - \beta_0 - \delta_1 - \delta_2)$ with, exactly,
+
+$$\hat\beta - \beta_0 - \delta_1 - \delta_2 = -H_T^{-1}(H_T - H)\,H^{-1}(H_T - H)\,H^{-1}s_T(\beta_0) \tag{E.5}$$
+
+from $A^{-1} - B^{-1} + B^{-1}(A - B)B^{-1} = A^{-1}(A - B)B^{-1}(A - B)B^{-1}$. Bounding the norm of (E.5) and using $xyz \le (x^3 + y^3 + z^3)/3$,
+
+$$T^{3/2}\,\mathbb E|\rho_k| \le \|\nabla g\|\,\|H^{-1}\|^2\,\frac{\mathbb E\|H_T^{-1}\|^3 + \mathbb E\|\sqrt T(H_T - H)\|^6 + \mathbb E\|\sqrt T s_T(\beta_0)\|^3}{3} \tag{E.6}$$
+
+so $\sup_T T^{3/2}\mathbb E|\rho_k| < \infty$, and hence $T\,\mathbb E|\rho_k| \to 0$, when the three moments are bounded in $T$. The last two follow from (E-a) with $p = 6$ and $p = 3$; the first is (E-b) for OLS, a condition on the inverse moments of $X'X/T$. (E.5) and (E.6) are checked in Lean (`B1_ols_remainder`, `B1_ols_remainder_moment`).

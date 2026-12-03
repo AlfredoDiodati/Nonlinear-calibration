@@ -5,3 +5,9 @@ import Bias.Bootstrap
 import Bias.StochasticOrder
 import Bias.EstimatorVariance
 import Bias.Consistency
+import Bias.Expansion
+import Bias.ExactCovariance
+import Bias.ExactBias
+import Bias.PlugIn
+import Bias.PlugInEstimator
+import Bias.LocalProjection

@@ -100,11 +100,29 @@ This is exact, not only first order, because the differential $(IR^{true}_i)^2 -
 
 ## 3. Bias of the simulated IRF
 
-**B1 [O]. From the parameters to the IRF.** Assume $g$ is three times continuously differentiable near $\beta_0$ and $\beta_0$ is interior. Taylor expansion of $g$ at $\beta_0$, with I2 and $\mathbb E\,\delta_1 = 0$:
+**B1 [O]. From the parameters to the IRF.** Assume $g$ is three times continuously differentiable near $\beta_0$ and $\beta_0$ is interior. Let $\Sigma = \mathbb E\,\delta_1\delta_1'$ and
+
+$$\rho_T = g(\hat\beta) - g(\beta_0) - \nabla g'(\delta_1 + \delta_2) - \tfrac12\,\delta_1'\nabla^2 g\,\delta_1 \tag{3.1a}$$
+
+(a) *Stochastic.* $\rho_T = O_p(T^{-3/2})$.
+
+(b) *Expansion moment.* Exactly, since $\mathbb E\,\delta_1 = 0$: $\mathbb E\left[\nabla g'(\delta_1 + \delta_2) + \tfrac12\,\delta_1'\nabla^2 g\,\delta_1\right] = \nabla g'\,\mathbb E\,\delta_2 + \tfrac12\operatorname{tr}(\nabla^2 g\,\Sigma)$.
+
+(c) *Exact moment.* If $g(\hat\beta)$ is integrable and $T\,\mathbb E|\rho_T| \to 0$, then
 
 $$b = \nabla g'\,\mathbb E\,\delta_2 + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\Sigma\right) + o\!\left(T^{-1}\right) \tag{3.1}$$
 
-with $\Sigma = \mathbb E\,\delta_1\delta_1'$. Terms omitted: $\tfrac12\mathbb E[\delta_1'\nabla^2 g\,\delta_2]$ and the cubic Taylor remainder, both $O(T^{-3/2})$ in the approximate-moment sense.
+and the error is $O(T^{-3/2})$ if $\sup_T T^{3/2}\,\mathbb E|\rho_T| < \infty$.
+
+*Proof.* (a) Taylor's theorem with cubic remainder, I2 ($\hat\beta - \beta_0 - \delta_1 - \delta_2 = O_p(T^{-3/2})$) and B9; the cross terms $\delta_1'\nabla^2 g\,(\hat\beta - \beta_0 - \delta_1)$ are $O_p(T^{-3/2})$. (b) Linearity of expectation. (c) $b$ minus the expansion bias of (b) is $\mathbb E\,\rho_T$.
+
+*OLS with a linear $g$* (local-projection IRFs). With $\hat\beta - \beta_0 = -H_T^{-1}s_T(\beta_0)$, exactly
+
+$$\hat\beta - \beta_0 - \delta_1 - \delta_2 = -H_T^{-1}(H_T - H)\,H^{-1}(H_T - H)\,H^{-1}s_T(\beta_0) \tag{3.1b}$$
+
+and $\rho_T = \nabla g'$ times (3.1b). By $xyz \le (x^3 + y^3 + z^3)/3$, $\sup_{T \ge 1} T^{3/2}\,\mathbb E|\rho_T| < \infty$ when $\mathbb E\|H_T^{-1}\|^3$, $\mathbb E\|\sqrt T(H_T - H)\|^6$ and $\mathbb E\|\sqrt T s_T(\beta_0)\|^3$ are bounded in $T$. The condition on $H_T^{-1}$, finite inverse moments of $X'X/T$, is the substantive one.
+
+*Checked in Lean:* `B1_expansion_remainder`, `B1_expansion_bias`, `B1_exact_bias`, `B1_remainder_rate`, `B1_ols_remainder`, `B1_ols_remainder_moment`.
 
 **B2 [O]. Second term of (1.3).** $\mathbb E\left[-\tfrac12 H^{-1}R[\delta_1\otimes\delta_1]\right] = -\tfrac12 H^{-1}v$, with
 
@@ -112,13 +130,17 @@ $$v = R\circ\Sigma \tag{3.2}$$
 
 because $R$ is non-random and $(R[\delta_1\otimes\delta_1])_a = \sum_{c,d}R_{acd}\delta_{1,c}\delta_{1,d}$.
 
-**B3 [O]. Hessian evaluated at the estimate (Proposition A.1 of the full document).** Under Rilstone et al. Assumptions A–C, $\sqrt T$-consistency and summable autocovariances of $\nabla^2 q_t(\beta_0)$, with
+**B3 [O]. Hessian evaluated at the estimate (Proposition A.1 of the full document).** Let $C$ be the exact covariance
 
 $$C_a = \sum_c\operatorname{Cov}\!\left(H_T(\hat\beta)_{ac},\ \hat\beta_c\right) \tag{3.3}$$
 
-in the approximate-moment sense,
+and $\tilde C_a = \mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right]_a + v_a$ its expansion counterpart.
 
-$$C_a = \mathbb E\left[(H_T(\beta_0) - H)\,\delta_1\right]_a + v_a + O\!\left(T^{-3/2}\right) \tag{3.4}$$
+(a) *Stochastic.* Under Rilstone et al. Assumptions A–C, $\sqrt T$-consistency (B9) and summable autocovariances of $\nabla^2 q_t(\beta_0)$, (3.6) below holds with an $O_p(T^{-3/2})$ remainder.
+
+(b) *Exact moment.* If, for some $\varepsilon > 0$, $\sup_T\mathbb E\|\sqrt T X\|^{2+\varepsilon} < \infty$ for $X = \hat\beta - \beta_0$, $\delta_1$, $H_T(\hat\beta) - H$ and $H_T(\beta_0) - H$, and $\sqrt T(\mathbb E\hat\beta - \beta_0) \to 0$ (B7), then
+
+$$T\left(C_a - \tilde C_a\right) \to 0 \tag{3.4}$$
 
 *Proof.*
 
@@ -134,15 +156,23 @@ Step 3. Multiply $H_T(\hat\beta)_{ac} - H_{ac} = (H_T(\beta_0)_{ac} - H_{ac}) + 
 
 $$\left(H_T(\hat\beta)_{ac} - H_{ac}\right)(\hat\beta - \beta_0)_c = \left(H_T(\beta_0)_{ac} - H_{ac}\right)\delta_{1,c} + \sum_d R_{acd}\delta_{1,d}\delta_{1,c} + O_p\!\left(T^{-3/2}\right) \tag{3.6}$$
 
-Step 4. $\operatorname{Cov}(A, B) = \mathbb E[(A - H)(B - \beta_0)] - (\mathbb E A - H)(\mathbb E B - \beta_0)$. Both mean shifts are $O(T^{-1})$ as approximate moments: $\mathbb E\,\hat\beta - \beta_0 = \mathbb E\,\delta_2$, which is $O(T^{-1})$ because $\mathbb E[(H_T(\beta_0) - H)\delta_1]$ is bounded by Cauchy–Schwarz with $\operatorname{Var}(H_T(\beta_0)) = O(T^{-1})$ and $\operatorname{Var}(s_T(\beta_0)) = O(T^{-1})$, and $\mathbb E\,\delta_1\delta_1' = O(T^{-1})$; and by (3.5), $\mathbb E\,H_T(\hat\beta) - H = \mathbb E[R\,\delta_1] + \mathbb E[(R_T(\beta_0) - R)\delta_1] + O(T^{-1}) = 0 + O(T^{-1}) + O(T^{-1})$. The variance bound on $H_T(\beta_0)$ requires $\sup_T\mathbb E\|\sqrt T(H_T(\beta_0) - H)\|^2 < \infty$, implied by the condition added in B8. Their product is $O(T^{-2})$. Taking approximate expectations of (3.6) and summing over $c$ gives (3.4).
+Steps 1–3 prove (a). Step 4 proves (b).
 
-**B4 [O]. Bias formula.** From (1.3), B2 and (3.4):
+Step 4 (I7). Sum (3.6) over $c$ and multiply by $T$. The difference between the two sides tends to zero in probability by (a). By Hölder's inequality, both sides are bounded in $L^{1+\varepsilon/2}$ uniformly in $T$, since each term is a product of two of the $L^{2+\varepsilon}$-bounded quantities $\sqrt T X$; so both are uniformly integrable, and by Vitali their expectations differ by $o(1)$. The left side has expectation $T\,\mathbb E[(H_T(\hat\beta) - H)(\hat\beta - \beta_0)]_a$, the right side $T\tilde C_a$. Finally, $C_a = \mathbb E[(H_T(\hat\beta) - H)(\hat\beta - \mathbb E\hat\beta)]_a$ differs from that cross moment by $\mathbb E[(H_T(\hat\beta) - H)(\mathbb E\hat\beta - \beta_0)]_a$, and $T$ times this is at most $\mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|\cdot\sqrt T\|\mathbb E\hat\beta - \beta_0\| = O(1)\cdot o(1)$.
 
-$$\mathbb E\,\delta_2 = -H^{-1}\left(C - v\right) - \tfrac12 H^{-1}v = -H^{-1}C + \tfrac12 H^{-1}v \tag{3.7}$$
+*Checked in Lean:* `B3_expansion_remainder` (for (3.6) summed over $c$), `B3_exact_covariance`.
 
-and with (3.1):
+**B4 [O]. Bias formula.** From (1.3), B2 and the definition of $\tilde C$, exactly $\mathbb E\,\delta_2 = -H^{-1}(\tilde C - v) - \tfrac12 H^{-1}v$, and with (3.4):
+
+$$\mathbb E\,\delta_2 = -H^{-1}C + \tfrac12 H^{-1}v + o\!\left(T^{-1}\right) \tag{3.7}$$
+
+With (3.1):
 
 $$b = \nabla g'\,H^{-1}\left(\tfrac12 v - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g\,\Sigma\right) + o\!\left(T^{-1}\right) \tag{3.8}$$
+
+where $C$ is the exact covariance (3.3). By B7, $\Sigma$ can be replaced by $\operatorname{Var}(\hat\beta)$ in $v = R\circ\Sigma$ and in the trace without changing the error order, so every moment on the right of (3.8) is an exact moment of an observable quantity, which is what the reference runs estimate.
+
+*Checked in Lean:* `B4_mean_delta2`, `B4_exact_bias_formula`, `sigma_replacement`.
 
 **B5 [O]. Invariance to scaling of the criterion.** Replacing $s_T$ by $\lambda s_T$, $\lambda \neq 0$, multiplies $H$, $R$, $C$ and $v$ by $\lambda$ and leaves $\Sigma$ unchanged, so $H^{-1}(\tfrac12 v - C)$ and (3.8) are unchanged.
 
@@ -158,23 +188,29 @@ $$\operatorname{Var}(\hat\beta) = \Sigma + o\!\left(T^{-1}\right) \tag{3.9}$$
 
 $$F(\beta, H, R, C, \Sigma) = \nabla g(\beta)'H^{-1}\left(\tfrac12 R\circ\Sigma - C\right) + \tfrac12\operatorname{tr}\!\left(\nabla^2 g(\beta)\Sigma\right) \tag{3.10}$$
 
-and under the assumptions of B3, B7, $\sup_T\mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|^{2+\varepsilon} < \infty$, $\sup_T\mathbb E\|\sqrt T(H_T(\beta_0) - H)\|^{2+\varepsilon} < \infty$ and uniform integrability of $R_T(\hat\beta)$:
+with $\bar\beta$, $\hat H$, $\hat R$ the sample means over the reference runs of $\hat\beta_m$, $H_T(\hat\beta_m)$, $R_T(\hat\beta_m)$, and $\hat\Sigma$, $\hat C_a = \sum_c\widehat{\operatorname{Cov}}(H_T(\hat\beta_m)_{ac}, \hat\beta_{m,c})$ the sample covariances with divisor $M - 1$. Hypotheses:
 
-$$\hat b - b = o\!\left(T^{-1}\right) + O_p\!\left(M^{-1/2}T^{-1}\right) \tag{3.11}$$
+1. those of B1(c), B3(b) and B7; $H$ invertible; $\nabla g$ and $\nabla^2 g$ continuous at $\beta_0$; the reference runs i.i.d.;
+2. $R_T(\hat\beta) - R \to 0$ in probability and $\{R_T(\hat\beta)\}_T$ uniformly integrable;
+3. for the rate in $M$: $\sup_T\mathbb E\|\sqrt T(\hat\beta - \beta_0)\|^4 < \infty$ and $\sup_T\mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|^4 < \infty$.
+
+Then $T(\hat b - b) = A_{T,M} + B_{T,M}$ with
+
+$$\sup_{M \ge 2} P\left(|A_{T,M}| > \eta\right) \xrightarrow[T \to \infty]{} 0 \ \ \forall \eta > 0, \qquad \sup_{T,\ M \ge 2} P\left(\sqrt M\,|B_{T,M}| > K\right) \xrightarrow[K \to \infty]{} 0 \tag{3.11}$$
+
+that is, $\hat b - b = o_p(T^{-1}) + O_p(M^{-1/2}T^{-1})$, the first term uniformly in $M$ and the second uniformly in $T$. Without hypothesis 3, $B_{T,M} \to 0$ in probability as $M \to \infty$, uniformly in $T$, with no rate.
 
 *Proof.*
 
-Step 1. By Hölder (I7), the $L^{2+\varepsilon}$ bounds on $\sqrt T(\hat\beta - \beta_0)$, $\sqrt T\delta_1$, $\sqrt T(H_T(\hat\beta) - H)$ and $\sqrt T(H_T(\beta_0) - H)$ bound $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$ and the leading terms of (3.6), times $T$, in $L^{1+\varepsilon/2}$, so they are uniformly integrable; their difference tends to zero in probability by (3.6), and Vitali gives that the exact covariance $C$ that $\hat C$ estimates equals its approximate counterpart in (3.4) up to $o(T^{-1})$. Likewise $\hat\Sigma$ estimates $\operatorname{Var}(\hat\beta) = \Sigma + o(T^{-1})$ by B7.
+Step 1. $F$ is linear in $(C, \Sigma)$: $F = \sum_k \phi_k(\beta, H, R)\,m_k$ with $m = (C, \Sigma)$, and the coefficients $\phi_k$ are continuous at $(\beta_0, H, R)$ because $H$ is invertible and $\nabla g$, $\nabla^2 g$ are continuous.
 
-Step 2. $F$ is linear in $(C, \Sigma)$ and smooth in $(\beta, H, R)$ near the true values. Since $C, \Sigma = O(T^{-1})$, $\partial F/\partial(\beta, H, R) = O(T^{-1})$ and $\partial F/\partial(C, \Sigma) = O(1)$.
+Step 2. $\hat C$ and $\hat\Sigma$ are unbiased for $C$ and $\operatorname{Var}(\hat\beta)$. Under hypothesis 3, $T(\hat C - C)$ and $T(\hat\Sigma - \operatorname{Var}\hat\beta)$ have variance $O(M^{-1})$ uniformly in $T$ (Chebyshev for the mean of the products, Markov for the product of the two sample means). With the coefficients at the true values they form $B_{T,M}$.
 
-Step 3. Plug-in errors (exact mean shift; Monte Carlo error). The reference averages estimate exact moments, so the mean shifts must be exact, not approximate:
-- $\bar\beta - \beta_0$: $o(T^{-1/2})$ (B7 proof); $O_p((MT)^{-1/2})$.
-- $\hat H - H$: $O(T^{-1/2})$, from the $L^{2+\varepsilon}$ bound on $\sqrt T(H_T(\hat\beta) - H)$; $O_p((MT)^{-1/2})$.
-- $\hat R - R$: $o(1)$, since $R_T(\hat\beta) - R \to 0$ in probability (Assumption C, B9, and $R_T(\beta_0) - R = O_p(T^{-1/2})$) and $R_T(\hat\beta)$ is uniformly integrable (Vitali); $O_p(M^{-1/2})$.
-- $\hat C - C$, $\hat\Sigma - \Sigma$: $o(T^{-1})$ by Step 1 and B7; $O_p(M^{-1/2}T^{-1})$.
+Step 3. $\mathbb E|\bar\beta - \beta_0| \le \mathbb E|\hat\beta - \beta_0|$ for every $M$, and likewise for $\hat H$ and $\hat R$; the right sides tend to zero (B7, the $L^{2+\varepsilon}$ bound on $\sqrt T(H_T(\hat\beta) - H)$, and hypothesis 2 with Vitali). So $(\bar\beta, \hat H, \hat R)$ converges in probability uniformly in $M$, and so does $\phi(\bar\beta, \hat H, \hat R)$. Its error multiplies $T m$, which is bounded, plus $T(\hat m - m)$, which is uniformly $O_p(1)$: an $o_p(1)$ term uniformly in $M$, put in $A_{T,M}$.
 
-Step 4. First-order expansion of $F$: contributions $O(T^{-1})\cdot O(T^{-1/2}) = O(T^{-3/2})$ from $(\beta, H)$, $O(T^{-1})\cdot o(1) = o(T^{-1})$ from $R$, and $O(1)\cdot[o(T^{-1}) + O_p(M^{-1/2}T^{-1})]$ from $(C, \Sigma)$. Monte Carlo contributions are $O_p(M^{-1/2}T^{-3/2})$ from $(\beta, H)$ and $O_p(M^{-1/2}T^{-1})$ from $R$. Products of errors are of smaller order. Together with the $o(T^{-1})$ in (3.8), this gives (3.11).
+Step 4. $T(F(\beta_0, H, R, C, \operatorname{Var}\hat\beta) - b) \to 0$ by (3.8) and B7; this deterministic term also goes in $A_{T,M}$.
+
+*Checked in Lean:* `B8_plugin` (the decomposition for any estimator linear in the moments with continuous coefficients), `Fplug_linear` and `phiPlug_continuousAt` (Step 1), `sample_cov_rootM` (Step 2), `sample_mean_uniformlyToZero` and `uniformlyConsistent_pi` (Step 3).
 
 **B9 [O]. $\sqrt T$-consistency (Proposition D.1).** Let $N$ be a ball around $\beta_0$ on which $s_T$ is differentiable (Assumption A) and $\|H_T(\beta) - H_T(\beta_0)\| \le \|\beta - \beta_0\|\,\bar M_T$, with $\bar M_T = T^{-1}\sum_t M_t$ and $\mathbb E|M_t| \le C$ (Assumption C). If $\hat\beta$ is consistent, $H_T(\beta_0)^{-1} = O_p(1)$ (Assumption B at $\beta_0$) and $\sup_T\mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then $\hat\beta - \beta_0 = O_p(T^{-1/2})$.
 
@@ -242,6 +278,12 @@ $(X'W_bX - X'X)/n_0$ is the bootstrap fluctuation of a sample mean, $O_p(n_0^{-1
 - **F3. Gaussianity in T5.** The zero mean of the gap needs only finite variance. The leading-order standard deviation $\sqrt2\,\sigma^2/M$ needs only a finite fourth moment (2.5b). The standard deviation of the alternative depends on the kurtosis at leading order. The full document now states this.
 - **F4. Variance reduction in DB2.** Proved for OLS up to order, (4.4): ratio of Monte Carlo standard errors $O(n_0^{-1/2})$. The constant is not derived.
 - **F5. Proof of B9.** The earlier proof inverted $H_T(\tilde\beta)$ at a mean-value point chosen row by row, which is not a single matrix $H_T$ and needs Assumption B uniformly over the neighbourhood. Replaced by a proof through Assumption C that inverts only $H_T(\beta_0)$; Assumption C is now among the hypotheses of B9. It was already required by I2, B3 and B8, so the overall set of assumptions is unchanged. No effect on the implementation, which does not use this proof; in the OLS case the score is affine and the issue does not arise.
+- **F6. B1, B3, B4 and B8 restated with exact moments.** The earlier versions stated orders "in the approximate-moment sense", which has no checkable definition, while $b$ and the moments the reference runs estimate are exact moments. Changes, all checked in Lean (`lean_proofs/`); the full derivation is in `precise_statements_B1_B3_B8.md`:
+  - B1: (3.1) now concerns the exact bias $b$ and needs $g(\hat\beta)$ integrable and $T\,\mathbb E|\rho_T| \to 0$, with $\rho_T$ the remainder (3.1a). The claim that the omitted terms are $O(T^{-3/2})$ in the approximate-moment sense is dropped; nothing downstream used it. For OLS with a linear $g$, the remainder has the exact form (3.1b), and a sufficient condition is bounded $\mathbb E\|H_T^{-1}\|^3$, $\mathbb E\|\sqrt T(H_T - H)\|^6$ and $\mathbb E\|\sqrt T s_T(\beta_0)\|^3$.
+  - B3: (3.4) was $C = \tilde C + O(T^{-3/2})$ in the approximate-moment sense; it is now the exact statement $T(C - \tilde C) \to 0$, under moments of order $2 + \varepsilon$ and B7. The old Step 4, and the condition on $\operatorname{Var}(H_T(\beta_0))$ that F2 added to it, are replaced by the uniform-integrability argument that was Step 1 of B8.
+  - B4: (3.7) and (3.8) hold with the exact covariance $C$, with error $o(T^{-1})$, and $\Sigma$ may be replaced by $\operatorname{Var}(\hat\beta)$.
+  - B8: (3.11) was $o(T^{-1}) + O_p(M^{-1/2}T^{-1})$. The first term is random, because it contains the plug-in errors of $\bar\beta$, $\hat H$ and $\hat R$, so it is $o_p(T^{-1})$, and it holds uniformly in $M$; the second holds uniformly in $T$. The $M^{-1/2}$ rate needs fourth moments of $\sqrt T(\hat\beta - \beta_0)$ and $\sqrt T(H_T(\hat\beta) - H)$ (new hypothesis 3); the earlier moments of order $2 + \varepsilon$ give only the rate $M^{-\varepsilon/(2+\varepsilon)}$. The Monte Carlo error of $\hat R$, earlier given as $O_p(M^{-1/2})$, is not needed: $\hat R \to R$ in probability uniformly in $M$ suffices. The condition $\sup_T\mathbb E\|\sqrt T(H_T(\beta_0) - H)\|^{2+\varepsilon} < \infty$ added in F2 now enters through B3(b).
+  - The full document (`bias_expansion_requirements.md`) is updated to match: (5.4) with the remainder condition (5.4a) and a new checklist item in Section 7.4, Proposition A.1 in the form of B3, (5.9) with exact moments, (5.11) and Proposition C.1 in the form of B8, the fourth-moment item in Section 7.3, Section 8 rewritten, and Appendix E with the OLS bound (E.5)–(E.6).
 
 ## References
 

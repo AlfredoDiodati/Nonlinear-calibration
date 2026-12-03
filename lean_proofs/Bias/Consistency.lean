@@ -18,12 +18,12 @@ How the note's objects appear here, for each sample length T and outcome omega:
   (`B9_lipschitz_constant_bounded`).
 - The moment condition is sup_T E (sqrt(T) ||s_T(beta_0)||)^q <= C for some q > 0.
 
-The note's proof applies Assumption B at a mean-value point between betahat_T and beta_0,
-chosen separately for each row of s_T. That needs B to hold uniformly over the neighbourhood,
-and the matrix it produces has rows evaluated at different points, so it is not H_T at any
-single point. The proof below avoids both: the mean value inequality with Assumption C bounds
-s_T(betahat) - s_T(beta_0) - H_T(beta_0) (betahat - beta_0) by Mbar_T ||betahat - beta_0||^2,
-so only H_T(beta_0) has to be inverted (`root_error_bound`).
+The proof follows steps 1 to 4 of B9 in the note. The mean value inequality with Assumption C
+bounds s_T(betahat) - s_T(beta_0) - H_T(beta_0) (betahat - beta_0) by
+Mbar_T ||betahat - beta_0||^2, so only H_T(beta_0) is inverted and Assumption B is needed at
+beta_0 alone. A mean value theorem applied row by row would instead give a matrix whose rows
+are H_T at different points. `root_error_bound` is this step for one sample, with no
+probability involved; `B9_root_T_consistency` adds the probability bounds.
 -/
 
 open MeasureTheory Filter Topology
@@ -86,7 +86,10 @@ theorem B9_lipschitz_constant_bounded (M : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 
   boundedInProbability_of_moment M hM0 one_pos (fun T => by simpa using hint T)
     (fun T => by simpa using hC T)
 
-/-- B9: sqrt(T) ||betahat_T - beta_0|| = O_p(1). -/
+/-- B9: sqrt(T) ||betahat_T - beta_0|| = O_p(1). Hypotheses, in order: differentiability on
+the ball (Assumption A), the Lipschitz bound with Mbar_T = O_p(1) (Assumption C), a left
+inverse of H_T(beta_0) with O_p(1) norm (Assumption B at beta_0), betahat_T a root and
+consistent, and a bounded moment of sqrt(T) ||s_T(beta_0)||. -/
 theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
     (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
     (Ainv : ℕ → Ω → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ))) (M : ℕ → Ω → ℝ)
@@ -116,10 +119,13 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
   set K3' := max K3 0 with hK3'
   have hK1pos : 0 < K1' := lt_of_lt_of_le one_pos (le_max_right _ _)
   have hK2pos : 0 < K2' := lt_of_lt_of_le one_pos (le_max_right _ _)
+  -- eta keeps betahat inside the ball and makes ||Ainv|| Mbar ||betahat - beta_0|| <= 1/2.
   set η := min (ρ / 2) (1 / (2 * K1' * K2')) with hη
   have hηpos : 0 < η := lt_min (by linarith) (by positivity)
   have h4 := ((tendstoInMeasure_iff_measureReal_norm.1 hcons) η hηpos).eventually
     (gt_mem_nhds (show (0 : ℝ) < δ / 4 by linarith))
+  -- Off the four events, the deterministic bound gives
+  -- sqrt(T) ||betahat - beta_0|| <= 2 ||Ainv|| sqrt(T) ||s_T(beta_0)|| <= 2 K1' K3'.
   refine ⟨2 * K1' * K3', ?_⟩
   filter_upwards [h1, h2, h3, h4] with T hT1 hT2 hT3 hT4
   have hsub : {ω | 2 * K1' * K3' < Real.sqrt T * ‖βhat T ω - β0‖}

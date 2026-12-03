@@ -5,6 +5,18 @@ set_option pp.all true
 #print Bias.blockOf
 #print Bias.cbbCount
 #print Bias.mbbCount
+#print Bias.UniformlyToZero
+#print Bias.UniformlyRootM
+#print Bias.UniformlyBounded
+#print Bias.UniformlyConsistent
+#print Bias.betaOf
+#print Bias.HOf
+#print Bias.ROf
+#print Bias.COf
+#print Bias.SigmaOf
+#print Bias.Fplug
+#print Bias.wOf
+#print Bias.phiPlug
 #print Bias.BoundedInProbability
 #check @Bias.integral_mulVec
 #print axioms Bias.integral_mulVec
@@ -82,6 +94,56 @@ set_option pp.all true
 #print axioms Bias.coord_product_moment
 #check @Bias.B7_variance
 #print axioms Bias.B7_variance
+#check @Bias.bilinear_coord
+#print axioms Bias.bilinear_coord
+#check @Bias.amgm_three
+#print axioms Bias.amgm_three
+#check @Bias.B1_ols_remainder
+#print axioms Bias.B1_ols_remainder
+#check @Bias.B1_ols_remainder_moment
+#print axioms Bias.B1_ols_remainder_moment
+#check @Bias.B1_expansion_bias
+#print axioms Bias.B1_expansion_bias
+#check @Bias.B1_exact_bias
+#print axioms Bias.B1_exact_bias
+#check @Bias.B1_remainder_rate
+#print axioms Bias.B1_remainder_rate
+#check @Bias.B4_exact_bias_formula
+#print axioms Bias.B4_exact_bias_formula
+#check @Bias.sigma_replacement
+#print axioms Bias.sigma_replacement
+#check @Bias.mul_rpow_le_half_sum
+#print axioms Bias.mul_rpow_le_half_sum
+#check @Bias.rpow_add_three_le
+#print axioms Bias.rpow_add_three_le
+#check @Bias.abs_coord_le
+#print axioms Bias.abs_coord_le
+#check @Bias.B3_exact_covariance
+#print axioms Bias.B3_exact_covariance
+#check @Bias.sqrt_nat_cases
+#print axioms Bias.sqrt_nat_cases
+#check @Bias.tendsto_sqrt_nat
+#print axioms Bias.tendsto_sqrt_nat
+#check @Bias.boundedInProbability_mono
+#print axioms Bias.boundedInProbability_mono
+#check @Bias.scaled_sum_le
+#print axioms Bias.scaled_sum_le
+#check @Bias.bounded_scaled_increment
+#print axioms Bias.bounded_scaled_increment
+#check @Bias.prob_outside_ball
+#print axioms Bias.prob_outside_ball
+#check @Bias.B1_remainder_bound
+#print axioms Bias.B1_remainder_bound
+#check @Bias.B1_expansion_remainder
+#print axioms Bias.B1_expansion_remainder
+#check @Bias.boundedInProbability_const
+#print axioms Bias.boundedInProbability_const
+#check @Bias.lipschitz_derivative_remainder
+#print axioms Bias.lipschitz_derivative_remainder
+#check @Bias.B3_remainder_bound
+#print axioms Bias.B3_remainder_bound
+#check @Bias.B3_expansion_remainder
+#print axioms Bias.B3_expansion_remainder
 #check @Bias.integrable_pow_of_memLp_four
 #print axioms Bias.integrable_pow_of_memLp_four
 #check @Bias.indepFun_sum_next
@@ -106,6 +168,16 @@ set_option pp.all true
 #print axioms Bias.gap_sd_ratio
 #check @Bias.gap_variance
 #print axioms Bias.gap_variance
+#check @Bias.ols_estimator_error
+#print axioms Bias.ols_estimator_error
+#check @Bias.ols_hessian_constant
+#print axioms Bias.ols_hessian_constant
+#check @Bias.ols_expansion_orders
+#print axioms Bias.ols_expansion_orders
+#check @Bias.ols_moment_reduction
+#print axioms Bias.ols_moment_reduction
+#check @Bias.weight_split_le
+#print axioms Bias.weight_split_le
 #check @Bias.second_moment_about
 #print axioms Bias.second_moment_about
 #check @Bias.T1_expected_naive_loss
@@ -132,6 +204,54 @@ set_option pp.all true
 #print axioms Bias.T6_differential_shift
 #check @Bias.T6_minus_sign_is_wrong
 #print axioms Bias.T6_minus_sign_is_wrong
+#check @Bias.one_le_sqrt_of_two_le
+#print axioms Bias.one_le_sqrt_of_two_le
+#check @Bias.measureReal_le_of_subset_union
+#print axioms Bias.measureReal_le_of_subset_union
+#check @Bias.uniformlyRootM_add
+#print axioms Bias.uniformlyRootM_add
+#check @Bias.uniformlyRootM_const_mul
+#print axioms Bias.uniformlyRootM_const_mul
+#check @Bias.uniformlyRootM_sum
+#print axioms Bias.uniformlyRootM_sum
+#check @Bias.uniformlyRootM_of_sq_moment
+#print axioms Bias.uniformlyRootM_of_sq_moment
+#check @Bias.uniformlyRootM_of_abs_moment
+#print axioms Bias.uniformlyRootM_of_abs_moment
+#check @Bias.uniformlyRootM_det
+#print axioms Bias.uniformlyRootM_det
+#check @Bias.uniformlyBounded_of_rootM
+#print axioms Bias.uniformlyBounded_of_rootM
+#check @Bias.uniformlyBounded_add_const
+#print axioms Bias.uniformlyBounded_add_const
+#check @Bias.uniformlyToZero_add
+#print axioms Bias.uniformlyToZero_add
+#check @Bias.uniformlyToZero_sum
+#print axioms Bias.uniformlyToZero_sum
+#check @Bias.uniformlyToZero_mul_bounded
+#print axioms Bias.uniformlyToZero_mul_bounded
+#check @Bias.uniformlyToZero_det
+#print axioms Bias.uniformlyToZero_det
+#check @Bias.sample_mean_uniformlyToZero
+#print axioms Bias.sample_mean_uniformlyToZero
+#check @Bias.uniformlyConsistent_pi
+#print axioms Bias.uniformlyConsistent_pi
+#check @Bias.continuous_coord_uniformlyToZero
+#print axioms Bias.continuous_coord_uniformlyToZero
+#check @Bias.B8_plugin
+#print axioms Bias.B8_plugin
+#check @Bias.uniformlyRootM_congr
+#print axioms Bias.uniformlyRootM_congr
+#check @Bias.sum_sq_moment_le
+#print axioms Bias.sum_sq_moment_le
+#check @Bias.sum_centered_prod
+#print axioms Bias.sum_centered_prod
+#check @Bias.sample_cov_rootM
+#print axioms Bias.sample_cov_rootM
+#check @Bias.Fplug_linear
+#print axioms Bias.Fplug_linear
+#check @Bias.phiPlug_continuousAt
+#print axioms Bias.phiPlug_continuousAt
 #check @Bias.tendsto_zero_of_eventually_le
 #print axioms Bias.tendsto_zero_of_eventually_le
 #check @Bias.rpow_add_le_two_rpow
@@ -150,3 +270,13 @@ set_option pp.all true
 #print axioms Bias.le_truncation_bound
 #check @Bias.tendsto_integral_of_tendstoInMeasure
 #print axioms Bias.tendsto_integral_of_tendstoInMeasure
+#check @Bias.boundedInProbability_of_le_off
+#print axioms Bias.boundedInProbability_of_le_off
+#check @Bias.boundedInProbability_const_le
+#print axioms Bias.boundedInProbability_const_le
+#check @Bias.boundedInProbability_add
+#print axioms Bias.boundedInProbability_add
+#check @Bias.boundedInProbability_mul
+#print axioms Bias.boundedInProbability_mul
+#check @Bias.tendsto_prob_ge_of_scaled_bounded
+#print axioms Bias.tendsto_prob_ge_of_scaled_bounded

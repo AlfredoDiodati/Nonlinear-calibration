@@ -15,7 +15,10 @@ How the note's objects appear here, for each sample length T:
 
 The proof is the note's: the differences U_a U_b - D_a D_b and U_a - D_a tend to zero in
 probability and have a bounded moment of order above one, so their expectations tend to zero
-(`tendsto_integral_of_tendstoInMeasure`, the uniform-integrability step).
+(`tendsto_integral_of_tendstoInMeasure`, the uniform-integrability step). The condition q > 2
+is where this bites: the products U_a U_b only have a moment of order q/2, and the step needs
+an order above one. The mean part (`B7_mean_tendsto_zero`) is needed because the variance
+subtracts E[U_a] E[U_b], which must vanish in the limit.
 -/
 
 open MeasureTheory Filter Topology
