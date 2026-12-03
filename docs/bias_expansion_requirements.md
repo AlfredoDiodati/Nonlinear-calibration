@@ -84,9 +84,9 @@ The MCS is valid for the conditional mean of the loss given the reference simula
 
 $$\hat b^2 - b^2 - 2\left(\hat b - b\right)\left(\mathbb E\,IR_k - IR^{d*}\right) \tag{3.4}$$
 
-whose leading part is of order $M^{-1/2}T^{-1}\,|\mathbb E\,IR_k - IR^{d*}|$ by (5.11), and whose unconditional mean is $\operatorname{Var}(\hat b)$, of order $M^{-1}T^{-2}$. The error of $\hat b_d$ is common to all CoPs and enters the loss differential between CoPs $i$ and $k$ through
+whose leading part is of order $M^{-1/2}T^{-1}\,|\mathbb E\,IR_k - IR^{d*}|$ by (5.11), and whose unconditional mean, when $\mathbb E\,\hat b = b$ and $\hat b$ is independent of $IR^{d*}$ (true because the reference simulations are independent of the data), is $\operatorname{Var}(\hat b)$, of order $M^{-1}T^{-2}$. The error of $\hat b_d$ is common to all CoPs and enters the loss differential between CoPs $i$ and $k$ through
 
-$$-2\left(\hat b_d - b_d\right)\left(IR^{true}_i - IR^{true}_k\right) \tag{3.5}$$
+$$2\left(\hat b_d - b_d\right)\left(IR^{true}_i - IR^{true}_k\right) \tag{3.5}$$
 
 All runs of a CoP have the same length and, by (2.1), the same mean $IR^{true} + b$, so $b$ is not identified from replications alone. Section 5 identifies it through the second-order expansion of the estimator.
 
