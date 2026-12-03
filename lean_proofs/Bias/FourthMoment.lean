@@ -1,4 +1,10 @@
-import Mathlib
+import Mathlib.Probability.Moments.Variance
+import Mathlib.Probability.Independence.Integration
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 Section 2, item T5 of docs/new_theory_for_validation.md: moments of the mean of the M
@@ -11,7 +17,7 @@ needed beyond these three moments.
 
 open MeasureTheory ProbabilityTheory Finset
 
-namespace NewTheory
+namespace Bias
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
@@ -184,4 +190,4 @@ theorem gap_variance (M : ℕ) (hM : 0 < M) (a c : ℝ) :
       |>.congr (Filter.Eventually.of_forall fun ω => by simp [div_eq_mul_inv])
   rw [variance_const_sub hW, variance_const_mul, eq_2_5b Z hind hmeas hL4 sigma2 mu4 h0 h2 h4 M hM]
 
-end NewTheory
+end Bias

@@ -1,4 +1,11 @@
-import Mathlib
+import Mathlib.Analysis.Calculus.FDeriv.Defs
+import Mathlib.Analysis.Calculus.FDeriv.Add
+import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 Section 3 of docs/new_theory_for_validation.md: the exact algebra and linearity steps of
@@ -14,7 +21,7 @@ that (3.2), (3.7), (3.8), the scaling invariance and the OLS special case follow
 
 open MeasureTheory Matrix Finset
 
-namespace NewTheory
+namespace Bias
 
 variable {p : ℕ}
 
@@ -205,4 +212,4 @@ theorem B6_ols_bias (A S : Matrix (Fin p) (Fin p) ℝ) (C grad_g : Fin p → ℝ
   rw [h0, smul_zero, zero_sub, mulVec_neg, dotProduct_neg]
   simp
 
-end NewTheory
+end Bias

@@ -1,4 +1,10 @@
-import Mathlib
+import Mathlib.Probability.Moments.Variance
+import Mathlib.Probability.Independence.Integration
+import Mathlib.RingTheory.WittVector.IsPoly
+import Mathlib.Tactic.Basify
+import Mathlib.Tactic.ENatToNat
+import Mathlib.Tactic.Polynomial.Basic
+import Mathlib.Tactic.ReduceModChar
 
 /-!
 Section 2 of docs/new_theory_for_validation.md: expected losses, the variance
@@ -12,7 +18,7 @@ in the note.
 
 open MeasureTheory ProbabilityTheory
 
-namespace NewTheory
+namespace Bias
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
@@ -185,4 +191,4 @@ theorem T6_minus_sign_is_wrong (IR_i IR_k D e_d : ℝ) (he : e_d ≠ 0) (hik : I
   have hd : IR_i - IR_k ≠ 0 := sub_ne_zero.mpr hik
   simp_all
 
-end NewTheory
+end Bias

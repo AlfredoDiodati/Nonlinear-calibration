@@ -1,5 +1,7 @@
-import Mathlib
-import LeanProofs.BiasFormula
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Bias.BiasFormula
 
 /-!
 Section 4 of docs/new_theory_for_validation.md: the bias of the data IRF (items DB1, DB2,
@@ -8,7 +10,7 @@ DB3 and eq. (4.4)).
 
 open MeasureTheory Matrix Finset
 
-namespace NewTheory
+namespace Bias
 
 section CircularBlockBootstrap
 
@@ -252,4 +254,4 @@ theorem eq_4_4 (X : Matrix (Fin n) (Fin p) ℝ) (hn : 0 < n) (w y : Fin n → �
 
 end OLS
 
-end NewTheory
+end Bias
