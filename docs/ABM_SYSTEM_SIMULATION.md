@@ -179,6 +179,17 @@ uniform generator (`model/dsk_sfc/auxiliary/ran1.cpp`) is Park and Miller's
 minimal standard with a Bays-Durham shuffle, whose period is 2^31 - 2, about
 2.1 billion draws, and every seed starts somewhere on that one cycle.
 
+One run of the full experiment was rejected: replicate 516 of configuration
+714, seed 813000517, where the model exited with an error. It was given the
+replacement seed 814000000, the last seed of configuration 714's block, and
+the run with that seed completed. `abm_system_seed` returns the replacement
+(`abm_system_replaced_seed` in `simulation/abm_system.h`), so rerunning the
+experiment reproduces it. Rerunning configuration 714 in full gave 99 of its
+100 archives byte-identical to the stored ones and changed only `batch_051`,
+the one holding replicate 516. A replacement is a selection: the configuration's
+stored runs are now a sample conditional on the model completing, which is the
+"Failed replications" point below, here for one run in a million.
+
 ## The observables
 
 The model writes 83 whitespace-separated columns per period with no header.

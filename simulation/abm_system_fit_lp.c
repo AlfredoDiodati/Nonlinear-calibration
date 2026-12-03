@@ -1,26 +1,27 @@
 /*
 Fits the linear and the state-dependent local projections, at the settings of
-the R code (package lpirfs) they were first run with, to every
-replicate under out/simulation/abm_system/, and stores the fits the way the t-QVARMA
-fits are stored: once, beside the dataset, for every later comparison to read
-rather than refit, the real data's included.
+the R code (package lpirfs) they were first run with except for the state
+weight, to every replicate under out/simulation/abm_system/, and stores the fits
+once, beside the dataset, for every later comparison to read rather than refit.
 
 Each replicate's five stored series, the ones the t-QVARMA is fitted on, go
 through applications/lp_system.h's lp_system_from_stored, which drops the first
 three periods and adds R's 4-period moving average of log GDP as the series
-that decides the state, and then through et_al's lp_lin_and_nl at the settings
-lp_system_spec() holds: 4 lags, 15 horizons, unit shocks, the state weight from
-the HP cycle of that moving average.
+that decides the state, and then through et_al's lp_lin_and_nl_causal at the
+settings lp_system_spec() holds: 4 lags, 15 horizons, unit shocks. The state
+weight is the causal HP cycle of that moving average, the cycle at t built from
+periods 1..t only, at the lambda et_al's hp_estimate estimates by maximum
+likelihood on each replicate's own switching series (applications/lp_system.h,
+LpSystemStateWeight). That is the only state-dependent projection fitted.
 
 A configuration's fits go into one compressed archive,
 
     out/simulation/abm_system_fit_lp/<sample>.npz
 
-one row per replicate, in the layout lp_system.h describes: the three response
-tensors, d, the fit notes, the specification and the fingerprints of the data
-each row was fitted on. et_al's own LP cache writes one plain JSON file per fit,
-two million files and about 33 GB of text for this design; the archive holds the
-same numbers in binary, without the state weights fz, which the data determine.
+one row per replicate, in the layout lp_system.h describes: the linear and the
+two states' response tensors, d, the fit notes, the specification, the estimated
+lambda and the search's flags, and the fingerprints of the data each row was
+fitted on.
 
 The estimator is closed form, so a stored fit is final. A rerun reads a
 configuration's archive and keeps it when it holds a row for every replicate the
@@ -33,44 +34,15 @@ it is not retried on every run only to fail the same way.
 - ./bin/abm_system_fit_lp fits what is not stored.
 - ./bin/abm_system_fit_lp --refit ignores what is stored and fits everything.
 
-The state weight of the state-dependent projections is lpirfs' by default: the
-two-sided HP cycle of the switching series at lambda 1600. Two flags change
-it, alone or together (applications/lp_system.h, LpSystemStateWeight):
-
-- --causal-hp builds the cycle at t from periods 1..t only, through et_al's
-  lp_lin_and_nl_causal.
-- --estimate-lambda replaces 1600 with et_al's hp_estimate, the maximum
-  likelihood lambda of each replicate's own switching series.
-
---difference-cointegrated fits both models on the series with inflation and
-the interest rate, the pair the t-QVARMA treats as co-integrated, in first
-differences (applications/lp_system.h, lp_system_from_stored_differenced); the
-switching series is unchanged. It belongs to a discarded experiment, so its
-trees go to out/old/montecarlo_differenced_lp/, carrying _differenced before
-the weight's suffix: abm_system_fit_lp_differenced and
-abm_system_fit_lp_differenced_causal_hp_estimated_lambda.
-
-Each weight writes its own tree, the directory name followed by
-_causal_hp, _estimated_lambda or _causal_hp_estimated_lambda, so
-out/simulation/abm_system_fit_lp_causal_hp_estimated_lambda for both flags
-on the full sample. The trees of --causal-hp alone and --estimate-lambda alone
-belong to a discarded experiment and go to
-out/old/montecarlo_other_state_weights/ under the same names
-(applications/lp_system.h, lp_system_fit_path). The linear projection and d
-do not depend on the weight, so only the tree of lpirfs' weight stores them; a
-reader of another weight's tree takes them from the lpirfs tree of the same
-sample.
-
 One task per configuration. openblas_set_num_threads(1) for the reason
 simulation/abm_system_fit_qvarma.c gives: the parallelism is the outer loop.
 
-out/simulation/abm_system_fit_lp_manifest.txt records per replicate whether
-its configuration was loaded or fitted, the VAR's statuses, how many horizons of
+out/simulation/abm_system_fit_lp_manifest.txt records per replicate whether its
+configuration was loaded or fitted, the VAR's statuses, how many horizons of
 each model went through the rank-deficient fallback, whether the switching
-series was constant, and whether it has responses; under --estimate-lambda
-also the estimated lambda and whether its search converged and ended at a
-bound of its interval. Each weight's manifest sits beside its tree, named
-after it. Nothing printed.
+series was constant, whether it has responses, and the estimated lambda with
+whether its search converged and ended at a bound of its interval. Nothing
+printed.
 */
 
 #include "simulation/abm_system.h"
@@ -89,7 +61,6 @@ after it. Nothing printed.
 
 static const char *INPUT_DIR;
 static const char *OUTPUT_DIR;
-static int DIFFERENCE_COINTEGRATED = 0;
 
 static void make_directory(const char *path) {
     if (mkdir(path, 0755) != 0) assert(errno == EEXIST && "abm_system_fit_lp: mkdir failed");
@@ -168,7 +139,7 @@ static Series read_series(const char *sample) {
         int count = abm_system_read_batch(dir, batch, block, replicate);
         for (int b = 0; b < count; b++) {
             s.replicate[s.count] = replicate[b];
-            lp_system_fitted_series(block[b], DIFFERENCE_COINTEGRATED, &s.y[s.count], &s.switching[s.count]);
+            lp_system_from_stored(block[b], &s.y[s.count], &s.switching[s.count]);
             s.count++;
             mat_free(block[b]);
         }
@@ -223,40 +194,14 @@ static Summary summarise(const LpSystemRecord *r) {
 }
 
 int main(int argc, char **argv) {
-    /* --difference-cointegrated is taken out here and the other flags left to
-       lp_parse_state_weight, which the US fit shares. */
-    char **weight_argv = malloc((size_t)(argc + 1) * sizeof(char *));
-    assert(weight_argv && "abm_system_fit_lp: out of memory parsing the flags");
-    int weight_argc = 0;
-    for (int i = 0; i < argc; i++) {
-        if (i > 0 && strcmp(argv[i], "--difference-cointegrated") == 0) DIFFERENCE_COINTEGRATED = 1;
-        else weight_argv[weight_argc++] = argv[i];
-    }
-    weight_argv[weight_argc] = NULL;
-    int force_refit;
-    LpSystemStateWeight weight = lp_parse_state_weight(weight_argc, weight_argv, &force_refit);
-    free(weight_argv);
+    int force_refit = lp_parse_refit(argc, argv);
+    /* The causal HP cycle at the lambda estimated on each replicate. */
+    LpSystemStateWeight weight = lp_system_state_weight(1, 1);
 
     INPUT_DIR = getenv("ABM_SYSTEM_INPUT_DIR");
     if (!INPUT_DIR) INPUT_DIR = INPUT_DIR_DEFAULT;
-    static char weighted_output_dir[512];
-    lp_system_fit_path(OUTPUT_DIR_DEFAULT, weight, DIFFERENCE_COINTEGRATED, weighted_output_dir,
-                       sizeof weighted_output_dir);
     OUTPUT_DIR = getenv("ABM_SYSTEM_LP_FIT_DIR");
-    if (!OUTPUT_DIR) OUTPUT_DIR = weighted_output_dir;
-    /* An archive of lpirfs' weight reads as a miss under any other, so pointed
-       at those a run would refit and rewrite every one. */
-    assert((lp_system_state_weight_is_lpirfs(weight)
-            || strcmp(OUTPUT_DIR, OUTPUT_DIR_DEFAULT) != 0)
-           && "abm_system_fit_lp: another state weight must not write into the fits of lpirfs' weight");
-    /* A fit on the differenced series reads as a miss in a tree of the
-       undifferenced ones and would rewrite it. */
-    if (DIFFERENCE_COINTEGRATED) {
-        char undifferenced_output_dir[512];
-        lp_system_fit_path(OUTPUT_DIR_DEFAULT, weight, 0, undifferenced_output_dir, sizeof undifferenced_output_dir);
-        assert(strcmp(OUTPUT_DIR, undifferenced_output_dir) != 0 && strcmp(OUTPUT_DIR, OUTPUT_DIR_DEFAULT) != 0
-               && "abm_system_fit_lp: a fit on the differenced series must not write into the undifferenced fits");
-    }
+    if (!OUTPUT_DIR) OUTPUT_DIR = OUTPUT_DIR_DEFAULT;
 
     openblas_set_num_threads(1);
     make_directory(OUTPUT_DIR);
@@ -313,7 +258,7 @@ int main(int argc, char **argv) {
     /* The estimated lambdas, as quantiles over every replicate that has one. */
     long n_estimated = 0, n_not_converged = 0, n_at_bound = 0;
     Mat estimated_lambda = mat_new(n_fits > 0 ? (int)n_fits : 1, 1);
-    for (int s = 0; s < n_samples && weight.estimate_lambda; s++)
+    for (int s = 0; s < n_samples; s++)
         for (int i = 0; i < n_records[s]; i++) {
             const Summary *r = &records[s][i];
             if (MISNAN(r->lambda)) continue;
@@ -336,26 +281,16 @@ int main(int argc, char **argv) {
     snprintf(manifest_path, sizeof manifest_path, "%s_manifest.txt", OUTPUT_DIR);
     FILE *manifest = fopen(manifest_path, "w");
     assert(manifest && "abm_system_fit_lp: cannot open the manifest for writing");
-    fprintf(manifest, "Local projections of the R pipeline on every replicate of %s\n", INPUT_DIR);
+    fprintf(manifest, "Local projections on every replicate of %s\n", INPUT_DIR);
     fprintf(manifest, "data: %s (applications/lp_system.h); state series R's GDP_MA4\n",
             LP_SYSTEM_SERIES_DESCRIPTION);
-    if (DIFFERENCE_COINTEGRATED)
-        fprintf(manifest, "Inflation and InterestRate, the series the t-QVARMA treats as co-integrated, in first "
-                          "differences; the other three and the state series as stored\n");
-    char lambda_text[256];
-    if (weight.estimate_lambda)
-        snprintf(lambda_text, sizeof lambda_text,
-                 "lambda estimated per replicate (hp_estimate: log q in [%g, %g], xatol %g, at most %d evaluations)",
-                 weight.lambda_options.log_q_lower, weight.lambda_options.log_q_upper,
-                 weight.lambda_options.xatol, weight.lambda_options.max_evaluations);
-    else
-        snprintf(lambda_text, sizeof lambda_text, "lambda %g", spec.lambda);
     fprintf(manifest, "spec: lags_endog_lin %d, lags_endog_nl %d, hor %d, unit shocks, use_hp %d, "
-                      "%s, gamma %g, lag_switching %d\n",
-            spec.lin.lags_endog_lin, spec.lags_endog_nl, spec.lin.hor, spec.use_hp, lambda_text,
-            spec.gamma, spec.lag_switching);
-    if (!lp_system_state_weight_is_lpirfs(weight))
-        fprintf(manifest, "state weight: %s\n", lp_system_state_weight_description(weight));
+                      "lambda estimated per replicate (hp_estimate: log q in [%g, %g], xatol %g, at most %d "
+                      "evaluations), gamma %g, lag_switching %d\n",
+            spec.lin.lags_endog_lin, spec.lags_endog_nl, spec.lin.hor, spec.use_hp,
+            weight.lambda_options.log_q_lower, weight.lambda_options.log_q_upper, weight.lambda_options.xatol,
+            weight.lambda_options.max_evaluations, spec.gamma, spec.lag_switching);
+    fprintf(manifest, "state weight: %s\n", lp_system_state_weight_description(weight));
     fprintf(manifest, "stored in %s/<sample>.npz, one row per replicate\n", OUTPUT_DIR);
     fprintf(manifest, "%s\n\n", force_refit ? "run with --refit: nothing read from the stored fits"
                                             : "stored fits kept where they match, the rest fitted");
@@ -363,27 +298,18 @@ int main(int argc, char **argv) {
     fprintf(manifest, "  replicates whose configuration was loaded %ld, fitted in this run %ld\n", n_loaded,
             n_fits - n_loaded);
     fprintf(manifest, "  without responses (no d) %ld\n", n_without);
-    /* Only lpirfs' weight stores the linear projection, so only its manifest
-       reports on it. */
-    int linear = lp_system_state_weight_is_lpirfs(weight);
-    if (linear)
-        fprintf(manifest, "  with at least one rank-deficient horizon: linear %ld, state dependent %ld\n",
-                n_lin_fallback, n_nl_fallback);
-    else
-        fprintf(manifest, "  with at least one rank-deficient horizon: state dependent %ld (the linear projection "
-                          "is stored, and reported, only under lpirfs' weight)\n", n_nl_fallback);
+    fprintf(manifest, "  with at least one rank-deficient horizon: linear %ld, state dependent %ld\n",
+            n_lin_fallback, n_nl_fallback);
     fprintf(manifest, "  with a constant switching series %ld\n", n_constant);
-    if (weight.estimate_lambda) {
-        fprintf(manifest, "  with an estimated lambda %ld, of which search not converged %ld, "
-                          "ended at a bound of the interval %ld\n",
-                n_estimated, n_not_converged, n_at_bound);
-        if (n_estimated > 0) {
-            fprintf(manifest, "  estimated lambda, quantiles over those replicates:");
-            for (int p = 0; p < n_lambda_probabilities; p++)
-                fprintf(manifest, " %g: %.6g%s", lambda_probability[p], lambda_quantile[p],
-                        p + 1 < n_lambda_probabilities ? "," : "");
-            fprintf(manifest, "\n");
-        }
+    fprintf(manifest, "  with an estimated lambda %ld, of which search not converged %ld, "
+                      "ended at a bound of the interval %ld\n",
+            n_estimated, n_not_converged, n_at_bound);
+    if (n_estimated > 0) {
+        fprintf(manifest, "  estimated lambda, quantiles over those replicates:");
+        for (int p = 0; p < n_lambda_probabilities; p++)
+            fprintf(manifest, " %g: %.6g%s", lambda_probability[p], lambda_quantile[p],
+                    p + 1 < n_lambda_probabilities ? "," : "");
+        fprintf(manifest, "\n");
     }
     fprintf(manifest, "\n");
 
@@ -391,30 +317,20 @@ int main(int argc, char **argv) {
                       "fitted, computed in this run.\nvar_ols and var_chol are the VAR's statuses behind d "
                       "(0 is fine; var_ols -1 means the data held a NaN\nor an infinity). lin_fallback and "
                       "nl_fallback count the horizons solved by the minimum-norm\nfallback for a "
-                      "rank-deficient design, lin_fallback - under a weight that does not store the\n"
-                      "linear projection. constant is the switching series' flag. responses says\n"
-                      "whether the row has d and its response tensors.\n");
-    if (weight.estimate_lambda)
-        fprintf(manifest, "lambda is the replicate's estimate, nan where the switching series held a NaN or "
-                          "an infinity;\nconverged and at_bound are hp_estimate's flags.\n");
-    fprintf(manifest, "\n");
-    fprintf(manifest, "%-12s %9s %7s %7s %8s %12s %11s %8s %9s", "sample", "replicate", "origin",
-            "var_ols", "var_chol", "lin_fallback", "nl_fallback", "constant", "responses");
-    if (weight.estimate_lambda) fprintf(manifest, " %13s %9s %8s", "lambda", "converged", "at_bound");
-    fprintf(manifest, "\n");
+                      "rank-deficient design. constant is the switching series' flag. responses says\n"
+                      "whether the row has d and its response tensors. lambda is the replicate's estimate, "
+                      "nan where\nthe switching series held a NaN or an infinity; converged and at_bound are "
+                      "hp_estimate's flags.\n\n");
+    fprintf(manifest, "%-12s %9s %7s %7s %8s %12s %11s %8s %9s %13s %9s %8s\n", "sample", "replicate", "origin",
+            "var_ols", "var_chol", "lin_fallback", "nl_fallback", "constant", "responses", "lambda", "converged",
+            "at_bound");
     for (int s = 0; s < n_samples; s++)
         for (int i = 0; i < n_records[s]; i++) {
             const Summary *r = &records[s][i];
-            char lin_fallback[16];
-            if (linear) snprintf(lin_fallback, sizeof lin_fallback, "%d", r->lin_fallback_horizons);
-            else snprintf(lin_fallback, sizeof lin_fallback, "-");
-            fprintf(manifest, "%-12s %9d %7s %7d %8d %12s %11d %8d %9s", samples[s], r->replicate,
+            fprintf(manifest, "%-12s %9d %7s %7d %8d %12d %11d %8d %9s %13.6g %9d %8d\n", samples[s], r->replicate,
                     loaded[s] ? "loaded" : "fitted", r->var_ols_status, r->var_chol_status,
-                    lin_fallback, r->nl_fallback_horizons,
-                    r->switching_is_constant, r->has_responses ? "yes" : "no");
-            if (weight.estimate_lambda)
-                fprintf(manifest, " %13.6g %9d %8d", r->lambda, r->lambda_is_converged, r->lambda_at_bound);
-            fprintf(manifest, "\n");
+                    r->lin_fallback_horizons, r->nl_fallback_horizons, r->switching_is_constant,
+                    r->has_responses ? "yes" : "no", r->lambda, r->lambda_is_converged, r->lambda_at_bound);
         }
     fclose(manifest);
 

@@ -534,6 +534,22 @@ mc-$(1): $(BIN)/$(1)_$(BIAS_SUFFIX) | out/montecarlo
 endef
 $(foreach stem,$(BIAS_EXPANSION_STEMS),$(eval $(call bias_expansion_target_for_stem,$(stem))))
 
+# The naive and the adjusted Seri grids as modes of the bias-corrected grid's
+# program (GRID_LOSS in montecarlo/bias_corrected_true_configuration_recovery.c),
+# so they share their work with other machines the same way. They read the
+# per-horizon response caches and write the files the single-machine grids
+# wrote. Built for BIAS_MARCH, since other machines run them.
+define grid_loss_mode_target
+.PHONY: mc-$(1)_true_configuration_recovery
+$(BIN)/$(1)_true_configuration_recovery: montecarlo/bias_corrected_true_configuration_recovery.c $(BIAS_EXPANSION_HEADERS) | $(BIN)
+	$(CC) $(subst -march=native,-march=$(BIAS_MARCH),$(subst -O2,-O3,$(CFLAGS))) -DMAT_DOUBLE -DBIAS_EXPANSION_ROWS=LP_ROWS_PER_HORIZON -DGRID_LOSS=GRID_LOSS_$(2) -fopenmp \
+	    $(ETAL_CFLAGS) $(INCLUDES) $$< -o $$@ $(ETAL_LIBS)
+mc-$(1)_true_configuration_recovery: $(BIN)/$(1)_true_configuration_recovery | out/montecarlo
+	./$(BIN)/$(1)_true_configuration_recovery
+endef
+$(eval $(call grid_loss_mode_target,naive,NAIVE))
+$(eval $(call grid_loss_mode_target,adjusted,ADJUSTED))
+
 # The same grid with the loss left uncorrected, the plain squared error and
 # et_al's seri_mcs, so the two differ only in the correction. -O3 and its own
 # rule for the same reasons.
@@ -658,8 +674,7 @@ $(eval $(call discarded_model_rules,mean_jacobian_qvarma,montecarlo_mean_jacobia
 # projection and with the causal HP cycle at the estimated lambda for the
 # states.
 DIFFERENCED_LP_GRIDS := seri_held_out_mean_true_configuration_recovery seri_uncorrected_true_configuration_recovery
-.PHONY: $(addprefix old-differenced_lp_,$(DIFFERENCED_LP_GRIDS)) old-abm_system_fit_lp_differenced \
-        old-abm_system_fit_lp_differenced_causal_hp_estimated_lambda
+.PHONY: $(addprefix old-differenced_lp_,$(DIFFERENCED_LP_GRIDS))
 $(BIN)/differenced_lp_seri_held_out_mean_true_configuration_recovery: montecarlo/own_deviation_loss.h
 $(addprefix $(BIN)/differenced_lp_,$(DIFFERENCED_LP_GRIDS)): $(BIN)/differenced_lp_%: \
     old/montecarlo_differenced_lp/differenced_lp_%.c montecarlo/progress_file.h montecarlo/recovery_loss.h \
@@ -670,10 +685,6 @@ $(addprefix old-differenced_lp_,$(DIFFERENCED_LP_GRIDS)): old-differenced_lp_%: 
 	./$(BIN)/differenced_lp_$*
 $(addprefix $(BIN)/,lp_system_differenced_correctness differenced_lp_rows_split \
     differenced_lp_against_stored_seri_report): montecarlo/response_cache.h
-old-abm_system_fit_lp_differenced: $(BIN)/abm_system_fit_lp | out/applications
-	./$(BIN)/abm_system_fit_lp --difference-cointegrated
-old-abm_system_fit_lp_differenced_causal_hp_estimated_lambda: $(BIN)/abm_system_fit_lp | out/applications
-	./$(BIN)/abm_system_fit_lp --difference-cointegrated $(LP_STATE_WEIGHT_FLAGS_causal_hp_estimated_lambda)
 
 # The naive-loss grid's five million confidence sets are built at -O3, where GCC
 # vectorises mcs()'s pair spreads; without -ffast-math that changes no
@@ -789,26 +800,14 @@ app-throughput_fit-i$(1): $(BIN)/throughput_fit_i$(1) | out/applications
 endef
 $(foreach cap,$(THROUGHPUT_ITERATION_CAPS),$(eval $(call scale_fit_target_for_cap,$(cap))))
 
-# The local projections under the three state weights other than lpirfs'
-# (applications/lp_system.h, LpSystemStateWeight): the causal HP cycle, an
-# estimated lambda, and both. Each is a flag of the same binary, not a binary
-# of its own, and writes out/simulation/abm_system_fit_lp_<weight>, except that
-# the trees of the causal HP cycle alone and the estimated lambda alone belong
-# to a discarded experiment and go to out/old/montecarlo_other_state_weights/
-# under the same names (applications/lp_system.h, lp_system_fit_path). One
-# target per weight, so for instance
-# sim-abm_system_fit_lp_causal_hp_estimated_lambda.
+# The flags of the three state weights other than lpirfs' (applications/lp_system.h,
+# LpSystemStateWeight): the causal HP cycle, an estimated lambda, and both. The
+# US fit takes them; sim-abm_system_fit_lp fits the simulated runs under the
+# causal HP cycle at the estimated lambda only and takes no weight flag.
 LP_STATE_WEIGHTS := causal_hp estimated_lambda causal_hp_estimated_lambda
 LP_STATE_WEIGHT_FLAGS_causal_hp := --causal-hp
 LP_STATE_WEIGHT_FLAGS_estimated_lambda := --estimate-lambda
 LP_STATE_WEIGHT_FLAGS_causal_hp_estimated_lambda := --causal-hp --estimate-lambda
-
-define lp_state_weight_fit_target
-.PHONY: sim-abm_system_fit_lp_$(1)
-sim-abm_system_fit_lp_$(1): $(BIN)/abm_system_fit_lp | out/simulation
-	./$(BIN)/abm_system_fit_lp $(LP_STATE_WEIGHT_FLAGS_$(1))
-endef
-$(foreach weight,$(LP_STATE_WEIGHTS),$(eval $(call lp_state_weight_fit_target,$(weight))))
 
 # The US data under the same three weights, out/applications/us_lp_fit_<weight>.*,
 # so for instance app-us_lp_fit_causal_hp_estimated_lambda; the same two

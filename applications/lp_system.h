@@ -312,17 +312,9 @@ and under estimate_lambda with
 so an archive of lpirfs' weight has exactly the columns it had before the
 other weights existed, and the archives already stored still read.
 
-The linear projection and d do not depend on the state weight, so only an
-archive of lpirfs' weight stores them. Under any other weight the row has no
-lin_ols_status_<h>, d_<i> or lin_<i>: a reader wanting the linear responses
-of that replicate reads them from the archive of lpirfs' weight for the same
-sample, where the row of the same replicate has the same data_fingerprint.
-
-The fits under the other weights still compute the linear projection and d,
-through lp_lin_and_nl and lp_lin_and_nl_causal, once per weight. Computing them
-once per replicate needs a state-dependent fit in et_al that takes d and the
-VAR's notes as inputs instead of fitting the VAR itself; et_al has none yet.
-docs/MONTECARLO_VALIDATION.md records it as an optimization to do.
+Every archive stores the linear projection and d, whatever its weight, so the
+archive of one weight holds everything a reader needs for a replicate and the
+simulated runs are fitted under one weight only.
 
 fz, the state weight at every period, is not stored: it is a function of the
 data and of lambda, gamma and lag_switching alone, and no comparison reads it.
@@ -346,8 +338,8 @@ typedef struct {
     double lambda;
     int causal_hp;
     int lambda_is_converged, lambda_at_bound;
-    /* 0 for a row read from an archive of another weight than lpirfs', which
-       does not store lin_ols_status, d and lin; they are then 0, NaN and NaN. */
+    /* Whether the row holds lin_ols_status, d and lin; every archive stores
+       them, so a row read back always does. */
     int has_linear;
     mreal d[LP_SYSTEM_K * LP_SYSTEM_K];
     mreal lin[LP_SYSTEM_RESPONSE_DIM], s1[LP_SYSTEM_RESPONSE_DIM], s2[LP_SYSTEM_RESPONSE_DIM];
@@ -380,9 +372,11 @@ static inline int _lp_system_weight_values(LpSystemStateWeight weight, double *v
     return LP_SYSTEM_N_WEIGHT + LP_SYSTEM_N_LAMBDA_SEARCH;
 }
 
-/* Whether an archive of this weight stores the linear projection and d. */
+/* Whether an archive of this weight stores the linear projection and d: every
+   archive does. */
 static inline int _lp_system_stores_linear(LpSystemStateWeight weight) {
-    return lp_system_state_weight_is_lpirfs(weight);
+    (void)weight;
+    return 1;
 }
 
 /* Where the spec_* columns and the weight's own columns start in a row. */

@@ -168,11 +168,10 @@ static inline int model_is_mean_jacobian_qvarma(int model) {
 }
 
 /* The models the programs of montecarlo/ run and report: the linear
-   projection, both states in one vector under the causal HP cycle at the
-   estimated lambda, and the t-QVARMA's two growth states in one vector. */
+   projection and both states in one vector under the causal HP cycle at the
+   estimated lambda. */
 static inline int model_in_main_grid(int model) {
-    return !model_is_single_state(model) && !model_is_other_state_weight(model)
-        && !model_is_mean_jacobian_qvarma(model) && !model_is_differenced(model);
+    return model == MODEL_LP_LIN || model == MODEL_LP_NL_CAUSAL_HP_ESTIMATED_LAMBDA;
 }
 
 /* The models the grids of old/montecarlo_differenced_lp/ run: the linear
@@ -191,6 +190,9 @@ static inline LpSystemStateWeight lp_model_state_weight(int model) {
     assert(model_is_lp(model));
     if (model == MODEL_LP_LIN_DIFFERENCED) return lp_system_state_weight(0, 0);
     if (model_is_differenced(model)) return lp_system_state_weight(1, 1);
+    /* simulation/abm_system_fit_lp.c stores the linear projection beside the
+       state-dependent one, under the causal HP cycle at the estimated lambda. */
+    if (model == MODEL_LP_LIN) return lp_system_state_weight(1, 1);
     if (model <= MODEL_LP_NL) return lp_system_state_weight(0, 0);
     int weight = (model - MODEL_LP_S1_CAUSAL_HP) / 3;
     return lp_system_state_weight(weight != 1, weight != 0);
@@ -214,6 +216,13 @@ static inline int lp_model_with_part(int model, int part) {
    weight suffix, under the out/old/ folder of its experiment when that one is
    discarded (applications/lp_system.h, lp_system_fit_path). */
 static inline void lp_model_fit_dir(int model, const char *lp_fit_dir, char *out, size_t capacity) {
+    /* The linear projection and the three models of the causal HP cycle at the
+       estimated lambda are in lp_fit_dir itself, the one tree
+       simulation/abm_system_fit_lp.c writes. */
+    if (model == MODEL_LP_LIN || (model >= MODEL_LP_S1_CAUSAL_HP_ESTIMATED_LAMBDA && model <= MODEL_LP_NL_CAUSAL_HP_ESTIMATED_LAMBDA)) {
+        snprintf(out, capacity, "%s", lp_fit_dir);
+        return;
+    }
     lp_system_fit_path(lp_fit_dir, lp_model_state_weight(model), model_is_differenced(model), out, capacity);
 }
 
@@ -229,6 +238,9 @@ static inline void lp_model_fit_dir(int model, const char *lp_fit_dir, char *out
 static inline const char *response_cache_model_dir(int model, const char *dir) {
     if (strcmp(dir, RESPONSE_CACHE_DIR_DEFAULT) != 0) return dir;
     if (model_is_differenced(model)) return "out/old/montecarlo_differenced_lp/sweep_grid_response_cache";
+    /* The two states the both-states model of the main grid is stacked from
+       stay beside it. */
+    if (model == MODEL_LP_S1_CAUSAL_HP_ESTIMATED_LAMBDA || model == MODEL_LP_S2_CAUSAL_HP_ESTIMATED_LAMBDA) return dir;
     if (model_is_single_state(model)) return "out/old/montecarlo_single_states/sweep_grid_response_cache";
     if (model_is_other_state_weight(model)) return "out/old/montecarlo_other_state_weights/sweep_grid_response_cache";
     if (model_is_mean_jacobian_qvarma(model)) return "out/old/montecarlo_mean_jacobian_qvarma/sweep_grid_response_cache";

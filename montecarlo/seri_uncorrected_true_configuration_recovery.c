@@ -417,14 +417,6 @@ int main(void) {
     samples = lp_list_samples(LP_FIT_DIR, &n_samples);
     assert(n_samples > 0 && "seri_uncorrected_true_configuration_recovery: no configurations in the LP fit cache");
     n_replicates = lp_count_replicates(INPUT_DIR, samples[0].name);
-    for (int i = 0; i < n_samples; i++) {
-        char path[640];
-        snprintf(path, sizeof path, "%s/%s", RESPONSE_QVARMA_FIT_DIR, samples[i].name);
-        int found = stat(path, &st) == 0;
-        assert(found
-               && "seri_uncorrected_true_configuration_recovery: a configuration has LP fits and no t-QVARMA fits");
-        (void)found;
-    }
 
     if (restored) restore_progress();
     long n_done;

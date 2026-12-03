@@ -427,7 +427,7 @@ int main(int argc, char **argv) {
 
     assert(first_cop >= 1 && last_cop <= n_cop && first_cop <= last_cop &&
            "abm_system_simulate: the requested range is not inside the design");
-    assert(n_mc >= 1 && n_mc <= ABM_SYSTEM_SEED_STRIDE &&
+    assert(n_mc >= 1 && n_mc <= ABM_SYSTEM_SEED_STRIDE - ABM_SYSTEM_N_REPLACED_SEEDS &&
            "abm_system_simulate: replications per configuration outside the seed block");
 
     Mat parameter[ABM_SYSTEM_N_PARAMETERS];

@@ -271,9 +271,26 @@ static inline Mat abm_system_block(const char *path, int replicate) {
 #define ABM_SYSTEM_SEED_BASE 100000000
 #define ABM_SYSTEM_SEED_STRIDE 1000000
 
+/* Runs of the full experiment whose seed the model rejected, each given a
+   replacement seed so that every configuration holds all its replicates. A
+   replacement is taken from the top of its configuration's block, counting
+   down from the block's last seed, so it cannot be the seed of another run of
+   the experiment as long as fewer replicates are run than the block holds less
+   the replacements. In configuration 714, replicate 516's seed 813000517 made
+   the model exit with an error. */
+#define ABM_SYSTEM_N_REPLACED_SEEDS 1
+static const struct {
+    int cop, replicate, seed;
+} abm_system_replaced_seed[ABM_SYSTEM_N_REPLACED_SEEDS] = {
+    { 714, 516, 814000000 }
+};
+
 static inline int abm_system_seed(int cop, int replicate) {
-    assert(cop >= 1 && replicate >= 0 && replicate < ABM_SYSTEM_SEED_STRIDE
+    assert(cop >= 1 && replicate >= 0 && replicate < ABM_SYSTEM_SEED_STRIDE - ABM_SYSTEM_N_REPLACED_SEEDS
            && "abm_system: replicate or configuration outside the seed block");
+    for (int k = 0; k < ABM_SYSTEM_N_REPLACED_SEEDS; k++)
+        if (abm_system_replaced_seed[k].cop == cop && abm_system_replaced_seed[k].replicate == replicate)
+            return abm_system_replaced_seed[k].seed;
     long long seed = (long long)ABM_SYSTEM_SEED_BASE + (long long)(cop - 1) * ABM_SYSTEM_SEED_STRIDE + replicate + 1;
     assert(seed <= 2147483647LL && "abm_system: seed past the largest int the model reads");
     return (int)seed;

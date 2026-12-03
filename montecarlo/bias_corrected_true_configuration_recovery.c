@@ -38,6 +38,19 @@ machine. RUNS_PER_MAP benchmark run indices go out as
 one job. A benchmark's outcome depends only on the data, so it is the same
 whichever machine computes it, up to the BLAS of that machine.
 
+The same program is the adjusted and the naive grid, by the build setting
+GRID_LOSS (make bin/adjusted_true_configuration_recovery and
+bin/naive_true_configuration_recovery). Adjusted: both biases at zero, which is
+the loss of montecarlo/seri_held_out_mean_true_configuration_recovery.c. Naive:
+the variance term at zero as well, no reference runs, every run a benchmark and
+every other run a loss row, which is the loss of
+montecarlo/seri_uncorrected_true_configuration_recovery.c. Both read the
+grids' own per-horizon response caches, a worker its copy under
+out/montecarlo/sweep_grid_response_cache relative to its working directory, and
+write the files those two programs wrote. On runs 0 and 1 of the first 40
+configurations both reproduced those programs' rows exactly
+(out/montecarlo/grid_loss_modes_check/).
+
 Resumable at benchmark granularity: rows go to
 true_configuration_recovery_progress.csv in the setting's directory,
 compressed to true_configuration_recovery.csv.gz there when every benchmark of
@@ -73,8 +86,45 @@ label carries _common_rows on common rows.
 #ifndef RUNS_PER_MAP
 #define RUNS_PER_MAP 32
 #endif
+/* The loss the grid computes, a build setting. The adjusted and the naive
+   grids are this program with the biases at zero, and the naive one also with
+   the variance term at zero and every run both a benchmark and a loss row; both
+   read the grids' own per-horizon response caches. */
+#define GRID_LOSS_BIAS_CORRECTED 0
+#define GRID_LOSS_ADJUSTED 1
+#define GRID_LOSS_NAIVE 2
+#ifndef GRID_LOSS
+#define GRID_LOSS GRID_LOSS_BIAS_CORRECTED
+#endif
+#if GRID_LOSS != GRID_LOSS_BIAS_CORRECTED && BIAS_EXPANSION_ROWS != LP_ROWS_PER_HORIZON
+#error "the adjusted and the naive grids read the per-horizon response caches: build with LP_ROWS_PER_HORIZON"
+#endif
+/* The reference runs that give each configuration's mean response, the last
+   ones of every configuration; the naive grid has none. */
+#if GRID_LOSS == GRID_LOSS_NAIVE
+#define GRID_REFERENCE_RUNS 0
+#else
+#define GRID_REFERENCE_RUNS REFERENCE_RUNS
+#endif
+/* Where the rows go, <stem>_progress.csv while the grid runs and <stem>.csv.gz
+   once it is complete: the paths montecarlo/recovery_report.c reads. */
+#ifndef GRID_OUTPUT_STEM
+#if GRID_LOSS == GRID_LOSS_NAIVE
+#define GRID_OUTPUT_STEM "out/montecarlo/seri_uncorrected_true_configuration_recovery"
+#elif GRID_LOSS == GRID_LOSS_ADJUSTED
+#define GRID_OUTPUT_STEM "out/montecarlo/seri_held_out_mean_true_configuration_recovery_100_mean_runs"
+#else
+/* BIAS_EXPANSION_DIR is not a string literal, so this stem is put together at run
+   time, in main. */
+#define GRID_OUTPUT_STEM_IN_BIAS_DIR 1
+#endif
+#endif
 #ifndef WORKER_RESPONSE_CACHE_DIR
+#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
 #define WORKER_RESPONSE_CACHE_DIR BIAS_EXPANSION_DIR
+#else
+#define WORKER_RESPONSE_CACHE_DIR RESPONSE_CACHE_DIR_DEFAULT
+#endif
 #endif
 #define HEADER "model,benchmark_cop,benchmark_run,in_set,rank,pvalue,set_size,decided_by_accepted_test," \
                "final_pvalue,n_dropped_replicates,lowest_loss_cop,set_members\n"
@@ -169,6 +219,22 @@ static void release_slots(GridMachine *m) {
 
 /* The common-rows response cache of model, from WORKER_RESPONSE_CACHE_DIR. */
 static ResponseCache worker_open_cache(int model, int n_configurations, int n_runs) {
+    if (GRID_LOSS != GRID_LOSS_BIAS_CORRECTED) {
+        /* The grids' own cache, montecarlo/response_cache.h's file and header. */
+        int cache_model = bias_expansion_cache_model[model];
+        int expected[4] = { cache_model, n_configurations, n_runs, response_dim(cache_model) };
+        size_t length = sizeof expected + (size_t)n_configurations * n_runs * expected[3] * sizeof(float);
+        char path[640];
+        snprintf(path, sizeof path, "%s/%s.f32", WORKER_RESPONSE_CACHE_DIR, model_label[cache_model]);
+        void *mapping = _response_cache_map(path, length, 0);
+        if (!mapping || memcmp(mapping, expected, sizeof expected) != 0) {
+            fprintf(stderr, "worker: no usable response cache at %s\n", path);
+            exit(1);
+        }
+        ResponseCache cache = { cache_model, n_configurations, n_runs, expected[3],
+                                (float *)((char *)mapping + sizeof expected), 0, mapping, length };
+        return cache;
+    }
     assert(BIAS_EXPANSION_ROWS == LP_ROWS_COMMON && "a worker reads only the common-rows cache");
     char path[640];
     snprintf(path, sizeof path, "%s/response_cache/%s.f32", WORKER_RESPONSE_CACHE_DIR, bias_expansion_model_label(model));
@@ -326,7 +392,8 @@ static Cluster open_machines(void) {
     ClusterOptions options = cluster_options_default();
     options.chunk = 1;
     const char *listed = getenv("CLUSTER_ADDRS");
-    if (BIAS_EXPANSION_ROWS != LP_ROWS_COMMON || (listed && strcmp(listed, "none") == 0))
+    if ((GRID_LOSS == GRID_LOSS_BIAS_CORRECTED && BIAS_EXPANSION_ROWS != LP_ROWS_COMMON)
+        || (listed && strcmp(listed, "none") == 0))
         return cluster_open_addrs(options, NULL, 0);
     if (!listed || !*listed) return cluster_open_opts(options);
     char buffer[1024];
@@ -356,13 +423,20 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     ResponseCache cache = bias_expansion_response_cache(model, samples, n_samples, n_replicates);
     const int dim = cache.dim;
 
+#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
     BiasExpansionFile simulation_bias = bias_expansion_open(BIAS_EXPANSION_SIMULATION_BIAS, model, n_samples,
                                                             REFERENCE_RUNS, dim, sizeof(double), 0);
     assert(simulation_bias.mapping && "bias_corrected_true_configuration_recovery: no simulation bias");
     const double *shift = (const double *)simulation_bias.data;
     for (size_t i = 0; i < (size_t)n_samples * dim; i++)
         assert(!MISNAN(shift[i]) && "bias_corrected_true_configuration_recovery: a configuration has no bias");
-#ifdef PARTIAL_BENCHMARK_BIAS
+#else
+    double *no_shift = calloc((size_t)n_samples * dim, sizeof(double));
+    assert(no_shift);
+    const double *shift = no_shift;
+#endif
+#if GRID_LOSS != GRID_LOSS_BIAS_CORRECTED
+#elif defined(PARTIAL_BENCHMARK_BIAS)
     BiasExpansionFile benchmark_bias = bias_expansion_open_unfinished(BIAS_EXPANSION_BENCHMARK_BIAS, model, n_samples,
                                                                       n_benchmark_runs, dim, sizeof(float));
     BiasExpansionFile settings = bias_expansion_open_unfinished(BIAS_EXPANSION_BOOTSTRAP_SETTINGS, 0, n_samples,
@@ -374,8 +448,10 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     BiasExpansionFile settings = bias_expansion_open(BIAS_EXPANSION_BOOTSTRAP_SETTINGS, 0, n_samples, n_benchmark_runs,
                                                      BIAS_N_MODELS * 4, sizeof(int), 0);
 #endif
+#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
     assert(benchmark_bias.mapping && settings.mapping
            && "bias_corrected_true_configuration_recovery: no benchmark bias; run mc-lp_benchmark_bias");
+#endif
 
     unsigned char *usable = malloc((size_t)n_replicates);
     assert(usable);
@@ -386,7 +462,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
             if (MISNAN(response_slot(&cache, sample, replicate)[0])) usable[replicate] = 0;
         n_usable += usable[replicate];
     }
-    int *mean_runs = malloc((size_t)REFERENCE_RUNS * sizeof(int));
+    int *mean_runs = malloc((size_t)(GRID_REFERENCE_RUNS > 0 ? GRID_REFERENCE_RUNS : 1) * sizeof(int));
     int *loss_runs = malloc((size_t)n_benchmark_runs * sizeof(int));
     assert(mean_runs && loss_runs);
     int n_mean = 0, n_loss = 0;
@@ -399,8 +475,13 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
             bias_expansion_model_label(model), cache.n_missing, n_usable, n_replicates, n_mean, n_loss);
     double *loss_run_deviation = malloc((size_t)n_samples * n_loss * sizeof(double));
     assert(loss_run_deviation);
+#if GRID_LOSS == GRID_LOSS_NAIVE
+    /* The plain squared error: no variance term. */
+    for (size_t i = 0; i < (size_t)n_samples * n_loss; i++) loss_run_deviation[i] = 0;
+#else
     own_deviation_loss_held_out_mean_deviations(&cache, mean_runs, n_mean, loss_runs, n_loss, loss_run_deviation,
                                                 omp_get_num_procs());
+#endif
 
     Mat shared = mat_new(n_samples + 2, dim + n_loss > SHARED_LOSS_RUNS_COLUMN + n_loss ? dim + n_loss
                                                                                        : SHARED_LOSS_RUNS_COLUMN + n_loss);
@@ -446,9 +527,11 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
                             bias_expansion_model_label(model), samples[sample].name, replicate);
                     continue;
                 }
+#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
                 const int *setting = (const int *)settings.data
                                    + ((size_t)sample * n_benchmark_runs + replicate) * BIAS_N_MODELS * 4;
                 if (setting[model * 4 + 1] == 0) continue;
+#endif
                 tested[(size_t)r * n_samples + sample] = 1;
             }
             for (int block = 0; block < n_blocks; block++) {
@@ -476,10 +559,14 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
                 if (!tested[(size_t)r * n_samples + sample]) continue;
                 const int row = INPUT_BLOCK_ROW + offset * (1 + dim);
                 const float *own = response_slot(&cache, sample, replicate);
+                AT(inputs, row, t) = 1;
+#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
                 const float *own_bias = (const float *)benchmark_bias.data
                                       + ((size_t)sample * n_benchmark_runs + replicate) * dim;
-                AT(inputs, row, t) = 1;
                 for (int h = 0; h < dim; h++) AT(inputs, row + 1 + h, t) = (double)own[h] - (double)own_bias[h];
+#else
+                for (int h = 0; h < dim; h++) AT(inputs, row + 1 + h, t) = (double)own[h];
+#endif
             }
         }
 
@@ -531,9 +618,13 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     free(mean_runs);
     free(loss_runs);
     free(loss_run_deviation);
+#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
     bias_expansion_close(&simulation_bias);
     bias_expansion_close(&benchmark_bias);
     bias_expansion_close(&settings);
+#else
+    free(no_shift);
+#endif
     response_cache_free(&cache);
 }
 
@@ -592,13 +683,19 @@ int main(int argc, char **argv) {
     omp_set_max_active_levels(1);
     cluster_init(argc, argv, grid_range, NULL);
 
-    snprintf(progress_path, sizeof progress_path, "%s/true_configuration_recovery_progress.csv", BIAS_EXPANSION_DIR);
-    snprintf(result_path, sizeof result_path, "%s/true_configuration_recovery.csv.gz", BIAS_EXPANSION_DIR);
+    char stem[560];
+#ifdef GRID_OUTPUT_STEM_IN_BIAS_DIR
+    snprintf(stem, sizeof stem, "%s/true_configuration_recovery", BIAS_EXPANSION_DIR);
+#else
+    snprintf(stem, sizeof stem, "%s", GRID_OUTPUT_STEM);
+#endif
+    snprintf(progress_path, sizeof progress_path, "%s_progress.csv", stem);
+    snprintf(result_path, sizeof result_path, "%s.csv.gz", stem);
     int n_listed = 0;
     samples = lp_list_samples(LP_FIT_DIR_DEFAULT, &n_listed);
     n_samples = n_listed;
     n_replicates = lp_count_replicates(LP_INPUT_DIR_DEFAULT, samples[0].name);
-    n_benchmark_runs = n_replicates - REFERENCE_RUNS;
+    n_benchmark_runs = n_replicates - GRID_REFERENCE_RUNS;
 
     struct stat st;
     progress_file_drop_torn_tail(progress_path);
@@ -617,6 +714,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     bias_expansion_make_dirs();
+    mkdir("out/montecarlo", 0755);
     FILE *progress = fopen(progress_path, "a");
     assert(progress);
     if (!progress_exists && !restored) {

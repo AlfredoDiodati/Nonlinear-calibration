@@ -474,13 +474,6 @@ int main(void) {
     n_benchmark_runs = n_replicates - MEAN_RUNS;
     assert(n_benchmark_runs >= 3 && MEAN_RUNS >= 1
            && "seri_held_out_mean_true_configuration_recovery: too few runs for the split");
-    for (int i = 0; i < n_samples; i++) {
-        char path[640];
-        snprintf(path, sizeof path, "%s/%s", RESPONSE_QVARMA_FIT_DIR, samples[i].name);
-        int found = stat(path, &st) == 0;
-        assert(found && "seri_held_out_mean_true_configuration_recovery: a configuration has LP fits and no t-QVARMA fits");
-        (void)found;
-    }
 
     if (restored) restore_progress();
     long n_done;
