@@ -38,6 +38,25 @@ run of `cop_0191`, and run 0 of every configuration,
 `docs/OLD_MONTECARLO_BENCHMARK_SUBSETS.md`. `docs/OLD_EXPERIMENTS.md` lists
 every discarded experiment with its reason.
 
+## The programs in use
+
+On the dataset of `docs/ABM_SYSTEM_SIMULATION.md` (1000 configurations, 1000
+runs of 187 periods each) the experiment runs three Seri grids over two
+models, the linear projection and both states of the state-dependent
+projection under the causal HP cycle at the estimated lambda. All three are
+`montecarlo/bias_corrected_true_configuration_recovery.c`, built with a
+different loss: naive (the plain squared error), adjusted (the squared error
+less the variance term) and bias-corrected (also less the finite-sample
+biases). `out/montecarlo/run_seri_grids_detached.sh` runs them one after the
+other on this machine and the machines in `CLUSTER_ADDRS`, and
+`montecarlo/recovery_report.c` compares them. The t-QVARMA and the bootstrap
+(Hansen et al.) grids are not run.
+
+The sections below record the earlier runs on the previous dataset. Several
+of the programs they name, the bootstrap grids, the single-machine naive and
+adjusted grids and their comparison and report programs, were removed from
+`montecarlo/` and remain in the git history.
+
 ## The experiment: every run of every configuration as the benchmark
 
 Every run of every configuration is the benchmark in turn, 1,000,000

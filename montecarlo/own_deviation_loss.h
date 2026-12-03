@@ -21,7 +21,8 @@ recovery_loss_fill and subtracts it.
 
 own_deviation_loss_held_out_mean_deviations is the same term with the entry
 means taken over S runs that are not rows of the loss matrix, scaled by
-S/(S+1) instead of n/(n-1), for montecarlo/seri_held_out_mean_true_configuration_recovery.c.
+S/(S+1) instead of n/(n-1), for the adjusted and bias-corrected Seri grids
+(montecarlo/bias_corrected_true_configuration_recovery.c).
 */
 
 #include "montecarlo/recovery_loss.h"

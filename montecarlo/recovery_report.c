@@ -4,9 +4,9 @@ against the two Seri grids it is to be compared with, on the benchmarks all
 three hold, into bias_corrected_recovery_report.txt in the directory of
 montecarlo/bias_expansion_files.h's setting:
 
-  naive          montecarlo/seri_uncorrected_true_configuration_recovery.c,
+  naive          bin/naive_true_configuration_recovery,
                  the squared error with nothing subtracted, 999 loss rows
-  adjusted       montecarlo/seri_held_out_mean_true_configuration_recovery.c,
+  adjusted       bin/adjusted_true_configuration_recovery,
                  the variance term removed with the mean of runs 900 to 999,
                  899 loss rows
   bias corrected the variance term and the finite-sample biases removed,

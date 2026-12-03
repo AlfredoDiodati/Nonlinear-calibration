@@ -38,19 +38,13 @@
 #                                 so a routine build does not redo minutes of
 #                                 already-settled work every time.
 #   make asan                     under AddressSanitizer and UndefinedBehaviorSanitizer
-#   make mc-true_configuration_recovery: the Monte Carlo experiment, every
-#   run of every configuration as the benchmark, built at -O3 by its own rule,
-#   under the t-QVARMA, the linear projection and the state-dependent
-#   projection of all four state weights.
-#   make mc-seri_held_out_mean_true_configuration_recovery: the same grid under
-#   the procedure of docs/MCS_ALTERNATIVE_CALIBRATION.md, each configuration's
-#   mean response taken from its last 100 runs and the losses formed on the
-#   others, also at -O3.
-#   make mc-seri_uncorrected_true_configuration_recovery: that grid with the
-#   loss left uncorrected, the plain squared error, every run a loss row, also
-#   at -O3.
-#   make mc-uncorrected_true_configuration_recovery: the first grid with the
-#   loss left uncorrected, also at -O3.
+#   make mc-adjusted_true_configuration_recovery,
+#   make mc-naive_true_configuration_recovery: the Seri grids of the Monte Carlo
+#   experiment, every run of every configuration as the benchmark, under the
+#   linear projection and the state-dependent projection with the causal HP
+#   cycle at the estimated lambda; the bias-corrected grid and its inputs are
+#   the mc- targets of BIAS_EXPANSION_STEMS. out/montecarlo/run_seri_grids_detached.sh
+#   runs all three.
 #   make mc-<stem>: one other montecarlo/ program on its own, built and run.
 #   docs/MONTECARLO_VALIDATION.md describes them.
 #   make old-<stem>: one program of an experiment discarded from either
@@ -198,11 +192,9 @@ SIMULATION_STEMS := abm_system_design abm_system_fit_qvarma abm_system_fit_lp
 # the procedure is asked a question whose answer is known. It is a pipeline of
 # its own and shares no source with applications/; what it reuses is
 # simulation/'s output, above all the million cached fits, since it estimates
-# nothing. true_configuration_recovery has its own rule below.
+# nothing.
 # docs/MONTECARLO_VALIDATION.md.
-MONTECARLO_STEMS := seri_true_configuration_recovery_report seri_against_naive_grid \
-                    seri_against_naive_by_configuration response_variance_by_configuration \
-                    seri_corrected_against_uncorrected_grid response_cache_build
+MONTECARLO_STEMS := response_cache_build
 # Experiments discarded from both pipelines, one folder of old/ per experiment,
 # kept buildable with the flags of the pipeline they came from and run one at a
 # time via make old-<stem>, the stem being the file name. Each writes to the
@@ -448,10 +440,6 @@ $(foreach prefix,single_state other_state_weights mean_jacobian_qvarma,$(addpref
 $(BIN)/single_state_response_variance_by_configuration $(BIN)/other_state_weights_response_variance_by_configuration \
     $(BIN)/mean_jacobian_qvarma_response_variance_by_configuration: \
     montecarlo/recovery_loss.h montecarlo/response_cache.h
-$(BIN)/seri_true_configuration_recovery_report $(BIN)/seri_against_naive_grid \
-    $(BIN)/seri_against_naive_by_configuration $(BIN)/seri_corrected_against_uncorrected_grid: \
-    montecarlo/response_cache.h
-$(BIN)/response_variance_by_configuration: montecarlo/recovery_loss.h montecarlo/response_cache.h
 $(addprefix $(BIN)/,abm_system_lp_irf_loss abm_system_lp_mcs): simulation/abm_system_lp.h
 $(addprefix $(BIN)/,irf_loss lp_irf_loss lp_sweep score_loss qvarma_recovery_diagnostics lp_recovery_diagnostics): \
     $(OLD_BENCHMARK_HEADER)
@@ -465,20 +453,8 @@ FIT_METRIC_BINARIES := fit_metric_oracle fit_metric_bootstrap fit_metric_pairwis
 $(addprefix $(BIN)/,$(FIT_METRIC_BINARIES)): montecarlo/response_cache.h old/naive_mae_loss/montecarlo/fit_metric.h \
     old/naive_mae_loss/montecarlo/fit_metric_table.h $(APPLICATION_HEADERS)
 
-# The grid's five million confidence sets are built at -O3, as the naive-loss
-# grid's were below. Its own rule, because the generic one fixes the flags when
-# it is generated.
-.PHONY: mc-true_configuration_recovery
-$(BIN)/true_configuration_recovery: montecarlo/true_configuration_recovery.c montecarlo/progress_file.h \
-    montecarlo/recovery_loss.h \
-    montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(subst -O2,-O3,$(CFLAGS)) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
-mc-true_configuration_recovery: $(BIN)/true_configuration_recovery | out/montecarlo
-	./$(BIN)/true_configuration_recovery
-
 # The discarded Seri grid with each configuration's mean response taken from
-# all its runs (docs/OLD_EXPERIMENTS.md), at -O3 for the loss pass like the
-# grids above.
+# all its runs (docs/OLD_EXPERIMENTS.md), at -O3 for the loss pass.
 .PHONY: old-full_sample_mean_seri_true_configuration_recovery
 $(BIN)/full_sample_mean_seri_true_configuration_recovery: \
     old/montecarlo_full_sample_mean_seri/full_sample_mean_seri_true_configuration_recovery.c montecarlo/progress_file.h \
@@ -490,16 +466,6 @@ old-full_sample_mean_seri_true_configuration_recovery: $(BIN)/full_sample_mean_s
 	./$(BIN)/full_sample_mean_seri_true_configuration_recovery
 $(BIN)/full_sample_mean_seri_true_configuration_recovery_report: \
     montecarlo/response_cache.h
-
-# That grid with each configuration's mean response taken from its last runs,
-# which never enter a loss matrix. Its own rule for the same reason.
-.PHONY: mc-seri_held_out_mean_true_configuration_recovery
-$(BIN)/seri_held_out_mean_true_configuration_recovery: montecarlo/seri_held_out_mean_true_configuration_recovery.c \
-    montecarlo/progress_file.h montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h \
-    montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(subst -O2,-O3,$(CFLAGS)) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
-mc-seri_held_out_mean_true_configuration_recovery: $(BIN)/seri_held_out_mean_true_configuration_recovery | out/montecarlo
-	./$(BIN)/seri_held_out_mean_true_configuration_recovery
 
 # The bias-corrected experiment of docs/bias_expansion_requirements.md, on
 # et_al's lp/lp_bias.h. BIAS_EXPANSION_ROWS chooses the rows of every horizon's
@@ -549,73 +515,6 @@ mc-$(1)_true_configuration_recovery: $(BIN)/$(1)_true_configuration_recovery | o
 endef
 $(eval $(call grid_loss_mode_target,naive,NAIVE))
 $(eval $(call grid_loss_mode_target,adjusted,ADJUSTED))
-
-# The same grid with the loss left uncorrected, the plain squared error and
-# et_al's seri_mcs, so the two differ only in the correction. -O3 and its own
-# rule for the same reasons.
-.PHONY: mc-seri_uncorrected_true_configuration_recovery
-$(BIN)/seri_uncorrected_true_configuration_recovery: montecarlo/seri_uncorrected_true_configuration_recovery.c montecarlo/progress_file.h \
-    montecarlo/recovery_loss.h montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) \
-    $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(subst -O2,-O3,$(CFLAGS)) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
-mc-seri_uncorrected_true_configuration_recovery: $(BIN)/seri_uncorrected_true_configuration_recovery | out/montecarlo
-	./$(BIN)/seri_uncorrected_true_configuration_recovery
-
-# The bootstrap grid with the loss left uncorrected, the plain squared error
-# and MCS_TR at 2000 resamples, so it differs from true_configuration_recovery
-# only in the correction. -O3 and its own rule for the same reasons.
-.PHONY: mc-uncorrected_true_configuration_recovery
-$(BIN)/uncorrected_true_configuration_recovery: montecarlo/uncorrected_true_configuration_recovery.c montecarlo/progress_file.h \
-    montecarlo/recovery_loss.h montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) \
-    $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(subst -O2,-O3,$(CFLAGS)) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
-mc-uncorrected_true_configuration_recovery: $(BIN)/uncorrected_true_configuration_recovery | out/montecarlo
-	./$(BIN)/uncorrected_true_configuration_recovery
-
-# The comparison of the two bootstrap grids is the Seri comparison's program
-# pointed at their files.
-.PHONY: mc-corrected_against_uncorrected_grid
-$(BIN)/corrected_against_uncorrected_grid: montecarlo/seri_corrected_against_uncorrected_grid.c \
-    montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(CFLAGS) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) \
-	    -DCORRECTED_PATH='"out/montecarlo/true_configuration_recovery.csv.gz"' \
-	    -DUNCORRECTED_RESULT_PATH='"out/montecarlo/uncorrected_true_configuration_recovery.csv.gz"' \
-	    -DUNCORRECTED_PROGRESS_PATH='"out/montecarlo/uncorrected_true_configuration_recovery_progress.csv"' \
-	    -DREPORT_PATH='"out/montecarlo/corrected_against_uncorrected_grid_report.txt"' $< -o $@ $(ETAL_LIBS)
-mc-corrected_against_uncorrected_grid: $(BIN)/corrected_against_uncorrected_grid | out/montecarlo
-	./$(BIN)/corrected_against_uncorrected_grid
-
-# The same program comparing the two confidence sets on the corrected loss:
-# the Seri grid against the bootstrap grid, over the benchmarks both hold, so
-# it can run while the bootstrap grid is still going.
-.PHONY: mc-seri_against_bootstrap_grid
-$(BIN)/seri_against_bootstrap_grid: montecarlo/seri_corrected_against_uncorrected_grid.c \
-    montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(CFLAGS) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) \
-	    -DCORRECTED_PATH='"out/montecarlo/seri_held_out_mean_true_configuration_recovery_100_mean_runs.csv.gz"' \
-	    -DUNCORRECTED_RESULT_PATH='"out/montecarlo/true_configuration_recovery.csv.gz"' \
-	    -DUNCORRECTED_PROGRESS_PATH='"out/montecarlo/true_configuration_recovery_progress.csv"' \
-	    -DCORRECTED_LABEL='"Seri"' -DUNCORRECTED_LABEL='"bootstrap"' \
-	    -DREPORT_PATH='"out/montecarlo/seri_against_bootstrap_grid_report.txt"' $< -o $@ $(ETAL_LIBS)
-mc-seri_against_bootstrap_grid: $(BIN)/seri_against_bootstrap_grid | out/montecarlo
-	./$(BIN)/seri_against_bootstrap_grid
-
-# The same program comparing the two corrected Seri grids: the mean response
-# taken from all runs against the mean taken from the last 100 runs, over the
-# benchmarks both hold (runs 0 to 899).
-.PHONY: old-seri_full_sample_mean_against_held_out_mean_grid
-$(BIN)/seri_full_sample_mean_against_held_out_mean_grid: montecarlo/seri_corrected_against_uncorrected_grid.c \
-    montecarlo/response_cache.h $(HEADERS) $(APPLICATION_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
-	$(CC) $(CFLAGS) -DMAT_DOUBLE -fopenmp $(ETAL_CFLAGS) $(INCLUDES) \
-	    -DCORRECTED_PATH='"out/old/montecarlo_full_sample_mean_seri/seri_true_configuration_recovery.csv.gz"' \
-	    -DUNCORRECTED_RESULT_PATH='"out/montecarlo/seri_held_out_mean_true_configuration_recovery_100_mean_runs.csv.gz"' \
-	    -DUNCORRECTED_PROGRESS_PATH='"out/montecarlo/seri_held_out_mean_true_configuration_recovery_100_mean_runs_progress.csv"' \
-	    -DCORRECTED_LABEL='"full-sample mean"' -DUNCORRECTED_LABEL='"held-out mean"' \
-	    -DREPORT_PATH='"out/old/montecarlo_full_sample_mean_seri/seri_full_sample_mean_against_held_out_mean_grid_report.txt"' \
-	    $< -o $@ $(ETAL_LIBS)
-old-seri_full_sample_mean_against_held_out_mean_grid: $(BIN)/seri_full_sample_mean_against_held_out_mean_grid \
-    | out/old/montecarlo_full_sample_mean_seri
-	./$(BIN)/seri_full_sample_mean_against_held_out_mean_grid
 
 # The four grids over the models the grids of montecarlo/ leave out, one folder
 # of old/ per group: state 1 and state 2 on their own (prefix single_state_,

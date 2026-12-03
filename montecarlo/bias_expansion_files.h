@@ -49,7 +49,7 @@ entry (k (hor + 1) + h) K + j for variable k, horizon h and shock j; the
 state-dependent vector is state 1's followed by state 2's. The reference runs
 are the last REFERENCE_RUNS of every configuration, runs 900 to 999; the
 benchmark runs and the rows of the confidence sets are runs 0 to 899, the split
-of montecarlo/seri_held_out_mean_true_configuration_recovery.c.
+of the adjusted Seri grid.
 */
 
 #include "applications/lp_system.h"

@@ -1,13 +1,13 @@
 /*
-The true configuration recovery grid of
-montecarlo/seri_held_out_mean_true_configuration_recovery.c under loss (3.3)
-of docs/bias_expansion_requirements.md (montecarlo/bias_corrected_loss.h):
-the variance term removed, each configuration's responses less its simulation
-bias, and the benchmark's responses less their own bias from the circular
-block bootstrap of the benchmark's series
-(montecarlo/lp_benchmark_bias.c).
+The Seri true configuration recovery grids: does the model confidence set
+hold the configuration a benchmark run was simulated from? By default the
+grid under loss (3.3) of docs/bias_expansion_requirements.md
+(montecarlo/bias_corrected_loss.h): the variance term removed, each
+configuration's responses less its simulation bias, and the benchmark's
+responses less their own bias from the circular block bootstrap of the
+benchmark's series (montecarlo/lp_benchmark_bias.c).
 
-Everything else is the held-out-mean grid's: the reference runs are the last
+The reference runs are the last
 REFERENCE_RUNS = 100 of every configuration (runs 900 to 999), which give the
 mean response and the simulation bias and nothing else; the benchmarks are
 runs 0 to 899 of every configuration; the benchmark's run index is held out of
@@ -40,22 +40,22 @@ whichever machine computes it, up to the BLAS of that machine.
 
 The same program is the adjusted and the naive grid, by the build setting
 GRID_LOSS (make bin/adjusted_true_configuration_recovery and
-bin/naive_true_configuration_recovery). Adjusted: both biases at zero, which is
-the loss of montecarlo/seri_held_out_mean_true_configuration_recovery.c. Naive:
-the variance term at zero as well, no reference runs, every run a benchmark and
-every other run a loss row, which is the loss of
-montecarlo/seri_uncorrected_true_configuration_recovery.c. Both read the
-grids' own per-horizon response caches, a worker its copy under
-out/montecarlo/sweep_grid_response_cache relative to its working directory, and
-write the files those two programs wrote. On runs 0 and 1 of the first 40
-configurations both reproduced those programs' rows exactly
-(out/montecarlo/grid_loss_modes_check/).
+bin/naive_true_configuration_recovery). Adjusted: both biases at zero, so the
+squared error less the variance term, with each configuration's mean response
+from its reference runs. Naive: the variance term at zero as well, the plain
+squared error, no reference runs, every run a benchmark and every other run a
+loss row. Both read the grids' own per-horizon response caches, a worker its
+copy under out/montecarlo/sweep_grid_response_cache relative to its working
+directory. On runs 0 and 1 of the first 40 configurations both reproduced
+exactly the rows of the single-machine programs they replaced
+(out/montecarlo/grid_loss_modes_check/; the programs are in the git history).
 
-Resumable at benchmark granularity: rows go to
-true_configuration_recovery_progress.csv in the setting's directory,
-compressed to true_configuration_recovery.csv.gz there when every benchmark of
-both models is done. Columns are those of the held-out-mean grid; the model
-label carries _common_rows on common rows.
+Resumable at benchmark granularity: rows go to <stem>_progress.csv,
+compressed to <stem>.csv.gz when every benchmark of both models is done. The
+stem is GRID_OUTPUT_STEM, by default true_configuration_recovery in the
+setting's directory for the bias-corrected grid and the paths
+montecarlo/recovery_report.c reads for the other two. The model label carries
+_common_rows on common rows.
 */
 
 #define _DEFAULT_SOURCE

@@ -4,7 +4,7 @@
 /*
 Every simulated run's impulse responses under one auxiliary model, held in
 memory as float32 so a loss matrix against any benchmark is one pass over it.
-Read by montecarlo/true_configuration_recovery.c through
+Read by montecarlo/bias_corrected_true_configuration_recovery.c through
 montecarlo/recovery_loss.h, and by the discarded naive-loss programs under
 old/naive_mae_loss/montecarlo/.
 

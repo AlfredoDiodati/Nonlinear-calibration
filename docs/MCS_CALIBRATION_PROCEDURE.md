@@ -27,7 +27,7 @@ sections below give the reasons and the settings.
 
 ## Status: the empirical validation is behind the Monte Carlo
 
-The Monte Carlo runs this procedure, `montecarlo/true_configuration_recovery.c`.
+The Monte Carlo ran this procedure in `montecarlo/true_configuration_recovery.c`, since removed (in the git history).
 The empirical validation on the US data does not yet, and will be brought up
 to date once the Monte Carlo is finished. Both ran earlier with the naive loss, the mean
 absolute error between response vectors with no variance correction; that
