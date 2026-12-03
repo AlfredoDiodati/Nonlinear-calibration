@@ -130,12 +130,13 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
     by_contra hc
     push Not at hc
     obtain ⟨⟨⟨hA, hMω⟩, hs⟩, hclose⟩ := hc
+    have hA' : ‖Ainv T ω‖ ≤ K1' := hA.trans (le_max_left _ _)
+    have hM' : M T ω ≤ K2' := hMω.trans (le_max_left _ _)
+    have hs' : Real.sqrt T * ‖s T ω β0‖ ≤ K3' := hs.trans (le_max_left _ _)
     have hball : βhat T ω ∈ Metric.ball β0 ρ := by
       rw [Metric.mem_ball, dist_eq_norm]
       exact lt_of_lt_of_le hclose ((min_le_left _ _).trans (by linarith))
     have hsmall : ‖Ainv T ω‖ * M T ω * ‖βhat T ω - β0‖ ≤ 1 / 2 := by
-      have hA' : ‖Ainv T ω‖ ≤ K1' := hA.trans (le_max_left _ _)
-      have hM' : M T ω ≤ K2' := hMω.trans (le_max_left _ _)
       have hη' : ‖βhat T ω - β0‖ ≤ 1 / (2 * K1' * K2') := hclose.le.trans (min_le_right _ _)
       calc ‖Ainv T ω‖ * M T ω * ‖βhat T ω - β0‖ ≤ K1' * K2' * (1 / (2 * K1' * K2')) := by
             gcongr
@@ -143,8 +144,6 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
         _ = 1 / 2 := by field_simp
     have hcore := root_error_bound (s T ω) β0 (βhat T ω) (hM0 T ω) (Ainv T ω) (hdiff T ω)
       (hlip T ω) (hinv T ω) hball (hroot T ω) hsmall
-    have hA' : ‖Ainv T ω‖ ≤ K1' := hA.trans (le_max_left _ _)
-    have hs' : Real.sqrt T * ‖s T ω β0‖ ≤ K3' := hs.trans (le_max_left _ _)
     have : Real.sqrt T * ‖βhat T ω - β0‖ ≤ 2 * K1' * K3' := by
       calc Real.sqrt T * ‖βhat T ω - β0‖ ≤ Real.sqrt T * (2 * ‖Ainv T ω‖ * ‖s T ω β0‖) :=
             mul_le_mul_of_nonneg_left hcore (Real.sqrt_nonneg _)

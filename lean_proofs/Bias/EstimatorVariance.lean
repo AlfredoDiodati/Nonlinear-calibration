@@ -38,19 +38,14 @@ theorem moment_of_linear_bound (D S : ℕ → Ω → Fin p → ℝ) (hD : ∀ T,
     (hSint : ∀ T, Integrable (fun ω => ‖S T ω‖ ^ q) P) (hSC : ∀ T, ∫ ω, ‖S T ω‖ ^ q ∂P ≤ C) :
     ∀ T, Integrable (fun ω => ‖D T ω‖ ^ q) P ∧ ∫ ω, ‖D T ω‖ ^ q ∂P ≤ c ^ q * C := by
   intro T
-  have hpt : ∀ ω, ‖D T ω‖ ^ q ≤ c ^ q * ‖S T ω‖ ^ q := fun ω => by
-    rw [← Real.mul_rpow hc (norm_nonneg _)]
-    exact Real.rpow_le_rpow (norm_nonneg _) (hDS T ω) hq
-  have hmeas : AEStronglyMeasurable (fun ω => ‖D T ω‖ ^ q) P :=
-    ((hD T).norm.pow_const q).aestronglyMeasurable
-  have hint : Integrable (fun ω => ‖D T ω‖ ^ q) P :=
-    ((hSint T).const_mul (c ^ q)).mono' hmeas (Eventually.of_forall fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) q)]; exact hpt ω)
-  refine ⟨hint, ?_⟩
-  calc ∫ ω, ‖D T ω‖ ^ q ∂P ≤ ∫ ω, c ^ q * ‖S T ω‖ ^ q ∂P :=
-        integral_mono hint ((hSint T).const_mul _) hpt
-    _ = c ^ q * ∫ ω, ‖S T ω‖ ^ q ∂P := integral_const_mul _ _
-    _ ≤ c ^ q * C := mul_le_mul_of_nonneg_left (hSC T) (Real.rpow_nonneg hc q)
+  -- ||D||^q <= (c ||S||)^q = c^q ||S||^q.
+  obtain ⟨hint, hle⟩ := integrable_of_nonneg_le ((hD T).norm.pow_const q)
+    ((hSint T).const_mul (c ^ q)) (fun ω => Real.rpow_nonneg (norm_nonneg _) q) fun ω => by
+      rw [← Real.mul_rpow hc (norm_nonneg _)]
+      exact Real.rpow_le_rpow (norm_nonneg _) (hDS T ω) hq
+  refine ⟨hint, hle.trans ?_⟩
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left (hSC T) (Real.rpow_nonneg hc q)
 
 variable (U D : ℕ → Ω → Fin p → ℝ) (hU : ∀ T, Measurable (U T)) (hD : ∀ T, Measurable (D T))
   {q C : ℝ} (hq : 2 < q)
@@ -65,19 +60,21 @@ theorem measurable_coord {V : ℕ → Ω → Fin p → ℝ} (hV : ∀ T, Measura
     (a : Fin p) : Measurable fun ω => V T ω a :=
   (measurable_pi_apply a).comp (hV T)
 
+/-- |v_a|^q <= ||v||^q in the sup norm. -/
+theorem coord_rpow_le (v : Fin p → ℝ) (a : Fin p) {q : ℝ} (hq : 0 ≤ q) :
+    |v a| ^ q ≤ ‖v‖ ^ q :=
+  Real.rpow_le_rpow (abs_nonneg _) (by simpa [Real.norm_eq_abs] using norm_le_pi_norm v a) hq
+
 omit [IsProbabilityMeasure P] in
 /-- A moment bound on ||V|| bounds the same moment of each coordinate, |V_a| <= ||V||. -/
 theorem coord_moment {V : ℕ → Ω → Fin p → ℝ} (hV : ∀ T, Measurable (V T)) {q C : ℝ}
     (hq : 0 ≤ q) (hint : ∀ T, Integrable (fun ω => ‖V T ω‖ ^ q) P)
     (hC : ∀ T, ∫ ω, ‖V T ω‖ ^ q ∂P ≤ C) (T : ℕ) (a : Fin p) :
     Integrable (fun ω => |V T ω a| ^ q) P ∧ ∫ ω, |V T ω a| ^ q ∂P ≤ C := by
-  have hpt : ∀ ω, |V T ω a| ^ q ≤ ‖V T ω‖ ^ q := fun ω =>
-    Real.rpow_le_rpow (abs_nonneg _) (by simpa [Real.norm_eq_abs] using norm_le_pi_norm (V T ω) a) hq
-  have hi : Integrable (fun ω => |V T ω a| ^ q) P :=
-    (hint T).mono' ((measurable_abs_comp (measurable_coord hV T a)).pow_const q).aestronglyMeasurable
-      (Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) q)]; exact hpt ω)
-  exact ⟨hi, (integral_mono hi (hint T) hpt).trans (hC T)⟩
+  obtain ⟨hi, hle⟩ := integrable_of_nonneg_le
+    ((measurable_abs_comp (measurable_coord hV T a)).pow_const q) (hint T)
+    (fun ω => Real.rpow_nonneg (abs_nonneg _) q) fun ω => coord_rpow_le (V T ω) a hq
+  exact ⟨hi, hle.trans (hC T)⟩
 
 omit [IsProbabilityMeasure P] in
 /-- Convergence in probability of a random vector implies that of each coordinate. -/
@@ -91,40 +88,43 @@ theorem coord_tendstoInMeasure {V : ℕ → Ω → Fin p → ℝ} [IsFiniteMeasu
   simp only [Pi.zero_apply, sub_zero, Set.mem_ofPred_eq] at hω ⊢
   exact hω.trans (norm_le_pi_norm (V T ω) a)
 
+omit [IsProbabilityMeasure P] in
+include hUint hUC hDint hDC in
+/-- The common dominating function of both parts of B7, G_T = 2^r (||U_T||^q + ||D_T||^q):
+integrable, with E G_T <= 2^r (C + C). -/
+theorem dominating_moment (r : ℝ) (T : ℕ) :
+    Integrable (fun ω => 2 ^ r * (‖U T ω‖ ^ q + ‖D T ω‖ ^ q)) P ∧
+    ∫ ω, 2 ^ r * (‖U T ω‖ ^ q + ‖D T ω‖ ^ q) ∂P ≤ 2 ^ r * (C + C) := by
+  refine ⟨((hUint T).add (hDint T)).const_mul _, ?_⟩
+  rw [integral_const_mul, integral_add (hUint T) (hDint T)]
+  exact mul_le_mul_of_nonneg_left (add_le_add (hUC T) (hDC T)) (by positivity)
+
 include hU hD hq hUint hUC hDint hDC hconv hD0 in
 /-- B7, mean: sqrt(T) (E betahat_T - beta_0) -> 0, coordinate by coordinate. -/
 theorem B7_mean_tendsto_zero (a : Fin p) :
     Tendsto (fun T => ∫ ω, U T ω a ∂P) atTop (𝓝 0) := by
   have hq0 : 0 ≤ q := by linarith
-  obtain hUa := coord_moment hU hq0 hUint hUC
-  obtain hDa := coord_moment hD hq0 hDint hDC
-  -- W_T = U_a - D_a -> 0 in probability with E|W_T|^q <= 2^q (C + C).
+  -- W_T = U_a - D_a -> 0 in probability, and |W_T|^q <= 2^q (||U||^q + ||D||^q).
   have hWconv : TendstoInMeasure P (fun T ω => U T ω a - D T ω a) atTop 0 :=
     coord_tendstoInMeasure (V := fun T ω => U T ω - D T ω) hconv a
-  have hpt : ∀ T ω, |U T ω a - D T ω a| ^ q ≤ 2 ^ q * (|U T ω a| ^ q + |D T ω a| ^ q) :=
-    fun T ω => (Real.rpow_le_rpow (abs_nonneg _) (abs_sub _ _) hq0).trans
-      (rpow_add_le_two_rpow _ _ q (abs_nonneg _) (abs_nonneg _) hq0)
   have hWmeas : ∀ T, Measurable fun ω => U T ω a - D T ω a :=
     fun T => (measurable_coord hU T a).sub (measurable_coord hD T a)
-  have hWint : ∀ T, Integrable (fun ω => |U T ω a - D T ω a| ^ q) P := fun T =>
-    (((hUa T a).1.add (hDa T a).1).const_mul (2 ^ q)).mono'
-      ((measurable_abs_comp (hWmeas T)).pow_const q).aestronglyMeasurable (Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) q)]; exact hpt T ω)
-  have hWC : ∀ T, ∫ ω, |U T ω a - D T ω a| ^ q ∂P ≤ 2 ^ q * (C + C) := fun T => by
-    calc ∫ ω, |U T ω a - D T ω a| ^ q ∂P
-        ≤ ∫ ω, 2 ^ q * (|U T ω a| ^ q + |D T ω a| ^ q) ∂P :=
-          integral_mono (hWint T) (((hUa T a).1.add (hDa T a).1).const_mul _) (hpt T)
-      _ = 2 ^ q * (∫ ω, |U T ω a| ^ q ∂P + ∫ ω, |D T ω a| ^ q ∂P) := by
-          rw [integral_const_mul, integral_add (hUa T a).1 (hDa T a).1]
-      _ ≤ 2 ^ q * (C + C) := by
-          gcongr
-          · exact (hUa T a).2
-          · exact (hDa T a).2
-  have hlim := tendsto_integral_of_tendstoInMeasure hWmeas hWconv (by linarith) hWint hWC
+  have hW := fun T => integrable_of_nonneg_le ((measurable_abs_comp (hWmeas T)).pow_const q)
+    (dominating_moment U D hUint hUC hDint hDC q T).1
+    (fun ω => Real.rpow_nonneg (abs_nonneg _) q) fun ω =>
+      (Real.rpow_le_rpow (abs_nonneg _) (abs_sub _ _) hq0).trans
+        ((rpow_add_le_two_rpow _ _ q (abs_nonneg _) (abs_nonneg _) hq0).trans
+          (mul_le_mul_of_nonneg_left
+            (add_le_add (coord_rpow_le (U T ω) a hq0) (coord_rpow_le (D T ω) a hq0))
+            (by positivity)))
+  have hlim := tendsto_integral_of_tendstoInMeasure hWmeas hWconv (by linarith)
+    (fun T => (hW T).1) fun T => (hW T).2.trans (dominating_moment U D hUint hUC hDint hDC q T).2
   -- E U_a = E(U_a - D_a) + E D_a and E D_a = 0.
   refine hlim.congr fun T => ?_
-  have hUi := integrable_of_rpow_moment (measurable_coord hU T a) (by linarith) (hUa T a).1
-  have hDi := integrable_of_rpow_moment (measurable_coord hD T a) (by linarith) (hDa T a).1
+  have hUi := integrable_of_rpow_moment (measurable_coord hU T a) (by linarith)
+    (coord_moment hU hq0 hUint hUC T a).1
+  have hDi := integrable_of_rpow_moment (measurable_coord hD T a) (by linarith)
+    (coord_moment hD hq0 hDint hDC T a).1
   rw [integral_sub hUi hDi, hD0 T a, sub_zero]
 
 /-- (x^2)^(q/2) = x^q for x >= 0. -/
@@ -140,6 +140,7 @@ theorem coord_product_moment {V : ℕ → Ω → Fin p → ℝ} (hV : ∀ T, Mea
     (hq : 0 ≤ q) (hint : ∀ T, Integrable (fun ω => ‖V T ω‖ ^ q) P) (T : ℕ) (a b : Fin p) :
     (∀ ω, |V T ω a * V T ω b| ^ (q / 2) ≤ ‖V T ω‖ ^ q) ∧
     Integrable (fun ω => |V T ω a * V T ω b| ^ (q / 2)) P := by
+  -- |V_a V_b| <= ||V||^2, and (||V||^2)^(q/2) = ||V||^q.
   have hpt : ∀ ω, |V T ω a * V T ω b| ^ (q / 2) ≤ ‖V T ω‖ ^ q := fun ω => by
     have ha : |V T ω a| ≤ ‖V T ω‖ := by simpa [Real.norm_eq_abs] using norm_le_pi_norm (V T ω) a
     have hb : |V T ω b| ≤ ‖V T ω‖ := by simpa [Real.norm_eq_abs] using norm_le_pi_norm (V T ω) b
@@ -147,10 +148,9 @@ theorem coord_product_moment {V : ℕ → Ω → Fin p → ℝ} (hV : ∀ T, Mea
       rw [abs_mul, sq]; exact mul_le_mul ha hb (abs_nonneg _) (norm_nonneg _)
     rw [← sq_rpow_half (‖V T ω‖) q (norm_nonneg _)]
     exact Real.rpow_le_rpow (abs_nonneg _) hab (by linarith)
-  refine ⟨hpt, (hint T).mono' ?_ (Eventually.of_forall fun ω => ?_)⟩
-  · exact ((measurable_abs_comp ((measurable_coord hV T a).mul (measurable_coord hV T b))).pow_const
-      (q / 2)).aestronglyMeasurable
-  · rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]; exact hpt ω
+  exact ⟨hpt, (integrable_of_nonneg_le
+    ((measurable_abs_comp ((measurable_coord hV T a).mul (measurable_coord hV T b))).pow_const _)
+    (hint T) (fun ω => Real.rpow_nonneg (abs_nonneg _) _) hpt).1⟩
 
 include hU hD hq hUint hUC hDint hDC hconv hD0 in
 /-- B7, eq. (3.9): T (Var(betahat_T) - Sigma_T) -> 0 entrywise, written as
@@ -179,32 +179,18 @@ theorem B7_variance (a b : Fin p) :
   -- Moment of order q/2 > 1: |W|^(q/2) <= 2^(q/2) (||U||^q + ||D||^q).
   have hUp := coord_product_moment hU hq0 hUint
   have hDp := coord_product_moment hD hq0 hDint
-  have hpt : ∀ T ω, |U T ω a * U T ω b - D T ω a * D T ω b| ^ (q / 2)
-      ≤ 2 ^ (q / 2) * (‖U T ω‖ ^ q + ‖D T ω‖ ^ q) := fun T ω => by
-    calc |U T ω a * U T ω b - D T ω a * D T ω b| ^ (q / 2)
-        ≤ (|U T ω a * U T ω b| + |D T ω a * D T ω b|) ^ (q / 2) :=
-          Real.rpow_le_rpow (abs_nonneg _) (abs_sub _ _) (by linarith)
-      _ ≤ 2 ^ (q / 2) * (|U T ω a * U T ω b| ^ (q / 2) + |D T ω a * D T ω b| ^ (q / 2)) :=
-          rpow_add_le_two_rpow _ _ _ (abs_nonneg _) (abs_nonneg _) (by linarith)
-      _ ≤ 2 ^ (q / 2) * (‖U T ω‖ ^ q + ‖D T ω‖ ^ q) := by
-          gcongr
-          · exact (hUp T a b).1 ω
-          · exact (hDp T a b).1 ω
   have hWmeas : ∀ T, Measurable fun ω => U T ω a * U T ω b - D T ω a * D T ω b := fun T =>
     ((measurable_coord hU T a).mul (measurable_coord hU T b)).sub
       ((measurable_coord hD T a).mul (measurable_coord hD T b))
-  have hWint : ∀ T, Integrable (fun ω => |U T ω a * U T ω b - D T ω a * D T ω b| ^ (q / 2)) P :=
-    fun T => (((hUint T).add (hDint T)).const_mul (2 ^ (q / 2))).mono'
-      ((measurable_abs_comp (hWmeas T)).pow_const _).aestronglyMeasurable (Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]; exact hpt T ω)
-  have hWC : ∀ T, ∫ ω, |U T ω a * U T ω b - D T ω a * D T ω b| ^ (q / 2) ∂P
-      ≤ 2 ^ (q / 2) * (C + C) := fun T => by
-    calc _ ≤ ∫ ω, 2 ^ (q / 2) * (‖U T ω‖ ^ q + ‖D T ω‖ ^ q) ∂P :=
-          integral_mono (hWint T) (((hUint T).add (hDint T)).const_mul _) (hpt T)
-      _ = 2 ^ (q / 2) * (∫ ω, ‖U T ω‖ ^ q ∂P + ∫ ω, ‖D T ω‖ ^ q ∂P) := by
-          rw [integral_const_mul, integral_add (hUint T) (hDint T)]
-      _ ≤ 2 ^ (q / 2) * (C + C) := by gcongr <;> simp_all
-  have hlimW := tendsto_integral_of_tendstoInMeasure hWmeas hWconv hq1 hWint hWC
+  have hW := fun T => integrable_of_nonneg_le ((measurable_abs_comp (hWmeas T)).pow_const (q / 2))
+    (dominating_moment U D hUint hUC hDint hDC (q / 2) T).1
+    (fun ω => Real.rpow_nonneg (abs_nonneg _) _) fun ω =>
+      (Real.rpow_le_rpow (abs_nonneg _) (abs_sub _ _) (by linarith)).trans
+        ((rpow_add_le_two_rpow _ _ _ (abs_nonneg _) (abs_nonneg _) (by linarith)).trans
+          (mul_le_mul_of_nonneg_left (add_le_add ((hUp T a b).1 ω) ((hDp T a b).1 ω))
+            (by positivity)))
+  have hlimW := tendsto_integral_of_tendstoInMeasure hWmeas hWconv hq1 (fun T => (hW T).1)
+    fun T => (hW T).2.trans (dominating_moment U D hUint hUC hDint hDC (q / 2) T).2
   -- E W_T = E[U_a U_b] - E[D_a D_b], and E[U_a] E[U_b] -> 0 by the mean part.
   have hprod := (B7_mean_tendsto_zero U D hU hD hq hUint hUC hDint hDC hconv hD0 a).mul
     (B7_mean_tendsto_zero U D hU hD hq hUint hUC hDint hDC hconv hD0 b)

@@ -66,10 +66,14 @@ set_option pp.all true
 #print axioms Bias.moment_of_linear_bound
 #check @Bias.measurable_coord
 #print axioms Bias.measurable_coord
+#check @Bias.coord_rpow_le
+#print axioms Bias.coord_rpow_le
 #check @Bias.coord_moment
 #print axioms Bias.coord_moment
 #check @Bias.coord_tendstoInMeasure
 #print axioms Bias.coord_tendstoInMeasure
+#check @Bias.dominating_moment
+#print axioms Bias.dominating_moment
 #check @Bias.B7_mean_tendsto_zero
 #print axioms Bias.B7_mean_tendsto_zero
 #check @Bias.sq_rpow_half
@@ -134,6 +138,8 @@ set_option pp.all true
 #print axioms Bias.rpow_add_le_two_rpow
 #check @Bias.integrable_of_rpow_moment
 #print axioms Bias.integrable_of_rpow_moment
+#check @Bias.integrable_of_nonneg_le
+#print axioms Bias.integrable_of_nonneg_le
 #check @Bias.boundedInProbability_of_moment
 #print axioms Bias.boundedInProbability_of_moment
 #check @Bias.tendstoInMeasure_add

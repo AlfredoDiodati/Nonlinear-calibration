@@ -58,6 +58,15 @@ theorem integrable_of_rpow_moment {f : Ω → ℝ} (hf : Measurable f) {q : ℝ}
     rw [Real.rpow_one] at this
     linarith
 
+omit [IsProbabilityMeasure P] in
+/-- A measurable f with 0 <= f <= g for an integrable g is integrable, with E f <= E g. -/
+theorem integrable_of_nonneg_le {f g : Ω → ℝ} (hf : Measurable f) (hg : Integrable g P)
+    (h0 : ∀ ω, 0 ≤ f ω) (hle : ∀ ω, f ω ≤ g ω) :
+    Integrable f P ∧ ∫ ω, f ω ∂P ≤ ∫ ω, g ω ∂P := by
+  have hi : Integrable f P := hg.mono' hf.aestronglyMeasurable
+    (Eventually.of_forall fun ω => by rw [Real.norm_of_nonneg (h0 ω)]; exact hle ω)
+  exact ⟨hi, integral_mono hi hg hle⟩
+
 /-- Markov: a nonnegative sequence with sup_T E X_T^q finite, q > 0, is O_p(1). -/
 theorem boundedInProbability_of_moment (X : ℕ → Ω → ℝ) (hX0 : ∀ T ω, 0 ≤ X T ω) {q C : ℝ}
     (hq : 0 < q) (hint : ∀ T, Integrable (fun ω => X T ω ^ q) P)
@@ -184,11 +193,12 @@ theorem tendsto_integral_of_tendstoInMeasure {W : ℕ → Ω → ℝ} (hW : ∀ 
   filter_upwards [hev] with T hT
   have hset : MeasurableSet {ω | η ≤ |W T ω|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp (hW T))
+  -- The truncation term as a function of omega: M on the event {|W_T| >= eta}.
+  have hfun : (fun ω => {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|))
+      = {ω | η ≤ |W T ω|}.indicator (fun _ => M) := by
+    ext ω; simp [Set.indicator]
   have hind : Integrable (fun ω => {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|)) P := by
-    have : (fun ω => {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|))
-        = {ω | η ≤ |W T ω|}.indicator (fun _ => M) := by
-      ext ω; simp [Set.indicator]
-    rw [this]; exact (integrable_const M).indicator hset
+    rw [hfun]; exact (integrable_const M).indicator hset
   have hηind : Integrable (fun ω => η + {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|)) P :=
     (integrable_const η).add hind
   have htailint : Integrable (fun ω => |W T ω| ^ r / M ^ (r - 1)) P := (hint T).div_const _
@@ -198,10 +208,7 @@ theorem tendsto_integral_of_tendstoInMeasure {W : ℕ → Ω → ℝ} (hW : ∀ 
       (fun ω => le_truncation_bound (|W T ω|) η M r (abs_nonneg _) (by positivity) hM hr.le)
   have hindval : ∫ ω, {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|) ∂P
       = P.real {ω | η ≤ |W T ω|} * M := by
-    have : (fun ω => {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|))
-        = {ω | η ≤ |W T ω|}.indicator (fun _ => M) := by
-      ext ω; simp [Set.indicator]
-    rw [this, integral_indicator_const M hset, smul_eq_mul]
+    rw [hfun, integral_indicator_const M hset, smul_eq_mul]
   rw [integral_add hηind htailint, integral_add (integrable_const η) hind, integral_const,
     hindval, integral_div, hMpow] at hbound
   simp only [probReal_univ, smul_eq_mul, one_mul] at hbound
