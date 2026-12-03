@@ -243,7 +243,7 @@ The following conditions are to be verified for each CoP.
 - [ ] The simulated process is strictly stationary from $t = 0$, i.e. initial conditions are drawn from the stationary distribution. This gives $\mathbb E\,s_T(\beta_0) = 0$ for every $T$ (Bao and Ullah, 2007, eq. (1) and p. 652). Under a transient from arbitrary initial conditions, $\mathbb E\,\delta_1 \neq 0$ in general and the resulting bias is not identified from runs of length $T$.
 - [ ] The simulated process is ergodic.
 - [ ] The auxiliary model has no integrated or cointegrated directions, or $g$ does not depend to first order on the parameters of such directions. In those directions the normalized Hessian has a random limit and (5.1)–(5.3) fail.
-- [ ] $\hat\beta$ is consistent, as assumed in Rilstone et al. (1996, p. 374) and Bao and Ullah (2007, p. 652). $\sqrt T$-consistency then follows (Proposition D.1).
+- [ ] $\hat\beta$ is consistent, as assumed in Rilstone et al. (1996, p. 374) and Bao and Ullah (2007, p. 652). $\sqrt T$-consistency then follows (Proposition D.1, which also uses Assumption C).
 
 ### 7.2 Assumptions A–C of Rilstone et al. (1996, p. 374), with $s \ge 2$
 
@@ -259,8 +259,10 @@ For some $\varepsilon > 0$:
 - [ ] $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$. By Yokoyama (1980, Theorem 1) with $r = 2+\varepsilon$, this holds if the process is strong mixing with coefficients $\alpha(i)$, the components of $q_t(\beta_0)$ have finite moments of order $2+\varepsilon+\delta$ for some $\delta > 0$, and $\sum_{i\ge0}(i+1)^{\varepsilon/2}\alpha(i)^{\delta/(2+\varepsilon+\delta)} < \infty$.
 - [ ] $\sup_T \mathbb E\|\sqrt T(\hat\beta - \beta_0)\|^{2+\varepsilon} < \infty$.
 - [ ] $\sup_T \mathbb E\|\sqrt T(H_T(\hat\beta) - H)\|^{2+\varepsilon} < \infty$.
+- [ ] $\sup_T \mathbb E\|\sqrt T(H_T(\beta_0) - H)\|^{2+\varepsilon} < \infty$. For OLS this is the bound on $\sqrt T(H_T(\hat\beta) - H)$, since $H_T$ does not depend on $\beta$.
+- [ ] $R_T(\hat\beta)$ is uniformly integrable over $T$. For OLS it holds trivially, since $R_T = 0$.
 
-The last two conditions are needed because $\hat\Sigma$ and $\hat C$ are sample moments of $\hat\beta_m$ and $H_{T,m}(\hat\beta_m)$ and therefore estimate exact moments, whereas (5.9) is stated in terms of moments of the expansion.
+The conditions on $\hat\beta$ and $H_T$ are needed because $\hat\Sigma$ and $\hat C$ are sample moments of $\hat\beta_m$ and $H_{T,m}(\hat\beta_m)$ and therefore estimate exact moments, whereas (5.9) is stated in terms of moments of the expansion.
 
 ### 7.4 The map $g$
 
@@ -372,7 +374,7 @@ and (B.1) follows from (B.3) and (B.4). $\square$
 
 **Proposition C.1.** Under the assumptions of Section 7, (5.11) holds.
 
-*Proof.* By the argument of Proposition B.1 and Hölder's inequality, the bounds on $\sqrt T(\hat\beta - \beta_0)$ and $\sqrt T(H_T(\hat\beta) - H)$ make $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$ uniformly integrable, so the exact covariance (5.6) equals its approximate counterpart in (A.1) up to $o(T^{-1})$. Write
+*Proof.* By Hölder's inequality, the $L^{2+\varepsilon}$ bounds on $\sqrt T(\hat\beta - \beta_0)$, $\sqrt T\delta_1$, $\sqrt T(H_T(\hat\beta) - H)$ and $\sqrt T(H_T(\beta_0) - H)$ bound $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$ and $T$ times the leading terms of (A.4) in $L^{1+\varepsilon/2}$, so both are uniformly integrable. Their difference tends to zero in probability by (A.4), and Vitali's convergence theorem gives that the exact covariance (5.6) equals its approximate counterpart in (A.1) up to $o(T^{-1})$. Write
 
 $$b = F(\beta_0, H, R, C, \Sigma) + o\!\left(T^{-1}\right) \tag{C.1}$$
 
@@ -382,25 +384,29 @@ $$F(\beta, H, R, C, \Sigma) = \nabla g(\beta)'H^{-1}\left(\tfrac12 R\circ\Sigma 
 
 so that $\hat b = F(\bar\beta, \hat H, \hat R, \hat C, \hat\Sigma)$. $F$ is linear in $(C, \Sigma)$ and smooth in $(\beta, H, R)$ near the true values. Since $C, \Sigma = O(T^{-1})$, the derivatives of $F$ with respect to $(\beta, H, R)$ are $O(T^{-1})$ and those with respect to $(C, \Sigma)$ are $O(1)$.
 
-The plug-in errors are as follows. $\bar\beta - \beta_0$ has mean $O(T^{-1})$ and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat H - H$ has mean $O(T^{-1})$, because $\mathbb E[R\,\delta_1] = 0$ and the remainder in (A.2) is $O_p(T^{-1})$, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat R - R$ has mean $O(T^{-1/2})$, since Assumption C gives $|R_T(\hat\beta) - R_T(\beta_0)| \le \|\hat\beta - \beta_0\|\,\bar M_T$ without first-order cancellation, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat\Sigma$ and $\hat C$ are unbiased for the exact moments, which equal $\Sigma$ and $C$ up to $o(T^{-1})$ by Proposition B.1 and the first part of this proof; their Monte Carlo error is $O_p(M^{-1/2}T^{-1})$.
+The plug-in errors are as follows. The reference averages estimate exact moments, so each mean shift below is exact, not approximate. $\bar\beta - \beta_0$ has mean $o(T^{-1/2})$, by the proof of Proposition B.1, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat H - H$ has mean $O(T^{-1/2})$, from the bound on $\sqrt T(H_T(\hat\beta) - H)$, and Monte Carlo error $O_p((MT)^{-1/2})$. $\hat R - R$ has mean $o(1)$, since $R_T(\hat\beta) - R \to 0$ in probability (Assumption C, Proposition D.1 and $R_T(\beta_0) - R = O_p(T^{-1/2})$) and $R_T(\hat\beta)$ is uniformly integrable (Vitali), and Monte Carlo error $O_p(M^{-1/2})$. $\hat\Sigma$ and $\hat C$ are unbiased for the exact moments, which equal $\Sigma$ and $C$ up to $o(T^{-1})$ by Proposition B.1 and the first part of this proof; their Monte Carlo error is $O_p(M^{-1/2}T^{-1})$.
 
 A first-order expansion of $F$ yields contributions
 
-$$O\!\left(T^{-1}\right)\cdot O\!\left(T^{-1}\right) = O\!\left(T^{-2}\right) \tag{C.3}$$
+$$O\!\left(T^{-1}\right)\cdot O\!\left(T^{-1/2}\right) = O\!\left(T^{-3/2}\right) \tag{C.3}$$
 
 from $(\beta, H)$,
 
-$$O\!\left(T^{-1}\right)\cdot O\!\left(T^{-1/2}\right) = O\!\left(T^{-3/2}\right) \tag{C.4}$$
+$$O\!\left(T^{-1}\right)\cdot o(1) = o\!\left(T^{-1}\right) \tag{C.4}$$
 
 from $R$, and
 
 $$O(1)\cdot\left[o\!\left(T^{-1}\right) + O_p\!\left(M^{-1/2}T^{-1}\right)\right] \tag{C.5}$$
 
-from $(C, \Sigma)$. The Monte Carlo contributions of $(\beta, H, R)$ are $O_p(M^{-1/2}T^{-3/2})$ and products of errors are of smaller order. Collecting (C.1) and (C.3)–(C.5) gives (5.11). $\square$
+from $(C, \Sigma)$. The Monte Carlo contributions are $O_p(M^{-1/2}T^{-3/2})$ from $(\beta, H)$ and $O_p(M^{-1/2}T^{-1})$ from $R$, and products of errors are of smaller order. Collecting (C.1) and (C.3)–(C.5) gives (5.11). $\square$
 
 ## Appendix D. $\sqrt T$-consistency
 
-**Proposition D.1.** If $\hat\beta$ is consistent, $\mathbb E\,q_t(\beta_0) = 0$, Assumption B holds and $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then
+**Proposition D.1.** Let $N$ be a ball around $\beta_0$ on which $s_T$ is differentiable (Assumption A) and
+
+$$\left\|H_T(\beta) - H_T(\beta_0)\right\| \le \|\beta - \beta_0\|\,\bar M_T \quad \text{for } \beta \in N, \qquad \bar M_T = T^{-1}\textstyle\sum_t M_t,\ \ \mathbb E|M_t| \le C \tag{D.0}$$
+
+(Assumption C). If $\hat\beta$ is consistent, $\mathbb E\,q_t(\beta_0) = 0$, $H_T(\beta_0)^{-1} = O_p(1)$ (Assumption B at $\beta_0$) and $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then
 
 $$\hat\beta - \beta_0 = O_p\!\left(T^{-1/2}\right) \tag{D.1}$$
 
@@ -408,15 +414,17 @@ $$\hat\beta - \beta_0 = O_p\!\left(T^{-1/2}\right) \tag{D.1}$$
 
 $$P\!\left(\left\|\sqrt T s_T(\beta_0)\right\| > K\right) \le \frac{\sup_T \mathbb E\left\|\sqrt T s_T(\beta_0)\right\|^{2+\varepsilon}}{K^{2+\varepsilon}} \tag{D.2}$$
 
-so $s_T(\beta_0) = O_p(T^{-1/2})$. Since $s_T(\hat\beta) = 0$, the mean value theorem applied row by row gives points $\tilde\beta$ between $\hat\beta$ and $\beta_0$ with
+so $s_T(\beta_0) = O_p(T^{-1/2})$; likewise $P(\bar M_T > K) \le C/K$, so $\bar M_T = O_p(1)$. If $\hat\beta \in N$, the closed ball of radius $\|\hat\beta - \beta_0\|$ around $\beta_0$ lies in $N$, and on it (D.0) bounds $\|H_T(\beta) - H_T(\beta_0)\|$ by $\bar M_T\|\hat\beta - \beta_0\|$. The mean value inequality for vector-valued functions on a convex set then gives
 
-$$0 = s_T(\beta_0) + H_T(\tilde\beta)\,(\hat\beta - \beta_0) \tag{D.3}$$
+$$\left\|s_T(\hat\beta) - s_T(\beta_0) - H_T(\beta_0)(\hat\beta - \beta_0)\right\| \le \bar M_T\,\|\hat\beta - \beta_0\|^2 \tag{D.3}$$
 
-By consistency, $\tilde\beta$ lies in the neighbourhood of Assumption B with probability tending to one, so $H_T(\tilde\beta)^{-1} = O_p(1)$ and
+Since $s_T(\hat\beta) = 0$, writing $e$ for the vector inside the norm in (D.3), $\hat\beta - \beta_0 = -H_T(\beta_0)^{-1}(s_T(\beta_0) + e)$ and
 
-$$\hat\beta - \beta_0 = -H_T(\tilde\beta)^{-1}s_T(\beta_0) = O_p\!\left(T^{-1/2}\right) \tag{D.4}$$
+$$\|\hat\beta - \beta_0\| \le \|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\| + \|H_T(\beta_0)^{-1}\|\,\bar M_T\,\|\hat\beta - \beta_0\|^2 \tag{D.4}$$
 
-$\square$
+On the event $\{\hat\beta \in N,\ \|H_T(\beta_0)^{-1}\|\,\bar M_T\,\|\hat\beta - \beta_0\| \le 1/2\}$, whose probability tends to one because $\hat\beta - \beta_0 \to 0$ in probability while $\|H_T(\beta_0)^{-1}\|$ and $\bar M_T$ are $O_p(1)$, the last term of (D.4) is at most $\|\hat\beta - \beta_0\|/2$. Hence $\|\hat\beta - \beta_0\| \le 2\|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\| = O_p(T^{-1/2})$. $\square$
+
+Only $H_T(\beta_0)$ is inverted, so Assumption B is needed at $\beta_0$ alone. A mean value theorem applied row by row would instead give a matrix whose rows are $H_T$ at different points, which is not $H_T$ at any single point, and inverting it would require Assumption B uniformly over $N$. For OLS, $s_T$ is affine and the left side of (D.3) is zero. The proposition is checked in Lean (`lean_proofs/Bias/Consistency.lean`, `B9_root_T_consistency`).
 
 ## Appendix E. Exact-moment argument
 

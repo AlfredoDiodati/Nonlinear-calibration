@@ -10,9 +10,14 @@ Lean's standard axioms (propext, Classical.choice, Quot.sound), and no proof use
 - `Bias/FourthMoment.lean`: Section 2, moments of the reference mean ((2.5a), (2.5b)).
 - `Bias/BiasFormula.lean`: Section 3, bias of the simulated IRF (B2, B4, B5, B6).
 - `Bias/Bootstrap.lean`: Section 4, bias of the data IRF (DB1, DB2, DB3, (4.4)).
+- `Bias/StochasticOrder.lean`: O_p(1), Markov's inequality, products and sums of sequences
+  tending to zero in probability, and the uniform-integrability step used by B7. Not
+  specific to the model; Mathlib has no notion of bounded in probability.
+- `Bias/EstimatorVariance.lean`: Section 3, variance of the estimator (B7).
+- `Bias/Consistency.lean`: Section 3, root-T consistency (B9).
 - `checks/statement_dump.sh`: prints the full statement (`pp.all`) and the axioms of every
   def and theorem in `Bias/`, to `out/lean_proofs/checks/statement_dump.txt` by default.
-- `checks/compare_variants.sh`: times the four files under two versions of the sources,
+- `checks/compare_variants.sh`: times every file under two versions of the sources,
   alternating the versions and reversing their order every other round.
 
 ## Running
@@ -59,6 +64,12 @@ Bias/Bootstrap.lean
 - DB3: `DB3_score_at_estimate`, `sum_outer_eq_gram` (Hhat_d = X'X / n), `DB3_control_variate_ols`, `DB3_weighted_normal_equations`.
 - (4.4): `eq_4_4_vector`, `eq_4_4` (with the summand of (4.2) equal to g(beta*) - g(L*) for linear g).
 
+Bias/EstimatorVariance.lean
+- B7 (3.9): `B7_variance` (T (Var(betahat_T) - Sigma_T) -> 0 entrywise), `B7_mean_tendsto_zero` (sqrt(T) (E betahat_T - beta_0) -> 0); `moment_of_linear_bound` (moment of sqrt(T) delta_1 from that of sqrt(T) s_T(beta_0)).
+
+Bias/Consistency.lean
+- B9: `B9_root_T_consistency` (sqrt(T) ||betahat_T - beta_0|| = O_p(1)); `root_error_bound` (the deterministic step); `B9_lipschitz_constant_bounded` (Mbar_T = O_p(1) from E Mbar_T <= C).
+
 ## Assumptions the Lean statements make explicit
 
 - T6 unconditional mean: bhat independent of IR^{d*} (true because the reference runs are independent of the data), E bhat = b, finite second moment of bhat.
@@ -66,7 +77,9 @@ Bias/Bootstrap.lean
 - B2, B4: the expansion (1.1)-(1.3) and the identity (3.4) are hypotheses; (3.4) enters without its remainder.
 - DB2: only E*[W_tt] = 1 and sum_t q_t(betahat_d) = 0; no independence between bootstrap draws.
 - (4.4): X'X and X'WX invertible for the given draw.
+- B7: sup_T E||sqrt(T)(betahat_T - beta_0)||^q and sup_T E||sqrt(T) delta_1||^q finite for some q > 2, sqrt(T)(betahat_T - beta_0) - sqrt(T) delta_1 -> 0 in probability (from (1.1), taken as a hypothesis), E delta_1 = 0, measurable random vectors.
+- B9: s_T differentiable on a ball around beta_0; Assumption C on that ball with Mbar_T = O_p(1); Assumption B at beta_0 only (a left inverse of H_T(beta_0) with O_p(1) norm); betahat_T a root and consistent; sup_T E(sqrt(T) ||s_T(beta_0)||)^q finite for some q > 0. The note's proof instead applies Assumption B at a mean-value point chosen row by row, which needs B uniformly over the neighbourhood and does not give H_T at a single point; the Lean proof uses Assumption C so that only H_T(beta_0) is inverted.
 
 ## Not checked
 
-T2 and T4 (arguments, not identities); Var(sigma-hat^2) = (kappa - 1) sigma^4 / M + O(M^-2) in T5; B1, B3, B7, B8, B9 and the orders in the variance reduction of DB2, which are limit or approximate-moment statements; DB4, DB5 and the design choices.
+T2 and T4 (arguments, not identities); Var(sigma-hat^2) = (kappa - 1) sigma^4 / M + O(M^-2) in T5; B1, B3 and B8, which are approximate-moment statements; the orders in the variance reduction of DB2; DB4, DB5 and the design choices.

@@ -1,0 +1,170 @@
+import Mathlib.Analysis.Calculus.MeanValue
+import Bias.StochasticOrder
+
+/-!
+Item B9 of docs/new_theory_for_validation.md (Proposition D.1): a consistent root betahat_T of
+the estimating equation s_T(beta) = 0 satisfies betahat_T - beta_0 = O_p(T^(-1/2)).
+
+How the note's objects appear here, for each sample length T and outcome omega:
+- `s T omega` is the map beta -> s_T(beta) on R^p (sup norm); its derivative (`fderiv`) is
+  H_T(beta), a continuous linear map.
+- The estimate betahat_T satisfies s_T(betahat_T) = 0 and
+  betahat_T -> beta_0 in probability.
+- Assumption B is used at beta_0 only: `Ainv T omega` is a left inverse of H_T(beta_0) whose
+  operator norm is O_p(1).
+- Assumption C on the ball of radius rho around beta_0:
+  ||H_T(beta) - H_T(beta_0)|| <= Mbar_T ||beta - beta_0|| with Mbar_T = O_p(1). For
+  s_T = T^-1 sum_t q_t, Mbar_T = T^-1 sum_t M_t, and E|M_t| <= C gives Mbar_T = O_p(1)
+  (`B9_lipschitz_constant_bounded`).
+- The moment condition is sup_T E (sqrt(T) ||s_T(beta_0)||)^q <= C for some q > 0.
+
+The note's proof applies Assumption B at a mean-value point between betahat_T and beta_0,
+chosen separately for each row of s_T. That needs B to hold uniformly over the neighbourhood,
+and the matrix it produces has rows evaluated at different points, so it is not H_T at any
+single point. The proof below avoids both: the mean value inequality with Assumption C bounds
+s_T(betahat) - s_T(beta_0) - H_T(beta_0) (betahat - beta_0) by Mbar_T ||betahat - beta_0||^2,
+so only H_T(beta_0) has to be inverted (`root_error_bound`).
+-/
+
+open MeasureTheory Filter Topology
+
+namespace Bias
+
+variable {p : ℕ}
+
+/-- Deterministic core of B9. If f is differentiable on the ball of radius rho around beta_0,
+its derivative is Lipschitz at beta_0 with constant M on that ball, Ainv is a left inverse of
+f'(beta_0), and b is a root of f in the ball close enough to beta_0 that
+||Ainv|| M ||b - beta_0|| <= 1/2, then ||b - beta_0|| <= 2 ||Ainv|| ||f(beta_0)||. -/
+theorem root_error_bound (f : (Fin p → ℝ) → (Fin p → ℝ)) (β0 b : Fin p → ℝ) {ρ M : ℝ}
+    (hM : 0 ≤ M) (Ainv : (Fin p → ℝ) →L[ℝ] (Fin p → ℝ))
+    (hdiff : ∀ β ∈ Metric.ball β0 ρ, DifferentiableAt ℝ f β)
+    (hlip : ∀ β ∈ Metric.ball β0 ρ, ‖fderiv ℝ f β - fderiv ℝ f β0‖ ≤ M * ‖β - β0‖)
+    (hinv : ∀ v, Ainv (fderiv ℝ f β0 v) = v) (hb : b ∈ Metric.ball β0 ρ) (hroot : f b = 0)
+    (hsmall : ‖Ainv‖ * M * ‖b - β0‖ ≤ 1 / 2) :
+    ‖b - β0‖ ≤ 2 * ‖Ainv‖ * ‖f β0‖ := by
+  set r := ‖b - β0‖ with hr_def
+  have hr : r < ρ := by rwa [Metric.mem_ball, dist_eq_norm] at hb
+  have hsub : Metric.closedBall β0 r ⊆ Metric.ball β0 ρ := Metric.closedBall_subset_ball hr
+  -- Mean value inequality on the closed ball of radius r = ||b - beta_0||, where
+  -- ||f'(x) - f'(beta_0)|| <= M r.
+  have hmvt : ‖f b - f β0 - fderiv ℝ f β0 (b - β0)‖ ≤ M * r * ‖b - β0‖ :=
+    (convex_closedBall β0 r).norm_image_sub_le_of_norm_fderiv_le'
+      (fun x hx => hdiff x (hsub hx))
+      (fun x hx => (hlip x (hsub hx)).trans (by
+        gcongr
+        rwa [Metric.mem_closedBall, dist_eq_norm] at hx))
+      (Metric.mem_closedBall_self (norm_nonneg _))
+      (by rw [Metric.mem_closedBall, dist_eq_norm])
+  set e := f b - f β0 - fderiv ℝ f β0 (b - β0) with he
+  -- Since f(b) = 0, f'(beta_0)(b - beta_0) = -f(beta_0) - e, and Ainv recovers b - beta_0.
+  have hkey : b - β0 = Ainv (-(f β0) - e) := by
+    rw [← hinv (b - β0)]
+    congr 1
+    rw [he, hroot]
+    abel
+  have hbound : r ≤ ‖Ainv‖ * (‖f β0‖ + M * r * r) := by
+    calc r = ‖Ainv (-(f β0) - e)‖ := by rw [hr_def, ← hkey]
+      _ ≤ ‖Ainv‖ * ‖-(f β0) - e‖ := Ainv.le_opNorm _
+      _ ≤ ‖Ainv‖ * (‖f β0‖ + M * r * r) := by
+          gcongr
+          calc ‖-(f β0) - e‖ ≤ ‖-(f β0)‖ + ‖e‖ := norm_sub_le _ _
+            _ = ‖f β0‖ + ‖e‖ := by rw [norm_neg]
+            _ ≤ ‖f β0‖ + M * r * r := by rw [← hr_def] at hmvt; linarith
+  have hhalf : ‖Ainv‖ * (M * r * r) ≤ r / 2 := by
+    have := mul_le_mul_of_nonneg_right hsmall (norm_nonneg (b - β0))
+    rw [← hr_def] at this
+    nlinarith
+  nlinarith [norm_nonneg Ainv, norm_nonneg (f β0)]
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+
+/-- Assumption C's constant: Mbar_T >= 0 with sup_T E Mbar_T <= C is O_p(1) (Markov). -/
+theorem B9_lipschitz_constant_bounded (M : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 0 ≤ M T ω) {C : ℝ}
+    (hint : ∀ T, Integrable (M T) P) (hC : ∀ T, ∫ ω, M T ω ∂P ≤ C) :
+    BoundedInProbability P M :=
+  boundedInProbability_of_moment M hM0 one_pos (fun T => by simpa using hint T)
+    (fun T => by simpa using hC T)
+
+/-- B9: sqrt(T) ||betahat_T - beta_0|| = O_p(1). -/
+theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
+    (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
+    (Ainv : ℕ → Ω → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ))) (M : ℕ → Ω → ℝ)
+    (hdiff : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, DifferentiableAt ℝ (s T ω) β)
+    (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
+      ‖fderiv ℝ (s T ω) β - fderiv ℝ (s T ω) β0‖ ≤ M T ω * ‖β - β0‖)
+    (hM0 : ∀ T ω, 0 ≤ M T ω) (hMbound : BoundedInProbability P M)
+    (hinv : ∀ T ω v, Ainv T ω (fderiv ℝ (s T ω) β0 v) = v)
+    (hAbound : BoundedInProbability P fun T ω => ‖Ainv T ω‖)
+    (hroot : ∀ T ω, s T ω (βhat T ω) = 0)
+    (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
+    {q C : ℝ} (hq : 0 < q)
+    (hsint : ∀ T : ℕ, Integrable (fun ω => (Real.sqrt T * ‖s T ω β0‖) ^ q) P)
+    (hsC : ∀ T : ℕ, ∫ ω, (Real.sqrt T * ‖s T ω β0‖) ^ q ∂P ≤ C) :
+    BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ := by
+  intro δ hδ
+  -- Four events of probability at most delta/4 each, eventually: ||Ainv|| > K1, Mbar > K2,
+  -- sqrt(T) ||s_T(beta_0)|| > K3, and ||betahat - beta_0|| >= eta. Off all of them the
+  -- deterministic core applies.
+  obtain ⟨K1, h1⟩ := hAbound (δ / 4) (by linarith)
+  obtain ⟨K2, h2⟩ := hMbound (δ / 4) (by linarith)
+  obtain ⟨K3, h3⟩ := boundedInProbability_of_moment (fun (T : ℕ) ω => Real.sqrt T * ‖s T ω β0‖)
+    (fun T ω => mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) hq hsint hsC (δ / 4)
+    (by linarith)
+  set K1' := max K1 1 with hK1'
+  set K2' := max K2 1 with hK2'
+  set K3' := max K3 0 with hK3'
+  have hK1pos : 0 < K1' := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hK2pos : 0 < K2' := lt_of_lt_of_le one_pos (le_max_right _ _)
+  set η := min (ρ / 2) (1 / (2 * K1' * K2')) with hη
+  have hηpos : 0 < η := lt_min (by linarith) (by positivity)
+  have h4 := ((tendstoInMeasure_iff_measureReal_norm.1 hcons) η hηpos).eventually
+    (gt_mem_nhds (show (0 : ℝ) < δ / 4 by linarith))
+  refine ⟨2 * K1' * K3', ?_⟩
+  filter_upwards [h1, h2, h3, h4] with T hT1 hT2 hT3 hT4
+  have hsub : {ω | 2 * K1' * K3' < Real.sqrt T * ‖βhat T ω - β0‖}
+      ⊆ (({ω | K1 < ‖Ainv T ω‖} ∪ {ω | K2 < M T ω})
+        ∪ {ω | K3 < Real.sqrt T * ‖s T ω β0‖}) ∪ {ω | η ≤ ‖βhat T ω - β0‖} := by
+    intro ω hω
+    simp only [Set.mem_ofPred_eq, Set.mem_union] at hω ⊢
+    by_contra hc
+    push Not at hc
+    obtain ⟨⟨⟨hA, hMω⟩, hs⟩, hclose⟩ := hc
+    have hball : βhat T ω ∈ Metric.ball β0 ρ := by
+      rw [Metric.mem_ball, dist_eq_norm]
+      exact lt_of_lt_of_le hclose ((min_le_left _ _).trans (by linarith))
+    have hsmall : ‖Ainv T ω‖ * M T ω * ‖βhat T ω - β0‖ ≤ 1 / 2 := by
+      have hA' : ‖Ainv T ω‖ ≤ K1' := hA.trans (le_max_left _ _)
+      have hM' : M T ω ≤ K2' := hMω.trans (le_max_left _ _)
+      have hη' : ‖βhat T ω - β0‖ ≤ 1 / (2 * K1' * K2') := hclose.le.trans (min_le_right _ _)
+      calc ‖Ainv T ω‖ * M T ω * ‖βhat T ω - β0‖ ≤ K1' * K2' * (1 / (2 * K1' * K2')) := by
+            gcongr
+            · exact hM0 T ω
+        _ = 1 / 2 := by field_simp
+    have hcore := root_error_bound (s T ω) β0 (βhat T ω) (hM0 T ω) (Ainv T ω) (hdiff T ω)
+      (hlip T ω) (hinv T ω) hball (hroot T ω) hsmall
+    have hA' : ‖Ainv T ω‖ ≤ K1' := hA.trans (le_max_left _ _)
+    have hs' : Real.sqrt T * ‖s T ω β0‖ ≤ K3' := hs.trans (le_max_left _ _)
+    have : Real.sqrt T * ‖βhat T ω - β0‖ ≤ 2 * K1' * K3' := by
+      calc Real.sqrt T * ‖βhat T ω - β0‖ ≤ Real.sqrt T * (2 * ‖Ainv T ω‖ * ‖s T ω β0‖) :=
+            mul_le_mul_of_nonneg_left hcore (Real.sqrt_nonneg _)
+        _ = 2 * ‖Ainv T ω‖ * (Real.sqrt T * ‖s T ω β0‖) := by ring
+        _ ≤ 2 * K1' * K3' := by
+            gcongr
+    linarith
+  have h4' : P.real {ω | η ≤ ‖βhat T ω - β0‖} ≤ δ / 4 := by
+    simpa using hT4.le
+  calc P.real {ω | 2 * K1' * K3' < Real.sqrt T * ‖βhat T ω - β0‖}
+      ≤ P.real ((({ω | K1 < ‖Ainv T ω‖} ∪ {ω | K2 < M T ω})
+        ∪ {ω | K3 < Real.sqrt T * ‖s T ω β0‖}) ∪ {ω | η ≤ ‖βhat T ω - β0‖}) :=
+        measureReal_mono hsub
+    _ ≤ P.real {ω | K1 < ‖Ainv T ω‖} + P.real {ω | K2 < M T ω}
+        + P.real {ω | K3 < Real.sqrt T * ‖s T ω β0‖} + P.real {ω | η ≤ ‖βhat T ω - β0‖} := by
+        refine (measureReal_union_le _ _).trans ?_
+        gcongr
+        refine (measureReal_union_le _ _).trans ?_
+        gcongr
+        exact measureReal_union_le _ _
+    _ ≤ δ := by linarith
+
+end Bias

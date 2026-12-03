@@ -5,6 +5,7 @@ set_option pp.all true
 #print Bias.blockOf
 #print Bias.cbbCount
 #print Bias.mbbCount
+#print Bias.BoundedInProbability
 #check @Bias.integral_mulVec
 #print axioms Bias.integral_mulVec
 #check @Bias.integral_quadratic_form
@@ -53,6 +54,30 @@ set_option pp.all true
 #print axioms Bias.eq_4_4_vector
 #check @Bias.eq_4_4
 #print axioms Bias.eq_4_4
+#check @Bias.root_error_bound
+#print axioms Bias.root_error_bound
+#check @Bias.B9_lipschitz_constant_bounded
+#print axioms Bias.B9_lipschitz_constant_bounded
+#check @Bias.B9_root_T_consistency
+#print axioms Bias.B9_root_T_consistency
+#check @Bias.measurable_abs_comp
+#print axioms Bias.measurable_abs_comp
+#check @Bias.moment_of_linear_bound
+#print axioms Bias.moment_of_linear_bound
+#check @Bias.measurable_coord
+#print axioms Bias.measurable_coord
+#check @Bias.coord_moment
+#print axioms Bias.coord_moment
+#check @Bias.coord_tendstoInMeasure
+#print axioms Bias.coord_tendstoInMeasure
+#check @Bias.B7_mean_tendsto_zero
+#print axioms Bias.B7_mean_tendsto_zero
+#check @Bias.sq_rpow_half
+#print axioms Bias.sq_rpow_half
+#check @Bias.coord_product_moment
+#print axioms Bias.coord_product_moment
+#check @Bias.B7_variance
+#print axioms Bias.B7_variance
 #check @Bias.integrable_pow_of_memLp_four
 #print axioms Bias.integrable_pow_of_memLp_four
 #check @Bias.indepFun_sum_next
@@ -103,3 +128,19 @@ set_option pp.all true
 #print axioms Bias.T6_differential_shift
 #check @Bias.T6_minus_sign_is_wrong
 #print axioms Bias.T6_minus_sign_is_wrong
+#check @Bias.tendsto_zero_of_eventually_le
+#print axioms Bias.tendsto_zero_of_eventually_le
+#check @Bias.rpow_add_le_two_rpow
+#print axioms Bias.rpow_add_le_two_rpow
+#check @Bias.integrable_of_rpow_moment
+#print axioms Bias.integrable_of_rpow_moment
+#check @Bias.boundedInProbability_of_moment
+#print axioms Bias.boundedInProbability_of_moment
+#check @Bias.tendstoInMeasure_add
+#print axioms Bias.tendstoInMeasure_add
+#check @Bias.tendstoInMeasure_mul_bounded
+#print axioms Bias.tendstoInMeasure_mul_bounded
+#check @Bias.le_truncation_bound
+#print axioms Bias.le_truncation_bound
+#check @Bias.tendsto_integral_of_tendstoInMeasure
+#print axioms Bias.tendsto_integral_of_tendstoInMeasure

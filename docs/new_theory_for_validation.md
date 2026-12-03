@@ -44,7 +44,7 @@ Correspondence: $\psi_T = s_T$, $H_1 = H_T$, $\overline{H_1} = H$, $H_2 = R_T$, 
 
 **I6 [S]. Block length.** Politis and White (2004): flat-top window and eq. (8), p. 58; correlogram rule, footnote c, p. 59 ($c = 2$, $K_N = \max(5, \sqrt{\log_{10}N})$); $M = 2\hat m$, p. 59; circular bootstrap rule, Section 3.3, eqs. (11)–(14), p. 60. Patton, Politis and White (2009), item 1, p. 373: only $D_{SB}$ changes, to $2g(0)^2$.
 
-**I7 [U].** De la Vallée-Poussin criterion for uniform integrability; Vitali's convergence theorem; Hölder's, Markov's and Chebyshev's inequalities; mean value theorem.
+**I7 [U].** De la Vallée-Poussin criterion for uniform integrability; Vitali's convergence theorem; Hölder's, Markov's and Chebyshev's inequalities; mean value theorem; mean value inequality for vector-valued functions on a convex set.
 
 ## 2. Targets and corrected losses
 
@@ -176,9 +176,23 @@ Step 3. Plug-in errors (exact mean shift; Monte Carlo error). The reference aver
 
 Step 4. First-order expansion of $F$: contributions $O(T^{-1})\cdot O(T^{-1/2}) = O(T^{-3/2})$ from $(\beta, H)$, $O(T^{-1})\cdot o(1) = o(T^{-1})$ from $R$, and $O(1)\cdot[o(T^{-1}) + O_p(M^{-1/2}T^{-1})]$ from $(C, \Sigma)$. Monte Carlo contributions are $O_p(M^{-1/2}T^{-3/2})$ from $(\beta, H)$ and $O_p(M^{-1/2}T^{-1})$ from $R$. Products of errors are of smaller order. Together with the $o(T^{-1})$ in (3.8), this gives (3.11).
 
-**B9 [O]. $\sqrt T$-consistency (Proposition D.1).** If $\hat\beta$ is consistent, Assumption B holds and $\sup_T\mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then $\hat\beta - \beta_0 = O_p(T^{-1/2})$.
+**B9 [O]. $\sqrt T$-consistency (Proposition D.1).** Let $N$ be a ball around $\beta_0$ on which $s_T$ is differentiable (Assumption A) and $\|H_T(\beta) - H_T(\beta_0)\| \le \|\beta - \beta_0\|\,\bar M_T$, with $\bar M_T = T^{-1}\sum_t M_t$ and $\mathbb E|M_t| \le C$ (Assumption C). If $\hat\beta$ is consistent, $H_T(\beta_0)^{-1} = O_p(1)$ (Assumption B at $\beta_0$) and $\sup_T\mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then $\hat\beta - \beta_0 = O_p(T^{-1/2})$.
 
-*Proof.* Markov (I7): $P(\|\sqrt T s_T(\beta_0)\| > K) \le \sup_T\mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon}/K^{2+\varepsilon}$, so $s_T(\beta_0) = O_p(T^{-1/2})$. Mean value theorem row by row: $0 = s_T(\beta_0) + H_T(\tilde\beta)(\hat\beta - \beta_0)$ with $\tilde\beta$ between $\hat\beta$ and $\beta_0$. By consistency, $\tilde\beta$ is in the neighbourhood of Assumption B with probability tending to one, so $H_T(\tilde\beta)^{-1} = O_p(1)$ and $\hat\beta - \beta_0 = -H_T(\tilde\beta)^{-1}s_T(\beta_0) = O_p(T^{-1/2})$.
+*Proof.*
+
+Step 1 (Markov, I7). $P(\|\sqrt T s_T(\beta_0)\| > K) \le \sup_T\mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon}/K^{2+\varepsilon}$, so $s_T(\beta_0) = O_p(T^{-1/2})$. Likewise $P(\bar M_T > K) \le C/K$, so $\bar M_T = O_p(1)$.
+
+Step 2 (mean value inequality, I7). If $\hat\beta \in N$, the closed ball of radius $r = \|\hat\beta - \beta_0\|$ around $\beta_0$ lies in $N$, and on it $\|H_T(\beta) - H_T(\beta_0)\| \le \bar M_T\,r$ by Assumption C. Hence
+
+$$\left\|s_T(\hat\beta) - s_T(\beta_0) - H_T(\beta_0)(\hat\beta - \beta_0)\right\| \le \bar M_T\,\|\hat\beta - \beta_0\|^2 \tag{3.12}$$
+
+Step 3. With $s_T(\hat\beta) = 0$ and $e$ the vector inside the norm in (3.12), $\hat\beta - \beta_0 = -H_T(\beta_0)^{-1}\left(s_T(\beta_0) + e\right)$, so
+
+$$\|\hat\beta - \beta_0\| \le \|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\| + \|H_T(\beta_0)^{-1}\|\,\bar M_T\,\|\hat\beta - \beta_0\|^2 \tag{3.13}$$
+
+Step 4. On the event $\{\hat\beta \in N,\ \|H_T(\beta_0)^{-1}\|\,\bar M_T\,\|\hat\beta - \beta_0\| \le 1/2\}$ the last term of (3.13) is at most $\|\hat\beta - \beta_0\|/2$, so $\|\hat\beta - \beta_0\| \le 2\|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\|$. The event has probability tending to one, because $\hat\beta - \beta_0 \to 0$ in probability while $\|H_T(\beta_0)^{-1}\|$ and $\bar M_T$ are $O_p(1)$. With Step 1, $\hat\beta - \beta_0 = O_p(T^{-1/2})$.
+
+Only $H_T(\beta_0)$ is inverted, so Assumption B is used at $\beta_0$ alone; no mean-value point is needed. A mean value theorem applied row by row would give a matrix whose rows are $H_T$ at different points, which is not $H_T$ at any single point, and inverting it would require Assumption B uniformly over $N$. For OLS, $s_T$ is affine, $e = 0$ and Step 2 is not needed. Checked in Lean: `lean_proofs/Bias/Consistency.lean`, `B9_root_T_consistency`.
 
 ## 4. Bias of the data IRF
 
@@ -227,6 +241,7 @@ $(X'W_bX - X'X)/n_0$ is the bootstrap fluctuation of a sample mean, $O_p(n_0^{-1
 - **F2. B3 Step 4 and B8 Step 3.** B3 Step 4 holds in the approximate-moment sense, but needs $\operatorname{Var}(H_T(\beta_0)) = O(T^{-1})$, which was not among the assumptions. B8 Step 3 had used approximate-moment orders for quantities that the reference averages estimate as exact moments; with exact moments, the shifts are weaker ($o(T^{-1/2})$, $O(T^{-1/2})$, $o(1)$) but still sufficient for (3.11), because they multiply derivatives of order $T^{-1}$. Two conditions are added in B8 and in the checklist of the full document: $\sup_T\mathbb E\|\sqrt T(H_T(\beta_0) - H)\|^{2+\varepsilon} < \infty$ and uniform integrability of $R_T(\hat\beta)$. For OLS both reduce to conditions already present ($H_T$ does not depend on $\beta$; $R_T = 0$). Appendix C of the full document is corrected accordingly.
 - **F3. Gaussianity in T5.** The zero mean of the gap needs only finite variance. The leading-order standard deviation $\sqrt2\,\sigma^2/M$ needs only a finite fourth moment (2.5b). The standard deviation of the alternative depends on the kurtosis at leading order. The full document now states this.
 - **F4. Variance reduction in DB2.** Proved for OLS up to order, (4.4): ratio of Monte Carlo standard errors $O(n_0^{-1/2})$. The constant is not derived.
+- **F5. Proof of B9.** The earlier proof inverted $H_T(\tilde\beta)$ at a mean-value point chosen row by row, which is not a single matrix $H_T$ and needs Assumption B uniformly over the neighbourhood. Replaced by a proof through Assumption C that inverts only $H_T(\beta_0)$; Assumption C is now among the hypotheses of B9. It was already required by I2, B3 and B8, so the overall set of assumptions is unchanged. No effect on the implementation, which does not use this proof; in the OLS case the score is affine and the issue does not arise.
 
 ## References
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Times the four proof files under two source variants, alternating the variants within
+# Times every proof file under two source variants, alternating the variants within
 # each round and reversing their order every other round, so drift of the machine over the
 # session does not favour either variant. Before timing a variant its sources are copied into
 # Bias/ and the modules are rebuilt one at a time (not timed), so Bootstrap.lean imports the
@@ -12,7 +12,7 @@ export PATH=$HOME/.elan/bin:$PATH
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p "$out_dir"
 log="$out_dir/compare_variants.txt"
-modules="Losses FourthMoment BiasFormula Bootstrap"
+modules="Losses FourthMoment BiasFormula Bootstrap StochasticOrder EstimatorVariance Consistency"
 
 build_sequentially() {
   for module in $modules; do
