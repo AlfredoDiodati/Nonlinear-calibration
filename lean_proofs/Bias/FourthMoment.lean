@@ -1,18 +1,18 @@
 import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.Independence.Integration
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Polynomial.Basic
-import Mathlib.Tactic.ReduceModChar
 
 /-!
 Section 2, item T5 of docs/new_theory_for_validation.md: moments of the mean of the M
 reference runs, eqs. (2.5a) and (2.5b), and the standard deviation of the gap (2.5).
 
-`Z i = IR_i - mu` are the centred reference IRFs. They are mutually independent with
-E Z_i = 0, E Z_i^2 = sigma2 and E Z_i^4 = mu4 for every i. Identical distribution is not
-needed beyond these three moments.
+`Z i = IR_i - mu` are the centred reference IRFs. They are mutually independent
+(`iIndepFun Z P`) with E Z_i = 0, E Z_i^2 = sigma2 and E Z_i^4 = mu4 for every i, and have a
+finite fourth moment (`MemLp (Z i) 4 P`). Identical distribution is not needed beyond these
+three moments. With S_m = Z_0 + ... + Z_{m-1}, IRbar - mu = S_M / M.
+
+The proof runs by induction on m: S_{m+1} = S_m + Z_m with Z_m independent of S_m, so every
+mixed moment E[S_m^a Z_m^c] factorises (`product_moment`), and the odd ones vanish because
+E S_m = E Z_m = 0. This gives E S_m^2 = m sigma2 and E S_m^4 = m mu4 + 3 m (m - 1) sigma2^2.
 -/
 
 open MeasureTheory ProbabilityTheory Finset
@@ -21,6 +21,7 @@ namespace Bias
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
+/-- A variable with a finite fourth moment has finite moments of every order up to four. -/
 theorem integrable_pow_of_memLp_four {f : Ω → ℝ} (hf : MemLp f 4 P) (k : ℕ) (hk : k ≤ 4) :
     Integrable (fun ω => f ω ^ k) P := by
   have hk' : MemLp f k P := hf.mono_exponent (by exact_mod_cast hk)
@@ -34,6 +35,8 @@ include hind hmeas in
 /-- The sum of the first m variables is independent of the next one. -/
 theorem indepFun_sum_next (m : ℕ) :
     IndepFun (fun ω => ∑ i ∈ range m, Z i ω) (Z m) P := by
+  -- The vector (Z_0, ..., Z_{m-1}) is independent of Z_m; S_m is a measurable function of
+  -- that vector.
   have h := hind.indepFun_finset (range m) {m} (by simp) hmeas
   have hφ : Measurable fun v : (range m) → ℝ => ∑ i, v i :=
     Finset.measurable_sum _ (fun i _ => measurable_pi_apply i)
@@ -47,6 +50,7 @@ theorem indepFun_sum_next (m : ℕ) :
   · rfl
 
 include hL4 in
+/-- S_m has a finite fourth moment. -/
 theorem memLp_partial_sum (m : ℕ) : MemLp (fun ω => ∑ i ∈ range m, Z i ω) 4 P :=
   memLp_finsetSum (range m) (fun i _ => hL4 i)
 
@@ -67,6 +71,7 @@ variable (sigma2 mu4 : ℝ) (h0 : ∀ i, P[Z i] = 0) (h2 : ∀ i, ∫ ω, Z i ω
   (h4 : ∀ i, ∫ ω, Z i ω ^ 4 ∂P = mu4)
 
 include h0 hL4 in
+/-- E S_m = 0. -/
 theorem partial_sum_mean (m : ℕ) : ∫ ω, ∑ i ∈ range m, Z i ω ∂P = 0 := by
   rw [integral_finsetSum _ (fun i _ => (hL4 i).integrable (by norm_num))]
   simp [h0]
@@ -78,6 +83,7 @@ theorem partial_sum_second_moment (m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
+    -- (S + Z)^2 = S^2 + 2 S Z + Z^2 and E[S Z] = E S E Z = 0.
     obtain ⟨hi11, he11⟩ := product_moment Z hind hmeas hL4 m 1 1 (by norm_num) (by norm_num)
     have hS2 := integrable_pow_of_memLp_four (memLp_partial_sum Z hL4 m) 2 (by norm_num)
     have hZ2 := integrable_pow_of_memLp_four (hL4 m) 2 (by norm_num)
@@ -100,6 +106,9 @@ theorem partial_sum_fourth_moment (m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
+    -- (S + Z)^4 = S^4 + 4 S^3 Z + 6 S^2 Z^2 + 4 S Z^3 + Z^4. The two terms with an odd
+    -- power of Z or of S have mean zero, and E[S^2 Z^2] = m sigma2 * sigma2, so
+    -- E S_{m+1}^4 = E S_m^4 + 6 m sigma2^2 + mu4.
     obtain ⟨i31, e31⟩ := product_moment Z hind hmeas hL4 m 3 1 (by norm_num) (by norm_num)
     obtain ⟨i22, e22⟩ := product_moment Z hind hmeas hL4 m 2 2 (by norm_num) (by norm_num)
     obtain ⟨i13, e13⟩ := product_moment Z hind hmeas hL4 m 1 3 (by norm_num) (by norm_num)
@@ -152,6 +161,7 @@ kappa = mu4 / sigma^4, written with kappa sigma^4 = mu4 so that sigma2 = 0 is al
 theorem eq_2_5b (M : ℕ) (hM : 0 < M) :
     Var[fun ω => ((∑ i ∈ range M, Z i ω) / M) ^ 2; P]
       = 2 * sigma2 ^ 2 / M ^ 2 + (mu4 - 3 * sigma2 ^ 2) / M ^ 3 := by
+  -- Var W = E W^2 - (E W)^2 with W = (IRbar - mu)^2: E W^2 is (2.5a), E W is sigma2 / M.
   have hMr : (M : ℝ) ≠ 0 := by exact_mod_cast hM.ne'
   have hY : MemLp (fun ω => (∑ i ∈ range M, Z i ω) / M) 4 P := by
     simpa [div_eq_mul_inv] using (memLp_partial_sum Z hL4 M).mul_const ((M : ℝ)⁻¹)

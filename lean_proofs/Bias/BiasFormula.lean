@@ -1,11 +1,6 @@
-import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.ReduceModChar
 
 /-!
 Section 3 of docs/new_theory_for_validation.md: the exact algebra and linearity steps of
@@ -15,8 +10,16 @@ The expansion (1.1)-(1.3) and the covariance identity (3.4) are taken as hypothe
 B3 holds only in the approximate-moment sense and is not formalized. What is checked is
 that (3.2), (3.7), (3.8), the scaling invariance and the OLS special case follow from them.
 
-`A` stands for H^{-1}; nothing below needs A to be an inverse except B5. Vectors are
-`Fin p -> R`, the third-order array R is `Fin p -> Fin p -> Fin p -> R`.
+How the note's objects appear here:
+- Vectors in R^p are functions from `Fin p` to the reals, p x p matrices are
+  `Matrix (Fin p) (Fin p)`, and the third-order array R_acd is a function of three indices.
+  `mulVec` (written as a star with subscript v) is the product of a matrix and a vector,
+  `dotProduct` the inner product u'v.
+- `A` stands for H^{-1}. Nothing below needs A to be an inverse except B5, which uses H.
+- The random vector named delta is delta_1, and the random matrix `V` is H_T(beta_0) - H.
+- `contract R S` is R o Sigma; Sigma = E delta_1 delta_1' is written as the matrix of
+  integrals of delta_c delta_d.
+- `grad_g` and `hess_g` are the gradient and Hessian of g at beta_0, `C` is the vector in (3.3).
 -/
 
 open MeasureTheory Matrix Finset
@@ -52,6 +55,7 @@ theorem integral_quadratic_form (R : Fin p → Fin p → Fin p → ℝ) (δ : Ω
   rw [integral_finsetSum _ (fun d _ => (hint c d).const_mul _)]
   simp [integral_const_mul]
 
+/-- R[delta (x) delta]_a is integrable when each delta_c has a finite second moment. -/
 theorem integrable_quadratic_form (R : Fin p → Fin p → Fin p → ℝ) (δ : Ω → Fin p → ℝ)
     (hδ : ∀ c, MemLp (fun ω => δ ω c) 2 P) (a : Fin p) :
     Integrable (fun ω => ∑ c, ∑ d, R a c d * (δ ω c * δ ω d)) P :=
@@ -81,6 +85,8 @@ theorem B4_mean_delta2 (A : Matrix (Fin p) (Fin p) ℝ) (R : Fin p → Fin p →
     (i : Fin p) :
     ∫ ω, (-(A *ᵥ (V ω *ᵥ δ ω)) - (1 / 2 : ℝ) • (A *ᵥ fun a => ∑ c, ∑ d, R a c d * (δ ω c * δ ω d))) i ∂P
       = (-(A *ᵥ C) + (1 / 2 : ℝ) • (A *ᵥ contract R (Matrix.of fun c d => ∫ ω, δ ω c * δ ω d ∂P))) i := by
+  -- Take expectations through the fixed matrix A in both terms of (1.3), then substitute
+  -- (3.4) for E[V delta_1] and B2 for E[R[delta_1 (x) delta_1]].
   set v := contract R (Matrix.of fun c d => ∫ ω, δ ω c * δ ω d ∂P)
   have h1 : Integrable (fun ω => (A *ᵥ (V ω *ᵥ δ ω)) i) P := by
     simp only [mulVec, dotProduct]
@@ -123,18 +129,23 @@ theorem B4_bias_formula (A : Matrix (Fin p) (Fin p) ℝ) (C v grad_g : Fin p →
   simp only [Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
   ring
 
+/-- (lam M)^{-1} = lam^{-1} M^{-1} for a nonzero scalar lam and an invertible matrix M. Used
+for the scaling in B5 and for Hhat_d = X'X / n in Section 4. -/
+theorem inv_smul_of_ne_zero (M : Matrix (Fin p) (Fin p) ℝ) (hM : IsUnit M.det) (lam : ℝ)
+    (hlam : lam ≠ 0) : (lam • M)⁻¹ = lam⁻¹ • M⁻¹ := by
+  simpa [Units.smul_def] using Matrix.inv_smul' M (Units.mk0 lam hlam) hM
+
 /-- B5: scaling the criterion by lambda multiplies H, R, C and v by lambda. The quantity
 H^{-1} (1/2 v - C) in (3.8) is unchanged, and so is delta_1 = -H^{-1} s_T. -/
 theorem B5_scaling_invariance (H : Matrix (Fin p) (Fin p) ℝ) (hH : IsUnit H.det)
     (lam : ℝ) (hlam : lam ≠ 0) (C v s : Fin p → ℝ) :
     (lam • H)⁻¹ *ᵥ ((1 / 2 : ℝ) • (lam • v) - lam • C) = H⁻¹ *ᵥ ((1 / 2 : ℝ) • v - C) ∧
     (lam • H)⁻¹ *ᵥ (lam • s) = H⁻¹ *ᵥ s := by
-  have hinv : (lam • H)⁻¹ = lam⁻¹ • H⁻¹ := by
-    have := Matrix.inv_smul' H (Units.mk0 lam hlam) hH
-    simpa [Units.smul_def] using this
+  -- Both claims are (lam H)^{-1} (lam w) = H^{-1} w, for w = v/2 - C and for w = s.
   have key : ∀ w : Fin p → ℝ, (lam • H)⁻¹ *ᵥ (lam • w) = H⁻¹ *ᵥ w := by
     intro w
-    rw [hinv, smul_mulVec, mulVec_smul, smul_smul, inv_mul_cancel₀ hlam, one_smul]
+    rw [inv_smul_of_ne_zero H hH lam hlam, smul_mulVec, mulVec_smul, smul_smul,
+      inv_mul_cancel₀ hlam, one_smul]
   refine ⟨?_, key s⟩
   have : (1 / 2 : ℝ) • (lam • v) - lam • C = lam • ((1 / 2 : ℝ) • v - C) := by
     rw [smul_sub, smul_comm]
@@ -187,7 +198,8 @@ theorem B6_ols_score_affine (T : ℕ) (x : Fin T → Fin p → ℝ) (y : Fin T �
   ring
 
 /-- B6: the derivative of the OLS score is the same matrix at every beta, so its second
-derivative R_T is zero. -/
+derivative R_T is zero. The score is written as Hmat beta - c, which is its form by
+`B6_ols_score_affine`. -/
 theorem B6_ols_second_derivative_zero (Hmat : Matrix (Fin p) (Fin p) ℝ) (c : Fin p → ℝ) :
     let s : (Fin p → ℝ) → (Fin p → ℝ) := fun β => Hmat *ᵥ β - c
     (∀ β, fderiv ℝ s β = LinearMap.toContinuousLinearMap (Matrix.toLin' Hmat)) ∧

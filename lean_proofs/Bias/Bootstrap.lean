@@ -1,11 +1,20 @@
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Bias.BiasFormula
 
 /-!
 Section 4 of docs/new_theory_for_validation.md: the bias of the data IRF (items DB1, DB2,
 DB3 and eq. (4.4)).
+
+How the note's objects appear here:
+- A circular-block-bootstrap draw is the vector of K block starting points, each in the
+  integers mod n (`ZMod n`); under the bootstrap all n^K vectors are equally likely, so E*
+  is the average over them. `cbbCount` is the count W_tt.
+- In DB2 the bootstrap is an arbitrary probability measure `P`, and only E*[W_tt] = 1 is
+  used. `q t` is q_t(betahat_d), `A` is Hhat_d^{-1}, and the vector named beta d is
+  betahat_d.
+- In the OLS part `X` is the n x p matrix whose rows are the regressors x_t, `w` the vector of
+  counts W_tt (so W = `diagonal w`), `y` the responses and `u` the residuals y - X betahat_d.
 -/
 
 open MeasureTheory Matrix Finset
@@ -29,6 +38,9 @@ def cbbCount (n l K : ℕ) (hl : 0 < l) (hK : n ≤ K * l) (ω : Fin K → ZMod 
 theorem DB1_expected_counts (n l K : ℕ) [NeZero n] (hl : 0 < l) (hK : n ≤ K * l)
     (t : ZMod n) :
     (1 / (Fintype.card (Fin K → ZMod n) : ℝ)) * ∑ ω, (cbbCount n l K hl hK ω t : ℝ) = 1 := by
+  -- Swap the sum over draws with the sum over the n positions. Position j holds row t exactly
+  -- when the start of its block equals t - (j mod l), and n^(K-1) of the n^K draws do that.
+  -- So the total count is n * n^(K-1) = n^K, and the average is 1.
   have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
   have hKpos : 0 < K := by
     rcases Nat.eq_zero_or_pos K with h | h
@@ -63,12 +75,14 @@ theorem DB1_expected_counts (n l K : ℕ) [NeZero n] (hl : 0 < l) (hK : n ≤ K 
   push_cast
   field_simp
 
-/-- DB1, last sentence: for the moving block bootstrap (starting points uniform on
-{0, ..., n - l}, no wrapping) E*[W_tt] = 1 fails. With n = 3, l = 2 and K = 2 blocks, row 2
-can only appear as the second element of the first block, so E*[W_22] = 1/2. -/
+/-- W_tt for the moving block bootstrap with n = 3 rows, block length l = 2 and K = 2 blocks:
+the starting points are in {0, 1} = {0, ..., n - l} and blocks do not wrap. -/
 def mbbCount (ω : Fin 2 → Fin 2) (t : ℕ) : ℕ :=
   #{j : Fin 3 | (ω ⟨j / 2, by omega⟩ : ℕ) + j % 2 = t}
 
+/-- DB1, last sentence: E*[W_tt] = 1 fails for the moving block bootstrap. Row 2 can only
+appear as the second element of the first block, so summed over the 4 equally likely draws
+it is counted 2 times, and E*[W_22] = 2 / 4 = 1/2. Checked by enumeration. -/
 theorem DB1_fails_for_moving_block :
     ∑ ω : Fin 2 → Fin 2, mbbCount ω 2 = 2 ∧ Fintype.card (Fin 2 → Fin 2) = 4 := by
   decide
@@ -184,8 +198,7 @@ theorem DB3_control_variate_ols (X : Matrix (Fin n) (Fin p) ℝ) (hn : 0 < n)
       = βd + (Xᵀ * X)⁻¹ *ᵥ ((Xᵀ * diagonal w) *ᵥ u) := by
   have hnr : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have hinv : ((1 / (n : ℝ)) • (Xᵀ * X))⁻¹ = (n : ℝ) • (Xᵀ * X)⁻¹ := by
-    have := Matrix.inv_smul' (Xᵀ * X) (Units.mk0 (1 / (n : ℝ)) (by simp [hnr])) hG
-    simpa [Units.smul_def] using this
+    rw [inv_smul_of_ne_zero _ hG _ (one_div_ne_zero hnr), one_div, inv_inv]
   have hsum : ∑ t, w t • (-(u t • X t)) = -((Xᵀ * diagonal w) *ᵥ u) := by
     ext a
     simp only [Finset.sum_apply, Pi.smul_apply, Pi.neg_apply, smul_eq_mul, mulVec, dotProduct,
@@ -208,10 +221,12 @@ theorem eq_4_4_vector (X : Matrix (Fin n) (Fin p) ℝ) (hn : 0 < n) (w y : Fin n
     let βstar := GW⁻¹ *ᵥ ((Xᵀ * diagonal w) *ᵥ y)
     βstar - L = -(((1 / (n : ℝ)) • GW)⁻¹ *ᵥ (((1 / (n : ℝ)) • (GW - G)) *ᵥ (L - βd))) := by
   intro G GW u L βstar
+  -- With z = X'W u: beta* = betahat_d + GW^{-1} z (substitute y = X betahat_d + u) and
+  -- L* - betahat_d = G^{-1} z. The right side is GW^{-1} (GW - G) G^{-1} z after the factors
+  -- 1/n cancel, and GW^{-1} (GW - G) G^{-1} = G^{-1} - GW^{-1}.
   have hnr : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have hinv : ((1 / (n : ℝ)) • GW)⁻¹ = (n : ℝ) • GW⁻¹ := by
-    have := Matrix.inv_smul' GW (Units.mk0 (1 / (n : ℝ)) (by simp [hnr])) hGW
-    simpa [Units.smul_def] using this
+    rw [inv_smul_of_ne_zero _ hGW _ (one_div_ne_zero hnr), one_div, inv_inv]
   set z := (Xᵀ * diagonal w) *ᵥ u with hz
   have hy : y = X *ᵥ βd + u := by simp [u]
   have hβstar : βstar = βd + GW⁻¹ *ᵥ z := by

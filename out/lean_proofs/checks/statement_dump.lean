@@ -1,10 +1,38 @@
 import Bias
 set_option pp.all true
+#print Bias.contract
+#print Bias.cov
 #print Bias.blockOf
 #print Bias.cbbCount
 #print Bias.mbbCount
-#print Bias.contract
-#print Bias.cov
+#check @Bias.integral_mulVec
+#print axioms Bias.integral_mulVec
+#check @Bias.integral_quadratic_form
+#print axioms Bias.integral_quadratic_form
+#check @Bias.integrable_quadratic_form
+#print axioms Bias.integrable_quadratic_form
+#check @Bias.B2_second_term
+#print axioms Bias.B2_second_term
+#check @Bias.B4_mean_delta2
+#print axioms Bias.B4_mean_delta2
+#check @Bias.B4_algebra
+#print axioms Bias.B4_algebra
+#check @Bias.B4_bias_formula
+#print axioms Bias.B4_bias_formula
+#check @Bias.inv_smul_of_ne_zero
+#print axioms Bias.inv_smul_of_ne_zero
+#check @Bias.B5_scaling_invariance
+#print axioms Bias.B5_scaling_invariance
+#check @Bias.B5_contract_scales
+#print axioms Bias.B5_contract_scales
+#check @Bias.B5_C_scales
+#print axioms Bias.B5_C_scales
+#check @Bias.B6_ols_score_affine
+#print axioms Bias.B6_ols_score_affine
+#check @Bias.B6_ols_second_derivative_zero
+#print axioms Bias.B6_ols_second_derivative_zero
+#check @Bias.B6_ols_bias
+#print axioms Bias.B6_ols_bias
 #check @Bias.DB1_expected_counts
 #print axioms Bias.DB1_expected_counts
 #check @Bias.DB1_fails_for_moving_block
@@ -25,32 +53,6 @@ set_option pp.all true
 #print axioms Bias.eq_4_4_vector
 #check @Bias.eq_4_4
 #print axioms Bias.eq_4_4
-#check @Bias.integral_mulVec
-#print axioms Bias.integral_mulVec
-#check @Bias.integral_quadratic_form
-#print axioms Bias.integral_quadratic_form
-#check @Bias.integrable_quadratic_form
-#print axioms Bias.integrable_quadratic_form
-#check @Bias.B2_second_term
-#print axioms Bias.B2_second_term
-#check @Bias.B4_mean_delta2
-#print axioms Bias.B4_mean_delta2
-#check @Bias.B4_algebra
-#print axioms Bias.B4_algebra
-#check @Bias.B4_bias_formula
-#print axioms Bias.B4_bias_formula
-#check @Bias.B5_scaling_invariance
-#print axioms Bias.B5_scaling_invariance
-#check @Bias.B5_contract_scales
-#print axioms Bias.B5_contract_scales
-#check @Bias.B5_C_scales
-#print axioms Bias.B5_C_scales
-#check @Bias.B6_ols_score_affine
-#print axioms Bias.B6_ols_score_affine
-#check @Bias.B6_ols_second_derivative_zero
-#print axioms Bias.B6_ols_second_derivative_zero
-#check @Bias.B6_ols_bias
-#print axioms Bias.B6_ols_bias
 #check @Bias.integrable_pow_of_memLp_four
 #print axioms Bias.integrable_pow_of_memLp_four
 #check @Bias.indepFun_sum_next

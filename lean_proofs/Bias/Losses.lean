@@ -1,19 +1,21 @@
 import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.Independence.Integration
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Polynomial.Basic
-import Mathlib.Tactic.ReduceModChar
 
 /-!
-Section 2 of docs/new_theory_for_validation.md: expected losses, the variance
-term and the errors not covered by the MCS (items T1, T3, T5, T6).
+Section 2 of docs/new_theory_for_validation.md: expected losses, the variance term and the
+errors not covered by the MCS (items T1, T3, T5, T6), at one CoP and one horizon.
 
-All expectations are with respect to a probability measure `P`. `IR_k` is a
-real random variable with a finite second moment; the data IRF `D` is a
-constant unless stated otherwise, which is the conditioning on the data used
-in the note.
+How the note's objects appear here:
+- `P` is the probability measure of the simulation, Omega its sample space.
+- The real random variable `X` is the simulated IRF IR_k. `P[X]` is its expectation E IR_k
+  and `Var[X; P]` its variance sigma^2. `MemLp X 2 P` says E IR_k^2 is finite.
+- `Y` is the mean IRbar of the M reference runs, independent of `X` (`IndepFun X Y P`).
+- `D` is the data IRF IR^d, or IR^{d*} = IR^d - bhat_d for loss [3.3]. It is a constant,
+  which is the conditioning on the data used in the note, except in
+  `T6_unconditional_mean`, where it is random and independent of the bias estimate.
+- IR_true is not a separate variable: it is E IR_k - b, so it appears as `P[X] - b`.
+
+Every result is an exact identity: no expansion and no limit is involved.
 -/
 
 open MeasureTheory ProbabilityTheory
@@ -22,11 +24,13 @@ namespace Bias
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- Second moment about a constant: E (X - D)^2 = (E X - D)^2 + Var X. -/
+/-- Second moment about a constant: E (X - D)^2 = (E X - D)^2 + Var X. Every expected loss
+in this file reduces to this identity. -/
 theorem second_moment_about (X : Ω → ℝ) (hX : MemLp X 2 P) (D : ℝ) :
     ∫ ω, (X ω - D) ^ 2 ∂P = (P[X] - D) ^ 2 + Var[X; P] := by
   have hXi : Integrable X P := hX.integrable one_le_two
   have hX2 : Integrable (fun ω => X ω ^ 2) P := hX.integrable_sq
+  -- Var X = E X^2 - (E X)^2, then expand (X - D)^2 and integrate term by term.
   rw [variance_eq_sub hX]
   have hexp : (fun ω => (X ω - D) ^ 2) = fun ω => X ω ^ 2 - 2 * D * X ω + D ^ 2 := by
     ext ω; ring
@@ -85,6 +89,8 @@ theorem T3_without_bias_terms (X : Ω → ℝ) (hX : MemLp X 2 P) (D : ℝ) :
 theorem T5_expected_square_difference (X Y : Ω → ℝ) (hX : MemLp X 2 P) (hY : MemLp Y 2 P)
     (hXY : IndepFun X Y P) (hmean : P[Y] = P[X]) :
     ∫ ω, (X ω - Y ω) ^ 2 ∂P = Var[X; P] + Var[Y; P] := by
+  -- X - Y has mean zero, so its second moment is Var(X - Y), and independence turns that
+  -- into Var X + Var(-Y) = Var X + Var Y.
   have hD : MemLp (fun ω => X ω - Y ω) 2 P := hX.sub hY
   have h := second_moment_about (fun ω => X ω - Y ω) hD 0
   simp only [sub_zero] at h
@@ -152,6 +158,8 @@ the data), the unconditional mean of (2.6) is Var bhat. -/
 theorem T6_unconditional_mean (Bhat D : Ω → ℝ) (hB : MemLp Bhat 2 P) (hD : Integrable D P)
     (hBD : IndepFun Bhat D P) (mu b : ℝ) (hmean : P[Bhat] = b) :
     ∫ ω, (Bhat ω ^ 2 - b ^ 2 - 2 * (Bhat ω - b) * (mu - D ω)) ∂P = Var[Bhat; P] := by
+  -- The cross term factorises by independence into E(bhat - b) E(mu - D) = 0, and what is
+  -- left, E bhat^2 - b^2, is Var bhat because E bhat = b.
   have hBi : Integrable Bhat P := hB.integrable one_le_two
   have hB2 : Integrable (fun ω => Bhat ω ^ 2) P := hB.integrable_sq
   have hind : IndepFun (fun ω => Bhat ω - b) (fun ω => mu - D ω) P :=
@@ -180,8 +188,8 @@ theorem T6_differential_shift (IR_i IR_k D e_d : ℝ) :
       = 2 * e_d * (IR_i - IR_k) := by
   ring
 
-/-- The sign printed as [3.5] in bias_expansion_requirements.md, -2 e_d (IR_i - IR_k), is not
-the change: it differs from the true change whenever e_d and IR_i - IR_k are both nonzero. -/
+/-- The opposite sign, -2 e_d (IR_i - IR_k), is not the change: it differs from the true
+change whenever e_d and IR_i - IR_k are both nonzero. -/
 theorem T6_minus_sign_is_wrong (IR_i IR_k D e_d : ℝ) (he : e_d ≠ 0) (hik : IR_i ≠ IR_k) :
     ((IR_i - (D - e_d)) ^ 2 - (IR_k - (D - e_d)) ^ 2) - ((IR_i - D) ^ 2 - (IR_k - D) ^ 2)
       ≠ -2 * e_d * (IR_i - IR_k) := by

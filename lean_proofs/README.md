@@ -1,17 +1,35 @@
 # Lean check of docs/new_theory_for_validation.md
 
-Machine-checked proofs of the exact identities in the note. Build with `lake build` from this
-folder; every theorem depends only on Lean's standard axioms (propext, Classical.choice,
-Quot.sound), and no proof uses `sorry` or `native_decide`.
+Machine-checked proofs of the exact identities in the note. Every theorem depends only on
+Lean's standard axioms (propext, Classical.choice, Quot.sound), and no proof uses `sorry` or
+`native_decide`. Each file starts with a note on how the note's symbols appear in the code.
 
-Each file imports only the Mathlib modules it needs (found with `#min_imports`), not all of
-Mathlib. A proof that later needs another module fails to compile with an unknown-identifier
-error; it cannot change what a theorem states.
+## Layout
 
-`checks/statement_dump.lean` prints every statement in full (`pp.all`) and its axioms. The
-current output is `out/lean_proofs/checks/statement_dump.txt`; a change meant to leave the
-theorems alone must reproduce it. `checks/compare_variants.sh` times the four files under two
-versions of the sources, alternating them.
+- `Bias/Losses.lean`: Section 2, expected losses (T1, T3, T5, T6).
+- `Bias/FourthMoment.lean`: Section 2, moments of the reference mean ((2.5a), (2.5b)).
+- `Bias/BiasFormula.lean`: Section 3, bias of the simulated IRF (B2, B4, B5, B6).
+- `Bias/Bootstrap.lean`: Section 4, bias of the data IRF (DB1, DB2, DB3, (4.4)).
+- `checks/statement_dump.sh`: prints the full statement (`pp.all`) and the axioms of every
+  def and theorem in `Bias/`, to `out/lean_proofs/checks/statement_dump.txt` by default.
+- `checks/compare_variants.sh`: times the four files under two versions of the sources,
+  alternating the versions and reversing their order every other round.
+
+## Running
+
+From this folder, with elan on the PATH (`export PATH=$HOME/.elan/bin:$PATH`):
+
+- `lake build` checks every proof. On a machine short of memory, build one module at a time
+  (`lake build Bias.Losses`, and so on), since `lake build` runs several Lean processes at once.
+- `checks/statement_dump.sh` writes the current statements. A change meant to leave the
+  theorems alone must reproduce `out/lean_proofs/checks/statement_dump.txt` byte for byte:
+  run the script with another output path and compare with `cmp`.
+
+Each file imports only the Mathlib modules it needs, not all of Mathlib, which makes a check
+of one file take about 3 seconds instead of about 70. A proof that later needs another module
+fails to compile with an unknown-identifier error; it cannot change what a theorem states.
+Which instance Lean picks for some statements depends on the imports, so a change of imports
+must also pass the `cmp` above.
 
 ## What is proved, by item
 
