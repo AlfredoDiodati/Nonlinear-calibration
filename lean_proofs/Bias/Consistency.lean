@@ -172,4 +172,69 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
         exact measureReal_union_le _ _
     _ ≤ δ := by linarith
 
+/-- The Lipschitz bound on H_T that `B9_root_T_consistency` takes as a hypothesis, derived from
+Assumptions A and C for one sample. If H has derivative R(beta) on the ball of radius rho
+around beta_0 (R_T = T^-1 sum_t nabla^2 q_t is the derivative of H_T) and
+||R(beta) - R(beta_0)|| <= Mc ||beta - beta_0|| there (Assumption C averaged over t), then
+||R(beta)|| <= ||R(beta_0)|| + rho Mc on the ball, and the mean value inequality gives
+||H(beta) - H(beta_0)|| <= (||R(beta_0)|| + rho Mc) ||beta - beta_0||. The constant is M'_T of
+B9 in the note (item F7). -/
+theorem lipschitz_of_assumption_C {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (Hf : E → (E →L[ℝ] E)) (Rf : E → (E →L[ℝ] E →L[ℝ] E)) (β0 : E) {ρ Mc : ℝ} (hρ : 0 < ρ)
+    (hMc : 0 ≤ Mc) (hderiv : ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt Hf (Rf β) β)
+    (hlip : ∀ β ∈ Metric.ball β0 ρ, ‖Rf β - Rf β0‖ ≤ Mc * ‖β - β0‖) :
+    ∀ β ∈ Metric.ball β0 ρ, ‖Hf β - Hf β0‖ ≤ (‖Rf β0‖ + ρ * Mc) * ‖β - β0‖ := by
+  intro β hβ
+  have hbound : ∀ x ∈ Metric.ball β0 ρ, ‖Rf x‖ ≤ ‖Rf β0‖ + ρ * Mc := by
+    intro x hx
+    have hx' : ‖x - β0‖ < ρ := by rwa [Metric.mem_ball, dist_eq_norm] at hx
+    calc ‖Rf x‖ = ‖Rf β0 + (Rf x - Rf β0)‖ := by congr 1; abel
+      _ ≤ ‖Rf β0‖ + ‖Rf x - Rf β0‖ := norm_add_le (Rf β0) (Rf x - Rf β0)
+      _ ≤ ‖Rf β0‖ + Mc * ‖x - β0‖ := by gcongr; exact hlip x hx
+      _ ≤ ‖Rf β0‖ + ρ * Mc := by nlinarith [norm_nonneg (x - β0)]
+  exact (convex_ball β0 ρ).norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (fun x hx => (hderiv x hx).hasFDerivWithinAt) hbound (Metric.mem_ball_self hρ) hβ
+
+/-- B9 with Assumption C in its own form: the Lipschitz hypothesis of `B9_root_T_consistency`
+on H_T is replaced by H_T having derivative R_T on the ball, R_T Lipschitz with constant
+Mbar_T = O_p(1) (Assumption C), and ||R_T(beta_0)|| = O_p(1) (from Assumption A, which gives
+E ||nabla^2 q_t(beta_0)|| finite). The Lipschitz constant of H_T is then
+||R_T(beta_0)|| + rho Mbar_T, by `lipschitz_of_assumption_C`. -/
+theorem B9_root_T_consistency_of_C (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
+    (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
+    (Hfun : ℕ → Ω → (Fin p → ℝ) → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
+    (Rfun : ℕ → Ω → (Fin p → ℝ) → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
+    (Mbar : ℕ → Ω → ℝ)
+    (hs : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt (s T ω) (Hfun T ω β) β)
+    (hH : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt (Hfun T ω) (Rfun T ω β) β)
+    (hlipR : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
+      ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
+    (hM0 : ∀ T ω, 0 ≤ Mbar T ω) (hMbound : BoundedInProbability P Mbar)
+    (hR0bound : BoundedInProbability P fun T ω => ‖Rfun T ω β0‖)
+    (Ainv : ℕ → Ω → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
+    (hinv : ∀ T ω v, Ainv T ω (Hfun T ω β0 v) = v)
+    (hAbound : BoundedInProbability P fun T ω => ‖Ainv T ω‖)
+    (hroot : ∀ T ω, s T ω (βhat T ω) = 0)
+    (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
+    {q C : ℝ} (hq : 0 < q)
+    (hsint : ∀ T : ℕ, Integrable (fun ω => (Real.sqrt T * ‖s T ω β0‖) ^ q) P)
+    (hsC : ∀ T : ℕ, ∫ ω, (Real.sqrt T * ‖s T ω β0‖) ^ q ∂P ≤ C) :
+    BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ := by
+  have hβ0 : β0 ∈ Metric.ball β0 ρ := Metric.mem_ball_self hρ
+  have hfd : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, fderiv ℝ (s T ω) β = Hfun T ω β :=
+    fun T ω β hβ => (hs T ω β hβ).fderiv
+  have hconst : BoundedInProbability P fun T ω => ‖Rfun T ω β0‖ + ρ * Mbar T ω :=
+    boundedInProbability_add hR0bound
+      (boundedInProbability_mul hM0 (boundedInProbability_const_le ρ fun _ _ => le_rfl) hMbound)
+  refine B9_root_T_consistency s βhat β0 hρ Ainv (fun T ω => ‖Rfun T ω β0‖ + ρ * Mbar T ω)
+    (fun T ω β hβ => (hs T ω β hβ).differentiableAt) ?_
+    (fun T ω => add_nonneg (norm_nonneg (Rfun T ω β0)) (mul_nonneg hρ.le (hM0 T ω))) hconst ?_
+    hAbound hroot hcons hq hsint hsC
+  · intro T ω β hβ
+    rw [hfd T ω β hβ, hfd T ω β0 hβ0]
+    exact lipschitz_of_assumption_C (Hfun T ω) (Rfun T ω) β0 hρ (hM0 T ω) (hH T ω) (hlipR T ω) β hβ
+  · intro T ω v
+    rw [hfd T ω β0 hβ0]
+    exact hinv T ω v
+
 end Bias

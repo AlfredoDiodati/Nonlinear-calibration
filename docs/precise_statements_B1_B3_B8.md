@@ -57,7 +57,7 @@ Let $C_T$ be the exact covariance of (3.3), $C_{T,a} = \sum_c\operatorname{Cov}(
 
 $$\tilde C_{T,a} = \sum_c\mathbb E\left[(H_T(\beta_0) - H)_{ac}\,\delta_{1,c}\right] + v_{T,a} \tag{B3.1}$$
 
-**(a) Stochastic.** Under Rilstone et al. Assumption C, $\hat\beta - \beta_0 = O_p(T^{-1/2})$ (B9), $\rho^\beta_T = O_p(T^{-3/2})$ and $R_T(\beta_0) - R = O_p(T^{-1/2})$, equation (3.6) holds with an $O_p(T^{-3/2})$ remainder. This is Steps 1–3 of B3 in the note, which are already stochastic statements.
+**(a) Stochastic.** Under Rilstone et al. Assumption C, $\hat\beta - \beta_0 = O_p(T^{-1/2})$ (B9), $\rho^\beta_T = O_p(T^{-3/2})$, $R_T(\beta_0) - R = O_p(T^{-1/2})$, $\delta_1 = O_p(T^{-1/2})$ and $H_T(\beta_0) - H = O_p(T^{-1/2})$, equation (3.6) holds with an $O_p(T^{-3/2})$ remainder. This is Steps 1–3 of B3 in the note, which are already stochastic statements. The last two orders are needed for the cross terms of Step 3 (for example $(H_T(\beta_0) - H)_{ac}$ times the $O_p(T^{-1})$ part of $(\hat\beta - \beta_0)_c$); they follow from $\mathrm M_2(D_T)$ and $\mathrm M_2(G^0_T)$ by Chebyshev, so they are implied by the hypotheses of (b).
 
 **(b) Exact moment.** If, for some $\varepsilon > 0$, $\mathrm{M}_{2+\varepsilon}$ holds for $U_T$, $D_T$, $G_T$ and $G^0_T$, and $\sqrt T(\mathbb E\hat\beta - \beta_0) \to 0$ (B7), then
 

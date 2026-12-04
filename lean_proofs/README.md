@@ -81,7 +81,7 @@ Bias/EstimatorVariance.lean
 - B7 (3.9): `B7_variance` (T (Var(betahat_T) - Sigma_T) -> 0 entrywise), `B7_mean_tendsto_zero` (sqrt(T) (E betahat_T - beta_0) -> 0); `moment_of_linear_bound` (moment of sqrt(T) delta_1 from that of sqrt(T) s_T(beta_0)).
 
 Bias/Consistency.lean
-- B9: `B9_root_T_consistency` (sqrt(T) ||betahat_T - beta_0|| = O_p(1)); `root_error_bound` (the deterministic step); `B9_lipschitz_constant_bounded` (Mbar_T = O_p(1) from E Mbar_T <= C).
+- B9: `B9_root_T_consistency` (sqrt(T) ||betahat_T - beta_0|| = O_p(1)); `root_error_bound` (the deterministic step); `B9_lipschitz_constant_bounded` (Mbar_T = O_p(1) from E Mbar_T <= C); `lipschitz_of_assumption_C` (the Lipschitz bound on H_T from Assumptions A and C, constant ||R_T(beta_0)|| + rho Mbar_T); `B9_root_T_consistency_of_C` (B9 with Assumption C on R_T in place of the Lipschitz bound on H_T).
 
 B1, B3, B4 and B8 in the precise form of `docs/precise_statements_B1_B3_B8.md`:
 - B1'(a): `B1_expansion_remainder` (T^(3/2) |rho_T| = O_p(1)).

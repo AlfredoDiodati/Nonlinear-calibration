@@ -102,7 +102,7 @@ and $c\,(IR_k - \overline{IR})^2$ with $c = M/(M+1)$ has expectation $\sigma^2$.
 
 $$\frac{\sigma^2}{M+1} - c\left(\mathbb E\,IR_k - \overline{IR}\right)^2 \tag{4.2}$$
 
-which has mean zero and standard deviation of order $\sigma^2/M$ (about $\sqrt2\,\sigma^2/M$ for Gaussian IRFs), because the reference noise enters only through the squared error of $\overline{IR}$. Subtracting instead the reference sample variance $\hat\sigma^2$ from every run would leave a gap $\sigma^2 - \hat\sigma^2$ of order $\sigma^2/\sqrt M$ (about $\sigma^2\sqrt{2/(M-1)}$ for Gaussian IRFs). With $M = 100$ the two are about $0.014\,\sigma^2$ and $0.14\,\sigma^2$. The additional run-to-run variability of $(IR_k - \overline{IR})^2$ enters the sample variance of the per-run losses and is accounted for by the test.
+which has mean zero and standard deviation of order $\sigma^2/M$ (about $\sqrt2\,\sigma^2/M$ for Gaussian IRFs), because the reference noise enters only through the squared error of $\overline{IR}$. Subtracting instead the reference sample variance $\hat\sigma^2$ from every run would leave a gap $\sigma^2 - \hat\sigma^2$ of order $\sigma^2/\sqrt M$ (about $\sigma^2\sqrt{2/(M-1)}$ for Gaussian IRFs). With $M = 100$ the two are about $0.014\,\sigma^2$ and $0.14\,\sigma^2$. Without Gaussianity, with $\kappa$ the kurtosis of $IR_k$, the variance of $(\overline{IR} - \mathbb E\,IR_k)^2$ is $2\sigma^4/M^2 + (\kappa - 3)\sigma^4/M^3$, so the first standard deviation is $\sqrt2\,\sigma^2/M$ to leading order for any finite fourth moment, while $\operatorname{Var}(\hat\sigma^2) = (\kappa - 1)\sigma^4/M + O(M^{-2})$ grows with the kurtosis. The additional run-to-run variability of $(IR_k - \overline{IR})^2$ enters the sample variance of the per-run losses and is accounted for by the test.
 
 ## 5. Bias estimator
 
@@ -417,7 +417,7 @@ The proposition is checked in Lean: `B8_plugin` (the decomposition (C.2) for any
 
 $$\left\|H_T(\beta) - H_T(\beta_0)\right\| \le \|\beta - \beta_0\|\,\bar M_T \quad \text{for } \beta \in N, \qquad \bar M_T = T^{-1}\textstyle\sum_t M_t,\ \ \mathbb E|M_t| \le C \tag{D.0}$$
 
-(Assumption C). If $\hat\beta$ is consistent, $\mathbb E\,q_t(\beta_0) = 0$, $H_T(\beta_0)^{-1} = O_p(1)$ (Assumption B at $\beta_0$) and $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then
+(Assumption C). (D.0) follows from Assumptions A and C on a ball of radius $\eta$: since $\nabla H_T = R_T = T^{-1}\sum_t\nabla^2 q_t$ and, by Assumption C, $\|\nabla^2 q_t(\beta)\| \le \|\nabla^2 q_t(\beta_0)\| + \eta M_t$ on the ball, the mean value inequality gives (D.0) with $M_t$ replaced by $M'_t = \|\nabla^2 q_t(\beta_0)\| + \eta M_t$, which has finite mean by Assumption A; in what follows $M_t$ denotes this $M'_t$. If $\hat\beta$ is consistent, $\mathbb E\,q_t(\beta_0) = 0$, $H_T(\beta_0)^{-1} = O_p(1)$ (Assumption B at $\beta_0$) and $\sup_T \mathbb E\|\sqrt T s_T(\beta_0)\|^{2+\varepsilon} < \infty$, then
 
 $$\hat\beta - \beta_0 = O_p\!\left(T^{-1/2}\right) \tag{D.1}$$
 
@@ -435,7 +435,7 @@ $$\|\hat\beta - \beta_0\| \le \|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\| + \|H_T(\b
 
 On the event $\{\hat\beta \in N,\ \|H_T(\beta_0)^{-1}\|\,\bar M_T\,\|\hat\beta - \beta_0\| \le 1/2\}$, whose probability tends to one because $\hat\beta - \beta_0 \to 0$ in probability while $\|H_T(\beta_0)^{-1}\|$ and $\bar M_T$ are $O_p(1)$, the last term of (D.4) is at most $\|\hat\beta - \beta_0\|/2$. Hence $\|\hat\beta - \beta_0\| \le 2\|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\| = O_p(T^{-1/2})$. $\square$
 
-Only $H_T(\beta_0)$ is inverted, so Assumption B is needed at $\beta_0$ alone. A mean value theorem applied row by row would instead give a matrix whose rows are $H_T$ at different points, which is not $H_T$ at any single point, and inverting it would require Assumption B uniformly over $N$. For OLS, $s_T$ is affine and the left side of (D.3) is zero. The proposition is checked in Lean (`lean_proofs/Bias/Consistency.lean`, `B9_root_T_consistency`).
+Only $H_T(\beta_0)$ is inverted, so Assumption B is needed at $\beta_0$ alone. A mean value theorem applied row by row would instead give a matrix whose rows are $H_T$ at different points, which is not $H_T$ at any single point, and inverting it would require Assumption B uniformly over $N$. For OLS, $s_T$ is affine and the left side of (D.3) is zero. The proposition is checked in Lean (`lean_proofs/Bias/Consistency.lean`): `B9_root_T_consistency` with (D.0) as a hypothesis, `lipschitz_of_assumption_C` for the derivation of (D.0) from Assumptions A and C, and `B9_root_T_consistency_of_C` for the two combined.
 
 ## Appendix E. Exact-moment argument
 

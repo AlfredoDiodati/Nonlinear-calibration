@@ -72,6 +72,10 @@ set_option pp.all true
 #print axioms Bias.B9_lipschitz_constant_bounded
 #check @Bias.B9_root_T_consistency
 #print axioms Bias.B9_root_T_consistency
+#check @Bias.lipschitz_of_assumption_C
+#print axioms Bias.lipschitz_of_assumption_C
+#check @Bias.B9_root_T_consistency_of_C
+#print axioms Bias.B9_root_T_consistency_of_C
 #check @Bias.measurable_abs_comp
 #print axioms Bias.measurable_abs_comp
 #check @Bias.moment_of_linear_bound
