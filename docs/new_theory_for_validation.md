@@ -45,6 +45,8 @@ $$\delta_2 = -H^{-1}\left(H_T(\beta_0) - H\right)\delta_1 - \tfrac12 H^{-1}R\lef
 
 Correspondence: $\psi_T = s_T$, $H_1 = H_T$, $\overline{H_1} = H$, $H_2 = R_T$, $\overline{H_2} = R$, $Q = H^{-1}$, $V = H_T - H$, $a_{-1/2} = \delta_1$, $a_{-1} = \delta_2$. Bias of $\hat\beta$ to order $T^{-1}$: $\mathbb E\,a_{-1}$ (eq. (4), p. 652), with $\mathbb E\,a_{-1/2} = 0$ because $\mathbb E\,\psi_T(\beta_0) = 0$ (p. 652). Moments are approximate moments (footnote 1, p. 652).
 
+*Scope.* For least squares, which covers the linear and the state-dependent local projection, (1.1) is not taken from I2. The remainder has the exact form (3.1b), and the orders $\delta_1 = O_p(T^{-1/2})$, $\delta_2 = O_p(T^{-1})$ and remainder $O_p(T^{-3/2})$ follow directly when $\|H_T^{-1}\|$, $\sqrt T\|H_T - H\|$ and $\sqrt T\|s_T(\beta_0)\|$ are $O_p(1)$ (checked in Lean, `ols_expansion_orders`; `docs/lp_conditions.md`, 2.4). The method rests on Bao and Ullah (2007) only for estimators other than least squares.
+
 **I3 [S]. Remainder technique.** Rilstone et al. (1996), Lemma 3.1, p. 376: mean value expansion with the Lipschitz bound of Assumption C, p. 374. Also p. 376: sample analogues of the bias evaluated at the estimate must be interpreted with care.
 
 **I4 [S]. Moment bound.** Yokoyama (1980), Theorem 1, pp. 46–47: strictly stationary strong mixing, $\mathbb E X_1 = 0$, $\mathbb E|X_1|^{r+\delta} < \infty$ for some $r > 2$, $\delta > 0$, $\sum_{i\ge0}(i+1)^{r/2-1}\alpha(i)^{\delta/(r+\delta)} < \infty$ imply $\mathbb E|X_1 + \dots + X_n|^r \le K n^{r/2}$.
@@ -93,7 +95,13 @@ so
 
 $$\operatorname{Var}\!\left(\left(\overline{IR} - \mu\right)^2\right) = \frac{\mu_4 + 3(M-1)\sigma^4}{M^3} - \frac{\sigma^4}{M^2} = \frac{2\sigma^4}{M^2} + \frac{(\kappa - 3)\sigma^4}{M^3} \tag{2.5b}$$
 
-The standard deviation of (2.5) is $c\sqrt2\,\sigma^2/M$ to leading order for any distribution with finite fourth moment, and exactly $c\sqrt2\,\sigma^2/M$ under Gaussianity ($\kappa = 3$). The alternative, subtracting the reference sample variance $\hat\sigma^2$, leaves the gap $\sigma^2 - \hat\sigma^2$, with $\operatorname{Var}(\hat\sigma^2) = (\kappa - 1)\sigma^4/M + O(M^{-2})$: its standard deviation is of order $\sigma^2/\sqrt M$ and its constant grows with the kurtosis ($\sqrt{2}$ under Gaussianity). (2.5a) and the variance of $\hat\sigma^2$ are standard moment formulas [U].
+The standard deviation of (2.5) is $c\sqrt2\,\sigma^2/M$ to leading order for any distribution with finite fourth moment, and exactly $c\sqrt2\,\sigma^2/M$ under Gaussianity ($\kappa = 3$). The alternative, subtracting the reference sample variance $\hat\sigma^2$, leaves the gap $\sigma^2 - \hat\sigma^2$, whose variance is, exactly for $M \ge 2$ independent runs with common $\sigma^2$ and $\mu_4$,
+
+$$\operatorname{Var}(\hat\sigma^2) = \frac{\mu_4}{M} - \frac{\sigma^4(M-3)}{M(M-1)} \tag{2.5c}$$
+
+whose leading term is $(\kappa - 1)\sigma^4/M$: its standard deviation is of order $\sigma^2/\sqrt M$ and its constant grows with the kurtosis ($\sqrt{2}$ under Gaussianity).
+
+*Checked in Lean:* `eq_2_5a`, `eq_2_5b`, `gap_variance`, `gap_sd_ratio`, and (2.5c) with $\mathbb E\,\hat\sigma^2 = \sigma^2$ in `sample_variance_moments`.
 
 **T6 [O]. Errors not covered by the MCS.** The conditional mean of [3.3] minus target [2.6], from the bias terms at one horizon, is
 
@@ -237,7 +245,7 @@ $$\|\hat\beta - \beta_0\| \le \|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\| + \|H_T(\b
 
 Step 4. On the event $\{\hat\beta \in N,\ \|H_T(\beta_0)^{-1}\|\,\bar M_T\,\|\hat\beta - \beta_0\| \le 1/2\}$ the last term of (3.13) is at most $\|\hat\beta - \beta_0\|/2$, so $\|\hat\beta - \beta_0\| \le 2\|H_T(\beta_0)^{-1}\|\,\|s_T(\beta_0)\|$. The event has probability tending to one, because $\hat\beta - \beta_0 \to 0$ in probability while $\|H_T(\beta_0)^{-1}\|$ and $\bar M_T$ are $O_p(1)$. With Step 1, $\hat\beta - \beta_0 = O_p(T^{-1/2})$.
 
-Only $H_T(\beta_0)$ is inverted, so Assumption B is used at $\beta_0$ alone; no mean-value point is needed. A mean value theorem applied row by row would give a matrix whose rows are $H_T$ at different points, which is not $H_T$ at any single point, and inverting it would require Assumption B uniformly over $N$. For OLS, $s_T$ is affine, $e = 0$ and Step 2 is not needed. Checked in Lean: `lean_proofs/Bias/Consistency.lean`, `B9_root_T_consistency`, with the Lipschitz bound derived from Assumptions A and C in `lipschitz_of_assumption_C` and the two combined in `B9_root_T_consistency_of_C`.
+Only $H_T(\beta_0)$ is inverted, so Assumption B is used at $\beta_0$ alone; no mean-value point is needed. A mean value theorem applied row by row would give a matrix whose rows are $H_T$ at different points, which is not $H_T$ at any single point, and inverting it would require Assumption B uniformly over $N$. For OLS, $s_T$ is affine, $e = 0$ and Step 2 is not needed. Checked in Lean: `lean_proofs/Bias/Consistency.lean`, `B9_root_T_consistency`, with the Lipschitz bound derived from Assumptions A and C in `lipschitz_of_assumption_C` and the two combined in `B9_root_T_consistency_of_C`, whose hypothesis $\|R_T(\beta_0)\| = O_p(1)$ follows from Assumption A by Markov's inequality (`average_norm_boundedInProbability`).
 
 ## 4. Bias of the data IRF
 

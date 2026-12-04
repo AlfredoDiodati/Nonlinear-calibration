@@ -64,6 +64,7 @@ Bias/FourthMoment.lean
 - (2.5a): `eq_2_5a`. (2.5b): `eq_2_5b`.
 - Variance of the gap (2.5) is c^2 times (2.5b): `gap_variance`.
 - Squared ratio of the gap's standard deviation to c sqrt(2) sigma^2 / M equals 1 + (kappa - 3) / (2 M): `gap_sd_ratio` (leading-order claim; exact when kappa = 3).
+- Sample variance of the M runs: mean sigma2 and variance mu4 / M - sigma2^2 (M - 3) / (M (M - 1)) exactly, (2.5c): `sample_variance_moments`.
 
 Bias/BiasFormula.lean
 - B2 (3.2): `B2_second_term`.
@@ -81,7 +82,7 @@ Bias/EstimatorVariance.lean
 - B7 (3.9): `B7_variance` (T (Var(betahat_T) - Sigma_T) -> 0 entrywise), `B7_mean_tendsto_zero` (sqrt(T) (E betahat_T - beta_0) -> 0); `moment_of_linear_bound` (moment of sqrt(T) delta_1 from that of sqrt(T) s_T(beta_0)).
 
 Bias/Consistency.lean
-- B9: `B9_root_T_consistency` (sqrt(T) ||betahat_T - beta_0|| = O_p(1)); `root_error_bound` (the deterministic step); `B9_lipschitz_constant_bounded` (Mbar_T = O_p(1) from E Mbar_T <= C); `lipschitz_of_assumption_C` (the Lipschitz bound on H_T from Assumptions A and C, constant ||R_T(beta_0)|| + rho Mbar_T); `B9_root_T_consistency_of_C` (B9 with Assumption C on R_T in place of the Lipschitz bound on H_T).
+- B9: `B9_root_T_consistency` (sqrt(T) ||betahat_T - beta_0|| = O_p(1)); `root_error_bound` (the deterministic step); `B9_lipschitz_constant_bounded` (Mbar_T = O_p(1) from E Mbar_T <= C); `lipschitz_of_assumption_C` (the Lipschitz bound on H_T from Assumptions A and C, constant ||R_T(beta_0)|| + rho Mbar_T); `B9_root_T_consistency_of_C` (B9 with Assumption C on R_T in place of the Lipschitz bound on H_T); `average_norm_boundedInProbability` (||R_T(beta_0)|| = O_p(1) from E ||nabla^2 q_t(beta_0)|| <= C, the Markov step from Assumption A).
 
 B1, B3, B4 and B8 in the precise form of `docs/precise_statements_B1_B3_B8.md`:
 - B1'(a): `B1_expansion_remainder` (T^(3/2) |rho_T| = O_p(1)).
@@ -110,4 +111,4 @@ B1, B3, B4 and B8 in the precise form of `docs/precise_statements_B1_B3_B8.md`:
 
 ## Not checked
 
-T2 and T4 (arguments, not identities); Var(sigma-hat^2) = (kappa - 1) sigma^4 / M + O(M^-2) in T5; the approximate-moment versions of B1, B3 and B8 in the note, which are replaced by the precise versions above; the orders in the variance reduction of DB2; DB4, DB5 and the design choices. The expansion (1.1) itself (input I2) and the Taylor bound for a C^3 map g are hypotheses.
+T2 and T4 (arguments, not identities); the approximate-moment versions of B1, B3 and B8 in the note, which are replaced by the precise versions above; the orders in the variance reduction of DB2; DB4, DB5 and the design choices. The expansion (1.1) itself (input I2) is a hypothesis for estimators other than least squares; for least squares it is proved (`ols_expansion_orders`). The Taylor bound for a C^3 map g is a hypothesis.

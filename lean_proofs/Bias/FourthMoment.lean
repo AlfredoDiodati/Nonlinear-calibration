@@ -200,4 +200,218 @@ theorem gap_variance (M : ℕ) (hM : 0 < M) (a c : ℝ) :
       |>.congr (Filter.Eventually.of_forall fun ω => by simp [div_eq_mul_inv])
   rw [variance_const_sub hW, variance_const_mul, eq_2_5b Z hind hmeas hL4 sigma2 mu4 h0 h2 h4 M hM]
 
+/-! The variance of the reference sample variance, used in T5 to compare the own-deviation
+variance term with subtracting sigma-hat^2. With Q_m = Z_0^2 + ... + Z_{m-1}^2, the sample
+variance of the first M runs is (Q_M - S_M^2 / M) / (M - 1), so its variance needs
+E Q_M^2, E[Q_M S_M^2] and E S_M^4. The first two come by the same induction as E S_m^4, with
+the pair (S_m, Q_m) independent of Z_m. -/
+
+include hind hmeas in
+/-- The pair (S_m, Q_m) is independent of Z_m. -/
+theorem indepFun_sums_next (m : ℕ) :
+    IndepFun (fun ω => (∑ i ∈ range m, Z i ω, ∑ i ∈ range m, Z i ω ^ 2)) (Z m) P := by
+  have h := hind.indepFun_finset (range m) {m} (by simp) hmeas
+  have hφ : Measurable fun v : (range m) → ℝ => (∑ i, v i, ∑ i, v i ^ 2) :=
+    (Finset.measurable_sum _ (fun i _ => measurable_pi_apply i)).prodMk
+      (Finset.measurable_sum _ (fun i _ => (measurable_pi_apply i).pow_const 2))
+  have hψ : Measurable fun v : ({m} : Finset ℕ) → ℝ => v ⟨m, by simp⟩ :=
+    measurable_pi_apply _
+  have h' := h.comp hφ hψ
+  convert h' using 1
+  · funext ω
+    simp only [Function.comp_apply]
+    rw [Finset.sum_coe_sort (range m) (fun i => Z i ω),
+      Finset.sum_coe_sort (range m) (fun i => Z i ω ^ 2)]
+  · rfl
+
+include hind hmeas hL4 in
+/-- E[F(S_m, Q_m) Z_m^c] = E[F(S_m, Q_m)] E[Z_m^c], with the product integrable. -/
+theorem pair_moment (m : ℕ) (F : ℝ × ℝ → ℝ) (hF : Measurable F)
+    (hFi : Integrable (fun ω => F (∑ i ∈ range m, Z i ω, ∑ i ∈ range m, Z i ω ^ 2)) P)
+    (c : ℕ) (hc : c ≤ 4) :
+    Integrable (fun ω => F (∑ i ∈ range m, Z i ω, ∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ c) P ∧
+    ∫ ω, F (∑ i ∈ range m, Z i ω, ∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ c ∂P
+      = (∫ ω, F (∑ i ∈ range m, Z i ω, ∑ i ∈ range m, Z i ω ^ 2) ∂P) * ∫ ω, Z m ω ^ c ∂P := by
+  have hI := (indepFun_sums_next Z hind hmeas m).comp hF (measurable_id.pow_const c)
+  have hZc := integrable_pow_of_memLp_four (hL4 m) c hc
+  exact ⟨hI.integrable_mul hFi hZc,
+    hI.integral_fun_mul_eq_mul_integral hFi.aestronglyMeasurable hZc.aestronglyMeasurable⟩
+
+/-- A variable with a finite fourth moment has a square with a finite second moment. -/
+theorem memLp_sq_of_memLp_four {f : Ω → ℝ} (hf : MemLp f 4 P) :
+    MemLp (fun ω => f ω ^ 2) 2 P := by
+  refine (memLp_two_iff_integrable_sq (hf.aestronglyMeasurable.pow 2)).mpr ?_
+  refine (integrable_pow_of_memLp_four hf 4 (by norm_num)).congr
+    (Filter.Eventually.of_forall fun ω => ?_)
+  simp only [Pi.pow_apply]
+  ring
+
+include hL4 in
+/-- Q_m has a finite second moment. -/
+theorem memLp_sum_sq (m : ℕ) : MemLp (fun ω => ∑ i ∈ range m, Z i ω ^ 2) 2 P :=
+  memLp_finsetSum (range m) (fun i _ => memLp_sq_of_memLp_four (hL4 i))
+
+include hL4 h2 in
+/-- E Q_m = m sigma2. -/
+theorem sum_sq_mean (m : ℕ) : ∫ ω, ∑ i ∈ range m, Z i ω ^ 2 ∂P = m * sigma2 := by
+  rw [integral_finsetSum _ (fun i _ => integrable_pow_of_memLp_four (hL4 i) 2 (by norm_num))]
+  simp [h2]
+
+include hind hmeas hL4 h2 h4 in
+/-- E Q_m^2 = m mu4 + m (m - 1) sigma2^2. -/
+theorem sum_sq_second_moment (m : ℕ) :
+    ∫ ω, (∑ i ∈ range m, Z i ω ^ 2) ^ 2 ∂P = m * mu4 + m * (m - 1) * sigma2 ^ 2 := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    -- (Q + Z^2)^2 = Q^2 + 2 Q Z^2 + Z^4 and E[Q Z^2] = m sigma2 * sigma2.
+    have hQ := memLp_sum_sq Z hL4 m
+    obtain ⟨i2, e2⟩ := pair_moment Z hind hmeas hL4 m (fun x => x.2) measurable_snd
+      (hQ.integrable (by norm_num)) 2 (by norm_num)
+    have i2' : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2) P := i2
+    have e2' : ∫ ω, (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2 ∂P
+        = (∫ ω, ∑ i ∈ range m, Z i ω ^ 2 ∂P) * ∫ ω, Z m ω ^ 2 ∂P := e2
+    have hQ2 : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) ^ 2) P :=
+      (memLp_two_iff_integrable_sq hQ.aestronglyMeasurable).mp hQ
+    have hZ4 := integrable_pow_of_memLp_four (hL4 m) 4 (by norm_num)
+    have hexp : (fun ω => (∑ i ∈ range (m + 1), Z i ω ^ 2) ^ 2) = fun ω =>
+        ((∑ i ∈ range m, Z i ω ^ 2) ^ 2 + 2 * ((∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2))
+          + Z m ω ^ 4 := by
+      ext ω; rw [sum_range_succ]; ring
+    have hA : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) ^ 2
+        + 2 * ((∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2)) P := hQ2.add (i2'.const_mul 2)
+    rw [hexp, integral_add hA hZ4, integral_add hQ2 (i2'.const_mul 2),
+      integral_const_mul, e2', ih, sum_sq_mean Z hL4 sigma2 h2 m, h2, h4]
+    push_cast
+    ring
+
+include hind hmeas hL4 h0 h2 h4 in
+/-- E[Q_m S_m^2] = m mu4 + m (m - 1) sigma2^2. -/
+theorem sum_sq_partial_sum_sq_moment (m : ℕ) :
+    ∫ ω, (∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2 ∂P
+      = m * mu4 + m * (m - 1) * sigma2 ^ 2 := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    -- (Q + Z^2)(S + Z)^2 = Q S^2 + 2 (Q S) Z + Q Z^2 + S^2 Z^2 + 2 S Z^3 + Z^4; the terms with
+    -- one factor Z or one factor S have mean zero.
+    have hQ := memLp_sum_sq Z hL4 m
+    have hS4 := memLp_partial_sum Z hL4 m
+    have hS2 : MemLp (fun ω => ∑ i ∈ range m, Z i ω) 2 P := hS4.mono_exponent (by norm_num)
+    have hSS := memLp_sq_of_memLp_four hS4
+    have hQS : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) P :=
+      hQ.integrable_mul hS2
+    have hQSS : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2) P :=
+      hQ.integrable_mul hSS
+    obtain ⟨i1, e1⟩ := pair_moment Z hind hmeas hL4 m (fun x => x.2 * x.1)
+      (measurable_snd.mul measurable_fst) hQS 1 (by norm_num)
+    obtain ⟨i2, e2⟩ := pair_moment Z hind hmeas hL4 m (fun x => x.2) measurable_snd
+      (hQ.integrable (by norm_num)) 2 (by norm_num)
+    have i1' : Integrable (fun ω => ((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω)
+        * Z m ω ^ 1) P := i1
+    have e1' : ∫ ω, ((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) * Z m ω ^ 1 ∂P
+        = (∫ ω, (∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω ∂P)
+          * ∫ ω, Z m ω ^ 1 ∂P := e1
+    have i2' : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2) P := i2
+    have e2' : ∫ ω, (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2 ∂P
+        = (∫ ω, ∑ i ∈ range m, Z i ω ^ 2 ∂P) * ∫ ω, Z m ω ^ 2 ∂P := e2
+    obtain ⟨i22, e22⟩ := product_moment Z hind hmeas hL4 m 2 2 (by norm_num) (by norm_num)
+    obtain ⟨i13, e13⟩ := product_moment Z hind hmeas hL4 m 1 3 (by norm_num) (by norm_num)
+    have hZ4 := integrable_pow_of_memLp_four (hL4 m) 4 (by norm_num)
+    have hexp : (fun ω => (∑ i ∈ range (m + 1), Z i ω ^ 2) * (∑ i ∈ range (m + 1), Z i ω) ^ 2)
+        = fun ω => (((((∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2
+          + 2 * (((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) * Z m ω ^ 1))
+          + (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2)
+          + (∑ i ∈ range m, Z i ω) ^ 2 * Z m ω ^ 2)
+          + 2 * ((∑ i ∈ range m, Z i ω) ^ 1 * Z m ω ^ 3)) + Z m ω ^ 4 := by
+      ext ω; rw [sum_range_succ, sum_range_succ]; ring
+    have hA : Integrable (fun ω => (∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2
+        + 2 * (((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) * Z m ω ^ 1)) P :=
+      hQSS.add (i1'.const_mul 2)
+    have hB : Integrable (fun ω => ((∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2
+        + 2 * (((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) * Z m ω ^ 1))
+        + (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2) P := hA.add i2'
+    have hC : Integrable (fun ω => (((∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2
+        + 2 * (((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) * Z m ω ^ 1))
+        + (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2)
+        + (∑ i ∈ range m, Z i ω) ^ 2 * Z m ω ^ 2) P := hB.add i22
+    have hD : Integrable (fun ω => ((((∑ i ∈ range m, Z i ω ^ 2) * (∑ i ∈ range m, Z i ω) ^ 2
+        + 2 * (((∑ i ∈ range m, Z i ω ^ 2) * ∑ i ∈ range m, Z i ω) * Z m ω ^ 1))
+        + (∑ i ∈ range m, Z i ω ^ 2) * Z m ω ^ 2)
+        + (∑ i ∈ range m, Z i ω) ^ 2 * Z m ω ^ 2)
+        + 2 * ((∑ i ∈ range m, Z i ω) ^ 1 * Z m ω ^ 3)) P := hC.add (i13.const_mul 2)
+    rw [hexp, integral_add hD hZ4, integral_add hC (i13.const_mul 2), integral_add hB i22,
+      integral_add hA i2', integral_add hQSS (i1'.const_mul 2), integral_const_mul,
+      integral_const_mul, e1', e2', e22, e13, ih, sum_sq_mean Z hL4 sigma2 h2 m,
+      partial_sum_second_moment Z hind hmeas hL4 sigma2 h0 h2 m]
+    simp only [pow_one, partial_sum_mean Z hL4 h0 m, h0, h2, h4]
+    push_cast
+    ring
+
+include hind hmeas hL4 h0 h2 h4 in
+/-- T5: the sample variance s2 = (1/(M-1)) sum_{i<M} (Z_i - Zbar)^2 of M runs has mean sigma2
+and variance mu4 / M - sigma2^2 (M - 3) / (M (M - 1)), exactly. With mu4 = kappa sigma^4 its
+leading term is (kappa - 1) sigma^4 / M. -/
+theorem sample_variance_moments (M : ℕ) (hM : 2 ≤ M) :
+    ∫ ω, (∑ i ∈ range M, (Z i ω - (∑ j ∈ range M, Z j ω) / M) ^ 2) / (M - 1) ∂P = sigma2 ∧
+    Var[fun ω => (∑ i ∈ range M, (Z i ω - (∑ j ∈ range M, Z j ω) / M) ^ 2) / (M - 1); P]
+      = mu4 / M - sigma2 ^ 2 * (M - 3) / (M * (M - 1)) := by
+  have hMr : (M : ℝ) ≠ 0 := by positivity
+  have hM1 : (M : ℝ) - 1 ≠ 0 := by
+    have : (2 : ℝ) ≤ M := by exact_mod_cast hM
+    linarith
+  -- sum_i (Z_i - S/M)^2 = Q - S^2 / M.
+  have hid : (fun ω => (∑ i ∈ range M, (Z i ω - (∑ j ∈ range M, Z j ω) / M) ^ 2) / (M - 1))
+      = fun ω => (∑ i ∈ range M, Z i ω ^ 2 - (∑ i ∈ range M, Z i ω) ^ 2 / M) / (M - 1) := by
+    funext ω
+    congr 1
+    have h : ∑ i ∈ range M, (Z i ω - (∑ j ∈ range M, Z j ω) / M) ^ 2
+        = ∑ i ∈ range M, (Z i ω ^ 2 - 2 * ((∑ j ∈ range M, Z j ω) / M) * Z i ω
+          + ((∑ j ∈ range M, Z j ω) / M) ^ 2) := sum_congr rfl (fun i _ => by ring)
+    rw [h, sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_const, card_range, nsmul_eq_mul]
+    field_simp
+    ring
+  have hQ := memLp_sum_sq Z hL4 M
+  have hS4 := memLp_partial_sum Z hL4 M
+  have hSS := memLp_sq_of_memLp_four hS4
+  have hQi := hQ.integrable (by norm_num)
+  have hSSi := hSS.integrable (by norm_num)
+  have hQ2 : Integrable (fun ω => (∑ i ∈ range M, Z i ω ^ 2) ^ 2) P :=
+    (memLp_two_iff_integrable_sq hQ.aestronglyMeasurable).mp hQ
+  have hQSS : Integrable (fun ω => (∑ i ∈ range M, Z i ω ^ 2) * (∑ i ∈ range M, Z i ω) ^ 2) P :=
+    hQ.integrable_mul hSS
+  have hS4i := integrable_pow_of_memLp_four hS4 4 (by norm_num)
+  have hmean : ∫ ω, (∑ i ∈ range M, Z i ω ^ 2 - (∑ i ∈ range M, Z i ω) ^ 2 / M) / (M - 1) ∂P
+      = sigma2 := by
+    rw [integral_div, integral_sub hQi (hSSi.div_const _), integral_div,
+      sum_sq_mean Z hL4 sigma2 h2 M, partial_sum_second_moment Z hind hmeas hL4 sigma2 h0 h2 M]
+    field_simp
+  refine ⟨by rw [hid]; exact hmean, ?_⟩
+  have hmem : MemLp (fun ω => (∑ i ∈ range M, Z i ω ^ 2 - (∑ i ∈ range M, Z i ω) ^ 2 / M)
+      / (M - 1)) 2 P := by
+    simpa [div_eq_mul_inv] using (hQ.sub (hSS.mul_const ((M : ℝ)⁻¹))).mul_const (((M : ℝ) - 1)⁻¹)
+  rw [hid, variance_eq_sub hmem]
+  have hsq : (fun ω => (∑ i ∈ range M, Z i ω ^ 2 - (∑ i ∈ range M, Z i ω) ^ 2 / M)
+      / (M - 1)) ^ 2 = fun ω => ((∑ i ∈ range M, Z i ω ^ 2) ^ 2
+        - (2 / M) * ((∑ i ∈ range M, Z i ω ^ 2) * (∑ i ∈ range M, Z i ω) ^ 2)
+        + (1 / M ^ 2) * (∑ i ∈ range M, Z i ω) ^ 4) / (M - 1) ^ 2 := by
+    funext ω
+    simp only [Pi.pow_apply]
+    field_simp
+    ring
+  have hE2 : ∫ ω, (∑ i ∈ range M, Z i ω ^ 2 - (∑ i ∈ range M, Z i ω) ^ 2 / M) / (M - 1) ∂P
+      = sigma2 := hmean
+  have hX : Integrable (fun ω => (∑ i ∈ range M, Z i ω ^ 2) ^ 2
+      - (2 / M) * ((∑ i ∈ range M, Z i ω ^ 2) * (∑ i ∈ range M, Z i ω) ^ 2)) P :=
+    hQ2.sub (hQSS.const_mul _)
+  have hY : Integrable (fun ω => (1 / M ^ 2) * (∑ i ∈ range M, Z i ω) ^ 4) P :=
+    hS4i.const_mul _
+  rw [hsq, hE2, integral_div, integral_add hX hY,
+    integral_sub hQ2 (hQSS.const_mul _), integral_const_mul, integral_const_mul,
+    sum_sq_second_moment Z hind hmeas hL4 sigma2 mu4 h2 h4 M,
+    sum_sq_partial_sum_sq_moment Z hind hmeas hL4 sigma2 mu4 h0 h2 h4 M,
+    partial_sum_fourth_moment Z hind hmeas hL4 sigma2 mu4 h0 h2 h4 M]
+  field_simp
+  ring
+
 end Bias

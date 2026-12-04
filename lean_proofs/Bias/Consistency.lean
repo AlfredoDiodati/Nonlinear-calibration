@@ -237,4 +237,44 @@ theorem B9_root_T_consistency_of_C (s : ℕ → Ω → (Fin p → ℝ) → (Fin 
     rw [hfd T ω β0 hβ0]
     exact hinv T ω v
 
+/-- The hypothesis ||R_T(beta_0)|| = O_p(1) of `B9_root_T_consistency_of_C`, from Assumption A.
+With R_T(beta_0) = T^-1 sum_{t<T} X_t and X_t = nabla^2 q_t(beta_0), the triangle inequality
+gives E ||R_T(beta_0)|| <= T^-1 sum_t E ||X_t|| <= C when E ||X_t|| <= C for every t, and
+Markov's inequality (`B9_lipschitz_constant_bounded`) turns the bounded mean into O_p(1). -/
+theorem average_norm_boundedInProbability {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (X : ℕ → Ω → F) (hmeas : ∀ t, AEStronglyMeasurable (X t) P)
+    (hint : ∀ t, Integrable (fun ω => ‖X t ω‖) P) {C : ℝ} (hC : ∀ t, ∫ ω, ‖X t ω‖ ∂P ≤ C) :
+    BoundedInProbability P fun (T : ℕ) ω => ‖(T : ℝ)⁻¹ • ∑ t ∈ Finset.range T, X t ω‖ := by
+  have hC0 : 0 ≤ C := le_trans (integral_nonneg fun ω => norm_nonneg _) (hC 0)
+  have hdom : ∀ (T : ℕ) ω, ‖(T : ℝ)⁻¹ • ∑ t ∈ Finset.range T, X t ω‖
+      ≤ (T : ℝ)⁻¹ * ∑ t ∈ Finset.range T, ‖X t ω‖ := fun T ω => by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg T))]
+    exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (inv_nonneg.mpr (Nat.cast_nonneg T))
+  have hgi : ∀ T : ℕ, Integrable (fun ω => (T : ℝ)⁻¹ * ∑ t ∈ Finset.range T, ‖X t ω‖) P :=
+    fun T => (integrable_finsetSum _ fun t _ => hint t).const_mul _
+  refine B9_lipschitz_constant_bounded _ (fun T ω => norm_nonneg _) (C := C)
+    (fun T => ?_) (fun T => ?_)
+  · refine (hgi T).mono' ?_ (Filter.Eventually.of_forall fun ω => ?_)
+    · exact ((Finset.aestronglyMeasurable_sum (Finset.range T)
+        fun t _ => hmeas t).const_smul ((T : ℝ)⁻¹)).norm.congr
+        (Filter.Eventually.of_forall fun ω => by simp [Finset.sum_apply])
+    · rw [Real.norm_of_nonneg (norm_nonneg _)]
+      exact hdom T ω
+  · calc ∫ ω, ‖(T : ℝ)⁻¹ • ∑ t ∈ Finset.range T, X t ω‖ ∂P
+        ≤ ∫ ω, (T : ℝ)⁻¹ * ∑ t ∈ Finset.range T, ‖X t ω‖ ∂P :=
+          integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => norm_nonneg _) (hgi T)
+            (Filter.Eventually.of_forall (hdom T))
+      _ = (T : ℝ)⁻¹ * ∑ t ∈ Finset.range T, ∫ ω, ‖X t ω‖ ∂P := by
+          rw [integral_const_mul, integral_finsetSum _ fun t _ => hint t]
+      _ ≤ C := by
+          rcases Nat.eq_zero_or_pos T with h | h
+          · subst h
+            simpa using hC0
+          · have hsum : ∑ t ∈ Finset.range T, ∫ ω, ‖X t ω‖ ∂P ≤ T * C := by
+              calc ∑ t ∈ Finset.range T, ∫ ω, ‖X t ω‖ ∂P ≤ ∑ t ∈ Finset.range T, C :=
+                    Finset.sum_le_sum fun t _ => hC t
+                _ = T * C := by simp
+            rw [inv_mul_le_iff₀ (by exact_mod_cast h)]
+            exact hsum
+
 end Bias

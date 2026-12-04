@@ -76,6 +76,8 @@ set_option pp.all true
 #print axioms Bias.lipschitz_of_assumption_C
 #check @Bias.B9_root_T_consistency_of_C
 #print axioms Bias.B9_root_T_consistency_of_C
+#check @Bias.average_norm_boundedInProbability
+#print axioms Bias.average_norm_boundedInProbability
 #check @Bias.measurable_abs_comp
 #print axioms Bias.measurable_abs_comp
 #check @Bias.moment_of_linear_bound
@@ -172,6 +174,22 @@ set_option pp.all true
 #print axioms Bias.gap_sd_ratio
 #check @Bias.gap_variance
 #print axioms Bias.gap_variance
+#check @Bias.indepFun_sums_next
+#print axioms Bias.indepFun_sums_next
+#check @Bias.pair_moment
+#print axioms Bias.pair_moment
+#check @Bias.memLp_sq_of_memLp_four
+#print axioms Bias.memLp_sq_of_memLp_four
+#check @Bias.memLp_sum_sq
+#print axioms Bias.memLp_sum_sq
+#check @Bias.sum_sq_mean
+#print axioms Bias.sum_sq_mean
+#check @Bias.sum_sq_second_moment
+#print axioms Bias.sum_sq_second_moment
+#check @Bias.sum_sq_partial_sum_sq_moment
+#print axioms Bias.sum_sq_partial_sum_sq_moment
+#check @Bias.sample_variance_moments
+#print axioms Bias.sample_variance_moments
 #check @Bias.ols_estimator_error
 #print axioms Bias.ols_estimator_error
 #check @Bias.ols_hessian_constant
