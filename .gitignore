@@ -70,3 +70,9 @@ out/applications/mi[0-9]*/
 !out/dataset/abm_system_design.csv
 # Links to the model executable in the simulator's scratch directories.
 out/**/dsk_SFC
+
+# The Lean build and the Mathlib cache of lean_proofs/, about 8 GB.
+lean_proofs/.lake/
+# The pinned versions of Mathlib and its dependencies, so a clone builds the
+# proofs against exactly the same libraries.
+!lean_proofs/lake-manifest.json
