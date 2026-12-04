@@ -14,6 +14,8 @@ $$IR(h) = g_h(\hat\beta) \tag{1.2}$$
 
 with $g_h$ a known map from $\mathbb R^p$ to $\mathbb R$. When several responses are matched, $h$ indexes response–horizon pairs.
 
+Nothing in Sections 2 to 8 uses that $g_h$ gives an impulse response. The corrected losses, the bias formula and the bias estimator hold for any statistic of interest $g_h(\hat\beta)$ that meets the conditions of Section 7.4, and "IRF" can be read as "statistic of interest" throughout. The conditions are that $g_h$ is a fixed map of $\beta$ alone, smooth near $\beta_0$, and has an expansion remainder small enough in mean. A statistic that also depends on another estimated quantity is covered only once that quantity is part of $\beta$. For a nonlinear $g_h$ the second-derivative term of (5.4) stays in the formula, and the least squares simplifications that assume a linear $g_h$ (Appendix E) do not apply.
+
 The auxiliary models in scope are the linear local projection (LP) and the state-dependent local projection (NLP), estimated by least squares. In a local projection each horizon $h$ has its own regression, with its own parameter vector $\beta_h \in \mathbb R^{p_h}$, its own estimating equation (1.1) and its own number of rows $T_h$. Everything in Sections 5 and 6 is then applied separately to each horizon's regression, with $p = p_h$, $T = T_h$, $s_T$, $H_T$, $R_T$ and $\beta$ those of that regression, and $g_h$ a function of $\beta_h$ only. The derivatives $q_t$, $\nabla q_t$, $\nabla^2 q_t$, $\nabla g_h$ and $\nabla^2 g_h$ are either available in closed form or computed by automatic differentiation. On every series, simulated or real, all horizon regressions use the same rows: with $w$ the number of lags plus the largest horizon plus one, a series of length $N$ gives $N - w + 1$ rows, one per window of $w$ consecutive observations, and $T_h = N - w + 1$ for every $h$. This makes the simulated and the data IRFs comparable and is required by the bootstrap of Section 6. For a given CoP, the pseudo-true parameter $\beta_0$ is the unique value with $\mathbb E\,s_T(\beta_0) = 0$, and
 
 $$IR^{true}(h) = g_h(\beta_0) \tag{1.3}$$
@@ -274,8 +276,9 @@ The conditions on $\hat\beta$ and $H_T$ are needed because $\hat\Sigma$ and $\ha
 ### 7.4 The map $g$
 
 - [ ] $\beta_0$ is in the interior of the compact parameter space used to establish consistency.
+- [ ] Each $g_h$ is a fixed map of $\beta$ alone, the same for every run and every $T$. It does not depend on the data except through $\hat\beta$. A quantity estimated outside (1.1), such as the shock matrix $d$ of the local projections, either is held fixed, which leaves its own contribution to the bias uncorrected, or is added to $\beta$.
 - [ ] Each $g_h$ is three times continuously differentiable in a neighbourhood of $\beta_0$; twice differentiable with a Lipschitz second derivative suffices. This excludes points where the map involves a singular matrix inversion, a Cholesky factor of a matrix that is not positive definite, or a change of sign or ordering convention.
-- [ ] $g_h(\hat\beta)$ is integrable and the expansion remainder (5.4a) satisfies $T\,\mathbb E|\rho_T| \to 0$; this is what makes $b$ in (5.4) the exact bias (Section 8). For OLS with a linear $g$ a sufficient condition is that $\mathbb E\|H_T^{-1}\|^3$, $\mathbb E\|\sqrt T(H_T - H)\|^6$ and $\mathbb E\|\sqrt T s_T(\beta_0)\|^3$ are bounded in $T$ (Appendix E).
+- [ ] $g_h(\hat\beta)$ is integrable and the expansion remainder (5.4a) satisfies $T\,\mathbb E|\rho_T| \to 0$; this is what makes $b$ in (5.4) the exact bias (Section 8). For OLS with a linear $g$ a sufficient condition is that $\mathbb E\|H_T^{-1}\|^3$, $\mathbb E\|\sqrt T(H_T - H)\|^6$ and $\mathbb E\|\sqrt T s_T(\beta_0)\|^3$ are bounded in $T$ (Appendix E). For a nonlinear $g$ the remainder also contains the Taylor remainder of $g$, and the condition has to be checked for that $g$.
 
 ### 7.5 MCS
 

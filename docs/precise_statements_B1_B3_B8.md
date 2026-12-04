@@ -13,6 +13,7 @@ Everything is indexed by the sample length $T$ and lives on one probability spac
 - $\rho^\beta_T = \hat\beta - \beta_0 - \delta_1 - \delta_2$, the remainder of (1.1). Input I2 (Bao and Ullah, 2007, eqs. (2)–(3), p. 652, under Rilstone et al., 1996, Assumptions A–C, p. 374) is the statement $\rho^\beta_T = O_p(T^{-3/2})$.
 - $U_T = \sqrt T(\hat\beta - \beta_0)$, $D_T = \sqrt T\delta_1$, $G_T = \sqrt T(H_T(\hat\beta) - H)$, $G^0_T = \sqrt T(H_T(\beta_0) - H)$.
 - Moment condition $\mathrm{M}_r(X)$ for a sequence $X_T$: $\sup_T \mathbb E\|X_T\|^r < \infty$.
+- $g: \mathbb R^p \to \mathbb R$ is any fixed map of $\beta$ with the properties each statement lists; it need not give an impulse response. The statements hold for any statistic of interest $g(\hat\beta)$ ("Scope of $g$" in Section 0 of the note). The local-projection IRF is the case of a linear $g$.
 
 The three kinds of statement:
 

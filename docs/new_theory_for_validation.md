@@ -22,6 +22,15 @@ $$R_T(\beta)_{acd} = \frac{\partial^2 s_{T,a}(\beta)}{\partial\beta_c\,\partial\
 
 with $H = \mathbb E\,H_T(\beta_0)$, $R = \mathbb E\,R_T(\beta_0)$ and $(R\circ\Sigma)_a = \sum_{c,d}R_{acd}\Sigma_{cd}$.
 
+**Scope of $g$.** No result below uses that $g$ gives an impulse response. Sections 2 to 4 hold for any statistic of interest $g(\hat\beta)$, with $g: \mathbb R^p \to \mathbb R$, under the conditions stated on $g$:
+
+- $g$ is a fixed map of $\beta$ alone, the same for every run and every $T$. A statistic that also depends on another estimated quantity, such as the shock matrix $d$ of the local projections, is covered only once that quantity is part of $\beta$ and estimated by (1.1) with it.
+- $g$ satisfies the second-order Taylor bound of B1 near $\beta_0$, which three continuous derivatives near $\beta_0$ imply.
+- For B8, $\nabla g$ and $\nabla^2 g$ are continuous at $\beta_0$.
+- For the exact-moment statements, $g(\hat\beta)$ is integrable and $T\,\mathbb E|\rho_T| \to 0$, with $\rho_T$ as in (3.1a).
+
+A vector of statistics is treated one coordinate at a time. The simplifications for least squares with a linear $g$ (B6, (3.1b) and its moment bound) use that $g$ is linear. For a nonlinear $g$ the term $\tfrac12\operatorname{tr}(\nabla^2 g\,\Sigma)$ stays in (3.1) and (3.10), and $T\,\mathbb E|\rho_T| \to 0$ is a condition to be checked for that $g$. In the Lean statements $g$ is any real-valued function on a finite-dimensional real space with these properties.
+
 ## 1. Inputs from the literature
 
 **I1 [S]. MCS validity.** Seri et al. (2021), Section 4 (procedure, Sections 4.1–4.2), Assumptions A1 and A5, Theorem 2: coverage (1.5) of the full document holds if per-run losses are i.i.d. across runs, independent across CoPs, with finite mean (A1) and finite variance (A5).

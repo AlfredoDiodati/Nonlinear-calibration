@@ -94,6 +94,8 @@ B1, B3, B4 and B8 in the precise form of `docs/precise_statements_B1_B3_B8.md`:
 
 ## Assumptions the Lean statements make explicit
 
+- g, the map from the parameter to the statistic, is any function from a finite-dimensional real space to the reals. No statement assumes it gives an impulse response, only the properties listed below (the Taylor bound on a ball, continuity of its gradient and Hessian at beta_0 for B8', and linearity in the least squares results that say so).
+
 - T6 unconditional mean: bhat independent of IR^{d*} (true because the reference runs are independent of the data), E bhat = b, finite second moment of bhat.
 - (2.5a), (2.5b): reference runs mutually independent, each with the same mean, variance and fourth central moment, finite fourth moment. Identical distribution is not needed.
 - B2, B4: the expansion (1.1)-(1.3) and the identity (3.4) are hypotheses; (3.4) enters without its remainder.
