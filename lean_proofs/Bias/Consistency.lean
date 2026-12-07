@@ -16,14 +16,17 @@ How the note's objects appear here, for each sample length T and outcome omega:
   ||H_T(beta) - H_T(beta_0)|| <= Mbar_T ||beta - beta_0|| with Mbar_T = O_p(1). For
   s_T = T^-1 sum_t q_t, Mbar_T = T^-1 sum_t M_t, and E|M_t| <= C gives Mbar_T = O_p(1)
   (`B9_lipschitz_constant_bounded`).
-- The moment condition is sup_T E (sqrt(T) ||s_T(beta_0)||)^q <= C for some q > 0.
+- Property (P2), s_T(beta_0) = O_p(T^(-1/2)), is the hypothesis of
+  `B9_root_T_consistency_of_score` and `B9_root_T_consistency_of_C_of_score`. The sufficient
+  condition sup_T E (sqrt(T) ||s_T(beta_0)||)^q <= C for some q > 0 gives it by Markov's
+  inequality (D.2); `B9_root_T_consistency` and `B9_root_T_consistency_of_C` take that form.
 
 The proof follows steps 1 to 4 of B9 in the note. The mean value inequality with Assumption C
 bounds s_T(betahat) - s_T(beta_0) - H_T(beta_0) (betahat - beta_0) by
 Mbar_T ||betahat - beta_0||^2, so only H_T(beta_0) is inverted and Assumption B is needed at
 beta_0 alone. A mean value theorem applied row by row would instead give a matrix whose rows
 are H_T at different points. `root_error_bound` is this step for one sample, with no
-probability involved; `B9_root_T_consistency` adds the probability bounds.
+probability involved; `B9_root_T_consistency_of_score` adds the probability bounds.
 -/
 
 open MeasureTheory Filter Topology
@@ -86,11 +89,12 @@ theorem B9_lipschitz_constant_bounded (M : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 
   boundedInProbability_of_moment M hM0 one_pos (fun T => by simpa using hint T)
     (fun T => by simpa using hC T)
 
-/-- B9: sqrt(T) ||betahat_T - beta_0|| = O_p(1). Hypotheses, in order: differentiability on
-the ball (Assumption A), the Lipschitz bound with Mbar_T = O_p(1) (Assumption C), a left
-inverse of H_T(beta_0) with O_p(1) norm (Assumption B at beta_0), betahat_T a root and
-consistent, and a bounded moment of sqrt(T) ||s_T(beta_0)||. -/
-theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
+/-- B9 under property (P2): sqrt(T) ||betahat_T - beta_0|| = O_p(1) when
+sqrt(T) ||s_T(beta_0)|| = O_p(1). Hypotheses, in order: differentiability on the ball
+(Assumption A), the Lipschitz bound with Mbar_T = O_p(1) (Assumption C), a left inverse of
+H_T(beta_0) with O_p(1) norm (Assumption B at beta_0), betahat_T a root and consistent, and
+s_T(beta_0) = O_p(T^(-1/2)). -/
+theorem B9_root_T_consistency_of_score (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
     (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
     (Ainv : ℕ → Ω → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ))) (M : ℕ → Ω → ℝ)
     (hdiff : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, DifferentiableAt ℝ (s T ω) β)
@@ -101,9 +105,7 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
     (hAbound : BoundedInProbability P fun T ω => ‖Ainv T ω‖)
     (hroot : ∀ T ω, s T ω (βhat T ω) = 0)
     (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
-    {q C : ℝ} (hq : 0 < q)
-    (hsint : ∀ T : ℕ, Integrable (fun ω => (Real.sqrt T * ‖s T ω β0‖) ^ q) P)
-    (hsC : ∀ T : ℕ, ∫ ω, (Real.sqrt T * ‖s T ω β0‖) ^ q ∂P ≤ C) :
+    (hscore : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖s T ω β0‖) :
     BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ := by
   intro δ hδ
   -- Four events of probability at most delta/4 each, eventually: ||Ainv|| > K1, Mbar > K2,
@@ -111,9 +113,7 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
   -- deterministic core applies.
   obtain ⟨K1, h1⟩ := hAbound (δ / 4) (by linarith)
   obtain ⟨K2, h2⟩ := hMbound (δ / 4) (by linarith)
-  obtain ⟨K3, h3⟩ := boundedInProbability_of_moment (fun (T : ℕ) ω => Real.sqrt T * ‖s T ω β0‖)
-    (fun T ω => mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) hq hsint hsC (δ / 4)
-    (by linarith)
+  obtain ⟨K3, h3⟩ := hscore (δ / 4) (by linarith)
   set K1' := max K1 1 with hK1'
   set K2' := max K2 1 with hK2'
   set K3' := max K3 0 with hK3'
@@ -172,6 +172,28 @@ theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p →
         exact measureReal_union_le _ _
     _ ≤ δ := by linarith
 
+/-- B9 under the sufficient condition: sqrt(T) ||betahat_T - beta_0|| = O_p(1) when
+sup_T E(sqrt(T) ||s_T(beta_0)||)^q is finite for some q > 0, which gives (P2) by Markov's
+inequality (D.2). The other hypotheses are those of `B9_root_T_consistency_of_score`. -/
+theorem B9_root_T_consistency (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
+    (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
+    (Ainv : ℕ → Ω → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ))) (M : ℕ → Ω → ℝ)
+    (hdiff : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, DifferentiableAt ℝ (s T ω) β)
+    (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
+      ‖fderiv ℝ (s T ω) β - fderiv ℝ (s T ω) β0‖ ≤ M T ω * ‖β - β0‖)
+    (hM0 : ∀ T ω, 0 ≤ M T ω) (hMbound : BoundedInProbability P M)
+    (hinv : ∀ T ω v, Ainv T ω (fderiv ℝ (s T ω) β0 v) = v)
+    (hAbound : BoundedInProbability P fun T ω => ‖Ainv T ω‖)
+    (hroot : ∀ T ω, s T ω (βhat T ω) = 0)
+    (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
+    {q C : ℝ} (hq : 0 < q)
+    (hsint : ∀ T : ℕ, Integrable (fun ω => (Real.sqrt T * ‖s T ω β0‖) ^ q) P)
+    (hsC : ∀ T : ℕ, ∫ ω, (Real.sqrt T * ‖s T ω β0‖) ^ q ∂P ≤ C) :
+    BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ :=
+  B9_root_T_consistency_of_score s βhat β0 hρ Ainv M hdiff hlip hM0 hMbound hinv hAbound hroot
+    hcons (boundedInProbability_of_moment _
+      (fun T ω => mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) hq hsint hsC)
+
 /-- The Lipschitz bound on H_T that `B9_root_T_consistency` takes as a hypothesis, derived from
 Assumptions A and C for one sample. If H has derivative R(beta) on the ball of radius rho
 around beta_0 (R_T = T^-1 sum_t nabla^2 q_t is the derivative of H_T) and
@@ -195,11 +217,50 @@ theorem lipschitz_of_assumption_C {E : Type*} [NormedAddCommGroup E] [NormedSpac
   exact (convex_ball β0 ρ).norm_image_sub_le_of_norm_hasFDerivWithin_le
     (fun x hx => (hderiv x hx).hasFDerivWithinAt) hbound (Metric.mem_ball_self hρ) hβ
 
-/-- B9 with Assumption C in its own form: the Lipschitz hypothesis of `B9_root_T_consistency`
-on H_T is replaced by H_T having derivative R_T on the ball, R_T Lipschitz with constant
-Mbar_T = O_p(1) (Assumption C), and ||R_T(beta_0)|| = O_p(1) (from Assumption A, which gives
-E ||nabla^2 q_t(beta_0)|| finite). The Lipschitz constant of H_T is then
-||R_T(beta_0)|| + rho Mbar_T, by `lipschitz_of_assumption_C`. -/
+/-- B9 with Assumption C in its own form, under property (P2): the Lipschitz hypothesis of
+`B9_root_T_consistency_of_score` on H_T is replaced by H_T having derivative R_T on the ball,
+R_T Lipschitz with constant Mbar_T = O_p(1) (Assumption C), and ||R_T(beta_0)|| = O_p(1) (from
+Assumption A, which gives E ||nabla^2 q_t(beta_0)|| finite). The Lipschitz constant of H_T is
+then ||R_T(beta_0)|| + rho Mbar_T, by `lipschitz_of_assumption_C`. -/
+theorem B9_root_T_consistency_of_C_of_score (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
+    (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
+    (Hfun : ℕ → Ω → (Fin p → ℝ) → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
+    (Rfun : ℕ → Ω → (Fin p → ℝ) → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
+    (Mbar : ℕ → Ω → ℝ)
+    (hs : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt (s T ω) (Hfun T ω β) β)
+    (hH : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt (Hfun T ω) (Rfun T ω β) β)
+    (hlipR : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
+      ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
+    (hM0 : ∀ T ω, 0 ≤ Mbar T ω) (hMbound : BoundedInProbability P Mbar)
+    (hR0bound : BoundedInProbability P fun T ω => ‖Rfun T ω β0‖)
+    (Ainv : ℕ → Ω → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
+    (hinv : ∀ T ω v, Ainv T ω (Hfun T ω β0 v) = v)
+    (hAbound : BoundedInProbability P fun T ω => ‖Ainv T ω‖)
+    (hroot : ∀ T ω, s T ω (βhat T ω) = 0)
+    (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
+    (hscore : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖s T ω β0‖) :
+    BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ := by
+  have hβ0 : β0 ∈ Metric.ball β0 ρ := Metric.mem_ball_self hρ
+  have hfd : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, fderiv ℝ (s T ω) β = Hfun T ω β :=
+    fun T ω β hβ => (hs T ω β hβ).fderiv
+  have hconst : BoundedInProbability P fun T ω => ‖Rfun T ω β0‖ + ρ * Mbar T ω :=
+    boundedInProbability_add hR0bound
+      (boundedInProbability_mul hM0 (boundedInProbability_const_le ρ fun _ _ => le_rfl) hMbound)
+  refine B9_root_T_consistency_of_score s βhat β0 hρ Ainv
+    (fun T ω => ‖Rfun T ω β0‖ + ρ * Mbar T ω)
+    (fun T ω β hβ => (hs T ω β hβ).differentiableAt) ?_
+    (fun T ω => add_nonneg (norm_nonneg (Rfun T ω β0)) (mul_nonneg hρ.le (hM0 T ω))) hconst ?_
+    hAbound hroot hcons hscore
+  · intro T ω β hβ
+    rw [hfd T ω β hβ, hfd T ω β0 hβ0]
+    exact lipschitz_of_assumption_C (Hfun T ω) (Rfun T ω) β0 hρ (hM0 T ω) (hH T ω) (hlipR T ω) β hβ
+  · intro T ω v
+    rw [hfd T ω β0 hβ0]
+    exact hinv T ω v
+
+/-- B9 with Assumption C in its own form, under the sufficient condition: a bounded moment of
+sqrt(T) ||s_T(beta_0)|| of some order q > 0 in place of (P2).
+It is `B9_root_T_consistency_of_C_of_score` with (P2) from Markov's inequality (D.2). -/
 theorem B9_root_T_consistency_of_C (s : ℕ → Ω → (Fin p → ℝ) → (Fin p → ℝ))
     (βhat : ℕ → Ω → Fin p → ℝ) (β0 : Fin p → ℝ) {ρ : ℝ} (hρ : 0 < ρ)
     (Hfun : ℕ → Ω → (Fin p → ℝ) → ((Fin p → ℝ) →L[ℝ] (Fin p → ℝ)))
@@ -219,23 +280,10 @@ theorem B9_root_T_consistency_of_C (s : ℕ → Ω → (Fin p → ℝ) → (Fin 
     {q C : ℝ} (hq : 0 < q)
     (hsint : ∀ T : ℕ, Integrable (fun ω => (Real.sqrt T * ‖s T ω β0‖) ^ q) P)
     (hsC : ∀ T : ℕ, ∫ ω, (Real.sqrt T * ‖s T ω β0‖) ^ q ∂P ≤ C) :
-    BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ := by
-  have hβ0 : β0 ∈ Metric.ball β0 ρ := Metric.mem_ball_self hρ
-  have hfd : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, fderiv ℝ (s T ω) β = Hfun T ω β :=
-    fun T ω β hβ => (hs T ω β hβ).fderiv
-  have hconst : BoundedInProbability P fun T ω => ‖Rfun T ω β0‖ + ρ * Mbar T ω :=
-    boundedInProbability_add hR0bound
-      (boundedInProbability_mul hM0 (boundedInProbability_const_le ρ fun _ _ => le_rfl) hMbound)
-  refine B9_root_T_consistency s βhat β0 hρ Ainv (fun T ω => ‖Rfun T ω β0‖ + ρ * Mbar T ω)
-    (fun T ω β hβ => (hs T ω β hβ).differentiableAt) ?_
-    (fun T ω => add_nonneg (norm_nonneg (Rfun T ω β0)) (mul_nonneg hρ.le (hM0 T ω))) hconst ?_
-    hAbound hroot hcons hq hsint hsC
-  · intro T ω β hβ
-    rw [hfd T ω β hβ, hfd T ω β0 hβ0]
-    exact lipschitz_of_assumption_C (Hfun T ω) (Rfun T ω) β0 hρ (hM0 T ω) (hH T ω) (hlipR T ω) β hβ
-  · intro T ω v
-    rw [hfd T ω β0 hβ0]
-    exact hinv T ω v
+    BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖βhat T ω - β0‖ :=
+  B9_root_T_consistency_of_C_of_score s βhat β0 hρ Hfun Rfun Mbar hs hH hlipR hM0 hMbound
+    hR0bound Ainv hinv hAbound hroot hcons (boundedInProbability_of_moment _
+      (fun T ω => mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) hq hsint hsC)
 
 /-- The hypothesis ||R_T(beta_0)|| = O_p(1) of `B9_root_T_consistency_of_C`, from Assumption A.
 With R_T(beta_0) = T^-1 sum_{t<T} X_t and X_t = nabla^2 q_t(beta_0), the triangle inequality

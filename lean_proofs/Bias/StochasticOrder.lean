@@ -3,9 +3,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-Stochastic orders used by B7 and B9 of docs/new_theory_for_validation.md. Nothing here is
-specific to the model; Mathlib has convergence in probability (`TendstoInMeasure`) but no
-notion of a sequence bounded in probability, so it is defined here.
+Stochastic orders and uniform integrability used by B1, B3, B7, B8 and B9 of
+docs/new_theory_for_validation.md. Nothing here is specific to the model; Mathlib has
+convergence in probability (`TendstoInMeasure`) but no notion of a sequence bounded in
+probability, so it is defined here.
 
 All sequences are indexed by the sample length T and live on one probability space.
 - `BoundedInProbability P X` is X_T = O_p(1): for every delta > 0 there is K with
@@ -18,11 +19,16 @@ The results, in the order the proofs of B7 and B9 use them:
   (`boundedInProbability_of_moment`).
 - o_p(1) + o_p(1) = o_p(1) and o_p(1) O_p(1) = o_p(1) (`tendstoInMeasure_add`,
   `tendstoInMeasure_mul_bounded`).
-- If W_T -> 0 in probability and sup_T E|W_T|^r is finite for some r > 1, then E W_T -> 0
-  (`tendsto_integral_of_tendstoInMeasure`). This is Vitali's theorem specialised to a moment
-  bound of order above one, which gives uniform integrability; it is proved directly from the
-  pointwise bound `le_truncation_bound` rather than through Mathlib's `UnifIntegrable`, which
-  is stated with Lp seminorms of truncated functions.
+- `UniformlyIntegrable P W`: every W_T is integrable and
+  sup_T E[|W_T| 1{|W_T| >= K}] -> 0 as K -> infinity, the definition used in properties
+  (P3)-(P4) of the full document. It is Mathlib's `UniformIntegrable W 1 P`
+  (`uniformlyIntegrable_iff_uniformIntegrable` in `Bias/UniformIntegrability.lean`).
+- Vitali: if W_T -> 0 in probability and W is uniformly integrable, then E W_T -> 0
+  (`tendsto_integral_of_uniformlyIntegrable`). Uniform integrability is preserved by sums,
+  differences and domination, and a uniformly integrable sequence has bounded means.
+- Sufficient condition: sup_T E|W_T|^r finite for some r > 1 gives uniform integrability
+  (`uniformlyIntegrable_of_moment`); the two combined are
+  `tendsto_integral_of_tendstoInMeasure`.
 -/
 
 open MeasureTheory Filter Topology
@@ -157,40 +163,199 @@ theorem tendstoInMeasure_mul_bounded {X Y : ℕ → Ω → ℝ} (hX : TendstoInM
     _ ≤ _ := measureReal_union_le _ _
     _ ≤ δ := by linarith
 
-/-- x <= eta + M 1{x >= eta} + x^r / M^(r-1) for x >= 0, eta >= 0, M > 0 and r >= 1: the
-pointwise bound behind the uniform-integrability argument below. -/
-theorem le_truncation_bound (x η M r : ℝ) (hx : 0 ≤ x) (hη : 0 ≤ η) (hM : 0 < M)
-    (hr : 1 ≤ r) :
-    x ≤ η + ({y : ℝ | η ≤ y}.indicator (fun _ => M) x) + x ^ r / M ^ (r - 1) := by
-  have htail : 0 ≤ x ^ r / M ^ (r - 1) := by positivity
-  by_cases hxη : η ≤ x
-  · rw [Set.indicator_of_mem (show x ∈ {y : ℝ | η ≤ y} from hxη)]
-    by_cases hxM : x < M
-    · linarith
-    · -- x >= M: x^r = x * x^(r-1) >= x * M^(r-1).
-      push Not at hxM
-      have hx0 : 0 < x := lt_of_lt_of_le hM hxM
-      have hpow : M ^ (r - 1) ≤ x ^ (r - 1) :=
-        Real.rpow_le_rpow hM.le hxM (by linarith)
-      have hsplit : x ^ r = x * x ^ (r - 1) := by
-        rw [Real.rpow_sub_one hx0.ne']; field_simp
-      have hMr : 0 < M ^ (r - 1) := Real.rpow_pos_of_pos hM _
-      have : x ≤ x ^ r / M ^ (r - 1) := by
-        rw [le_div_iff₀ hMr, hsplit]; nlinarith
-      linarith
-  · rw [Set.indicator_of_notMem (show x ∉ {y : ℝ | η ≤ y} from hxη)]
-    push Not at hxη
-    linarith
+/-- X_T <= Y_T everywhere and Y_T = O_p(1) give X_T = O_p(1). -/
+theorem boundedInProbability_mono {X Y : ℕ → Ω → ℝ} (hXY : ∀ T ω, X T ω ≤ Y T ω)
+    (hY : BoundedInProbability P Y) : BoundedInProbability P X := by
+  intro δ hδ
+  obtain ⟨K, hK⟩ := hY δ hδ
+  refine ⟨K, hK.mono fun T hT => le_trans (measureReal_mono fun ω hω => ?_) hT⟩
+  exact lt_of_lt_of_le hω (hXY T ω)
 
-/-- Uniform integrability step (Vitali): if W_T -> 0 in probability and sup_T E|W_T|^r is
-finite for some r > 1, then E W_T -> 0. The moment bound of order r > 1 is what makes the
-tail E[|W_T| 1{|W_T| >= M}] small uniformly in T; convergence in probability alone is not
-enough. -/
-theorem tendsto_integral_of_tendstoInMeasure {W : ℕ → Ω → ℝ} (hW : ∀ T, Measurable (W T))
-    (hconv : TendstoInMeasure P W atTop 0) {r C : ℝ} (hr : 1 < r)
-    (hint : ∀ T, Integrable (fun ω => |W T ω| ^ r) P) (hC : ∀ T, ∫ ω, |W T ω| ^ r ∂P ≤ C) :
+/-! Uniform integrability, used by B3, B7 and B8. -/
+
+/-- The sequence W_T is uniformly integrable: every W_T is integrable and
+sup_T E[|W_T| 1{|W_T| >= K}] -> 0 as K -> infinity, written as: for every eps > 0 there is K
+with E[|W_T| 1{|W_T| >= K}] <= eps for all T. This is the textbook definition; Mathlib's
+`UniformIntegrable W 1 P` is equivalent to it (`uniformlyIntegrable_iff_uniformIntegrable`). The
+indicator is applied to the value |W_T(omega)|, so no measurability of W_T beyond integrability
+is needed. -/
+def UniformlyIntegrable (P : Measure Ω) (W : ℕ → Ω → ℝ) : Prop :=
+  (∀ T, Integrable (W T) P) ∧
+    ∀ ε > 0, ∃ K : ℝ, ∀ T, ∫ ω, Set.indicator {y : ℝ | K ≤ y} id |W T ω| ∂P ≤ ε
+
+/-- The tail x 1{x >= K} as a function of x is measurable. -/
+theorem measurable_tail (K : ℝ) : Measurable (Set.indicator {y : ℝ | K ≤ y} (id : ℝ → ℝ)) :=
+  measurable_id.indicator measurableSet_Ici
+
+theorem tail_nonneg (K x : ℝ) (hx : 0 ≤ x) : 0 ≤ Set.indicator {y : ℝ | K ≤ y} id x := by
+  by_cases h : K ≤ x
+  · rw [Set.indicator_of_mem (show x ∈ {y : ℝ | K ≤ y} from h)]; exact hx
+  · rw [Set.indicator_of_notMem (show x ∉ {y : ℝ | K ≤ y} from h)]
+
+theorem tail_le_self (K x : ℝ) (hx : 0 ≤ x) : Set.indicator {y : ℝ | K ≤ y} id x ≤ x := by
+  by_cases h : K ≤ x
+  · rw [Set.indicator_of_mem (show x ∈ {y : ℝ | K ≤ y} from h)]; rfl
+  · rw [Set.indicator_of_notMem (show x ∉ {y : ℝ | K ≤ y} from h)]; exact hx
+
+/-- A larger threshold gives a smaller tail. -/
+theorem tail_anti (K K' x : ℝ) (hK : K ≤ K') (hx : 0 ≤ x) :
+    Set.indicator {y : ℝ | K' ≤ y} id x ≤ Set.indicator {y : ℝ | K ≤ y} id x := by
+  by_cases h : K' ≤ x
+  · rw [Set.indicator_of_mem (show x ∈ {y : ℝ | K' ≤ y} from h),
+      Set.indicator_of_mem (show x ∈ {y : ℝ | K ≤ y} from hK.trans h)]
+  · rw [Set.indicator_of_notMem (show x ∉ {y : ℝ | K' ≤ y} from h)]; exact tail_nonneg K x hx
+
+/-- A larger value gives a larger tail: 0 <= x <= y implies x 1{x >= K} <= y 1{y >= K}. -/
+theorem tail_mono (K x y : ℝ) (hxy : x ≤ y) (hy : 0 ≤ y) :
+    Set.indicator {z : ℝ | K ≤ z} id x ≤ Set.indicator {z : ℝ | K ≤ z} id y := by
+  by_cases h : K ≤ x
+  · rw [Set.indicator_of_mem (show x ∈ {z : ℝ | K ≤ z} from h),
+      Set.indicator_of_mem (show y ∈ {z : ℝ | K ≤ z} from h.trans hxy)]; exact hxy
+  · rw [Set.indicator_of_notMem (show x ∉ {z : ℝ | K ≤ z} from h)]; exact tail_nonneg K y hy
+
+/-- (x + y) 1{x + y >= 2K} <= 2 x 1{x >= K} + 2 y 1{y >= K} for x, y >= 0: if x + y >= 2K,
+the larger of x and y is at least K and at least (x + y) / 2. -/
+theorem tail_add (K x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    Set.indicator {z : ℝ | 2 * K ≤ z} id (x + y)
+      ≤ 2 * Set.indicator {z : ℝ | K ≤ z} id x + 2 * Set.indicator {z : ℝ | K ≤ z} id y := by
+  have h0x := tail_nonneg K x hx
+  have h0y := tail_nonneg K y hy
+  by_cases h : 2 * K ≤ x + y
+  · rw [Set.indicator_of_mem (show x + y ∈ {z : ℝ | 2 * K ≤ z} from h)]
+    rcases le_total y x with hyx | hxy
+    · rw [Set.indicator_of_mem (show x ∈ {z : ℝ | K ≤ z} by
+        simp only [Set.mem_ofPred_eq]; linarith)]
+      simp only [id]; linarith
+    · rw [Set.indicator_of_mem (show y ∈ {z : ℝ | K ≤ z} by
+        simp only [Set.mem_ofPred_eq]; linarith)]
+      simp only [id]; linarith
+  · rw [Set.indicator_of_notMem (show x + y ∉ {z : ℝ | 2 * K ≤ z} from h)]; linarith
+
+/-- x 1{x >= K} <= x^r / K^(r-1) for x >= 0, K > 0 and r >= 1. -/
+theorem tail_le_rpow (K x r : ℝ) (hK : 0 < K) (hx : 0 ≤ x) (hr : 1 ≤ r) :
+    Set.indicator {y : ℝ | K ≤ y} id x ≤ x ^ r / K ^ (r - 1) := by
+  have hKr : 0 < K ^ (r - 1) := Real.rpow_pos_of_pos hK _
+  by_cases h : K ≤ x
+  · rw [Set.indicator_of_mem (show x ∈ {y : ℝ | K ≤ y} from h)]
+    have hx0 : 0 < x := lt_of_lt_of_le hK h
+    have hpow : K ^ (r - 1) ≤ x ^ (r - 1) := Real.rpow_le_rpow hK.le h (by linarith)
+    have hsplit : x ^ r = x * x ^ (r - 1) := by
+      rw [Real.rpow_sub_one hx0.ne']; field_simp
+    rw [le_div_iff₀ hKr, hsplit]
+    simp only [id]
+    nlinarith
+  · rw [Set.indicator_of_notMem (show x ∉ {y : ℝ | K ≤ y} from h)]; positivity
+
+omit [IsProbabilityMeasure P] in
+/-- The tail of an integrable function is integrable. -/
+theorem integrable_tail {f : Ω → ℝ} (hf : Integrable f P) (K : ℝ) :
+    Integrable (fun ω => Set.indicator {y : ℝ | K ≤ y} id |f ω|) P :=
+  hf.abs.mono' ((measurable_tail K).comp_aemeasurable
+    (continuous_abs.measurable.comp_aemeasurable
+      hf.aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
+    (Eventually.of_forall fun ω => by
+      rw [Real.norm_of_nonneg (tail_nonneg K _ (abs_nonneg _))]
+      exact tail_le_self K _ (abs_nonneg _))
+
+omit [IsProbabilityMeasure P] in
+/-- Domination: if |X_T| <= Y_T and Y is uniformly integrable, so is X. -/
+theorem uniformlyIntegrable_of_abs_le {X Y : ℕ → Ω → ℝ}
+    (hX : ∀ T, AEStronglyMeasurable (X T) P) (hY : UniformlyIntegrable P Y)
+    (hle : ∀ T ω, |X T ω| ≤ Y T ω) : UniformlyIntegrable P X := by
+  have hXi : ∀ T, Integrable (X T) P := fun T =>
+    (hY.1 T).mono' (hX T) (Eventually.of_forall fun ω => by rw [Real.norm_eq_abs]; exact hle T ω)
+  refine ⟨hXi, fun ε hε => ?_⟩
+  obtain ⟨K, hK⟩ := hY.2 ε hε
+  refine ⟨K, fun T => (integral_mono (integrable_tail (hXi T) K) (integrable_tail (hY.1 T) K)
+    fun ω => tail_mono K _ _ ((hle T ω).trans (le_abs_self _)) (abs_nonneg _)).trans (hK T)⟩
+
+omit [IsProbabilityMeasure P] in
+/-- |W| is uniformly integrable when W is. -/
+theorem UniformlyIntegrable.abs {W : ℕ → Ω → ℝ} (h : UniformlyIntegrable P W) :
+    UniformlyIntegrable P fun T ω => |W T ω| :=
+  ⟨fun T => (h.1 T).abs, fun ε hε => by
+    obtain ⟨K, hK⟩ := h.2 ε hε
+    exact ⟨K, fun T => by simpa only [abs_abs] using hK T⟩⟩
+
+omit [IsProbabilityMeasure P] in
+/-- The sum of two uniformly integrable sequences is uniformly integrable. -/
+theorem uniformlyIntegrable_add {X Y : ℕ → Ω → ℝ} (hX : UniformlyIntegrable P X)
+    (hY : UniformlyIntegrable P Y) : UniformlyIntegrable P fun T ω => X T ω + Y T ω := by
+  refine ⟨fun T => (hX.1 T).add (hY.1 T), fun ε hε => ?_⟩
+  obtain ⟨K1, h1⟩ := hX.2 (ε / 4) (by linarith)
+  obtain ⟨K2, h2⟩ := hY.2 (ε / 4) (by linarith)
+  -- Threshold 2 max(K1, K2): |X + Y| 1{.} <= 2 |X| 1{|X| >= K1} + 2 |Y| 1{|Y| >= K2}.
+  refine ⟨2 * max K1 K2, fun T => ?_⟩
+  have hpt : ∀ ω, Set.indicator {y : ℝ | 2 * max K1 K2 ≤ y} id |X T ω + Y T ω|
+      ≤ 2 * Set.indicator {y : ℝ | K1 ≤ y} id |X T ω|
+        + 2 * Set.indicator {y : ℝ | K2 ≤ y} id |Y T ω| := fun ω => by
+    refine (tail_mono _ _ _ (abs_add_le _ _) (by positivity)).trans
+      ((tail_add _ _ _ (abs_nonneg _) (abs_nonneg _)).trans ?_)
+    have a1 := tail_anti K1 (max K1 K2) (|X T ω|) (le_max_left _ _) (abs_nonneg _)
+    have a2 := tail_anti K2 (max K1 K2) (|Y T ω|) (le_max_right _ _) (abs_nonneg _)
+    linarith
+  have hi1 := (integrable_tail (hX.1 T) K1).const_mul 2
+  have hi2 := (integrable_tail (hY.1 T) K2).const_mul 2
+  have hsum : ∫ ω, (2 * Set.indicator {y : ℝ | K1 ≤ y} id |X T ω|
+      + 2 * Set.indicator {y : ℝ | K2 ≤ y} id |Y T ω|) ∂P
+      = 2 * ∫ ω, Set.indicator {y : ℝ | K1 ≤ y} id |X T ω| ∂P
+        + 2 * ∫ ω, Set.indicator {y : ℝ | K2 ≤ y} id |Y T ω| ∂P := by
+    rw [integral_add hi1 hi2, integral_const_mul, integral_const_mul]
+  refine (integral_mono (integrable_tail ((hX.1 T).add (hY.1 T)) _) (hi1.add hi2) hpt).trans
+    (le_of_eq_of_le hsum ?_)
+  linarith [h1 T, h2 T]
+
+/-- A constant sequence is uniformly integrable. -/
+theorem uniformlyIntegrable_const (c : ℝ) : UniformlyIntegrable P fun (_ : ℕ) (_ : Ω) => c := by
+  refine ⟨fun T => integrable_const c, fun ε hε => ⟨|c| + 1, fun T => ?_⟩⟩
+  have h0 : Set.indicator {y : ℝ | |c| + 1 ≤ y} id |c| = 0 :=
+    Set.indicator_of_notMem (show |c| ∉ {y : ℝ | |c| + 1 ≤ y} by simp) _
+  simp only [h0, integral_zero]
+  exact hε.le
+
+omit [IsProbabilityMeasure P] in
+/-- The difference of two uniformly integrable sequences is uniformly integrable. -/
+theorem uniformlyIntegrable_sub {X Y : ℕ → Ω → ℝ} (hX : UniformlyIntegrable P X)
+    (hY : UniformlyIntegrable P Y) : UniformlyIntegrable P fun T ω => X T ω - Y T ω :=
+  uniformlyIntegrable_of_abs_le (fun T => ((hX.1 T).sub (hY.1 T)).aestronglyMeasurable)
+    (uniformlyIntegrable_add hX.abs hY.abs) fun _ _ => abs_sub _ _
+
+/-- A uniformly integrable sequence has bounded means: E|W_T| <= C for all T. -/
+theorem UniformlyIntegrable.integral_abs_le {W : ℕ → Ω → ℝ} (h : UniformlyIntegrable P W) :
+    ∃ C, ∀ T, ∫ ω, |W T ω| ∂P ≤ C := by
+  obtain ⟨K, hK⟩ := h.2 1 one_pos
+  refine ⟨max K 0 + 1, fun T => ?_⟩
+  -- |W| <= max(K, 0) + |W| 1{|W| >= K}.
+  have hpt : ∀ ω, |W T ω| ≤ max K 0 + Set.indicator {y : ℝ | K ≤ y} id |W T ω| := fun ω => by
+    by_cases hk : K ≤ |W T ω|
+    · rw [Set.indicator_of_mem (show |W T ω| ∈ {y : ℝ | K ≤ y} from hk)]
+      simp only [id]; linarith [le_max_right K 0]
+    · rw [Set.indicator_of_notMem (show |W T ω| ∉ {y : ℝ | K ≤ y} from hk)]
+      push Not at hk; linarith [le_max_left K 0]
+  have hti := integrable_tail (h.1 T) K
+  have hsum : ∫ ω, (max K 0 + Set.indicator {y : ℝ | K ≤ y} id |W T ω|) ∂P
+      = max K 0 + ∫ ω, Set.indicator {y : ℝ | K ≤ y} id |W T ω| ∂P := by
+    rw [integral_add (integrable_const _) hti]
+    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
+  refine (integral_mono (h.1 T).abs ((integrable_const _).add hti) hpt).trans
+    (le_of_eq_of_le hsum ?_)
+  linarith [hK T]
+
+/-- A nonnegative uniformly integrable sequence is O_p(1) (Markov with its bounded mean). -/
+theorem UniformlyIntegrable.boundedInProbability {X : ℕ → Ω → ℝ} (h : UniformlyIntegrable P X)
+    (h0 : ∀ T ω, 0 ≤ X T ω) : BoundedInProbability P X := by
+  obtain ⟨C, hC⟩ := h.integral_abs_le
+  refine boundedInProbability_of_moment X h0 (C := C) one_pos (fun T => by simpa using h.1 T)
+    fun T => ?_
+  simp only [Real.rpow_one]
+  refine le_trans (le_of_eq ?_) (hC T)
+  exact integral_congr_ae (Eventually.of_forall fun ω => (abs_of_nonneg (h0 T ω)).symm)
+
+/-- Vitali's convergence theorem in the form the bias results use: if W_T -> 0 in probability
+and W is uniformly integrable, then E W_T -> 0. -/
+theorem tendsto_integral_of_uniformlyIntegrable {W : ℕ → Ω → ℝ} (hW : ∀ T, Measurable (W T))
+    (hui : UniformlyIntegrable P W) (hconv : TendstoInMeasure P W atTop 0) :
     Tendsto (fun T => ∫ ω, W T ω ∂P) atTop (𝓝 0) := by
-  have hWi : ∀ T, Integrable (W T) P := fun T => integrable_of_rpow_moment (hW T) hr.le (hint T)
   -- It suffices that E|W_T| -> 0.
   suffices habs : Tendsto (fun T => ∫ ω, |W T ω| ∂P) atTop (𝓝 0) by
     refine squeeze_zero_norm (fun T => ?_) habs
@@ -198,51 +363,115 @@ theorem tendsto_integral_of_tendstoInMeasure {W : ℕ → Ω → ℝ} (hW : ∀ 
   rw [tendstoInMeasure_iff_measureReal_norm] at hconv
   refine tendsto_zero_of_eventually_le (fun T => integral_nonneg fun ω => abs_nonneg _)
     fun δ hδ => ?_
-  -- E|W| <= eta + M P(|W| >= eta) + E|W|^r / M^(r-1); take eta = delta/3, M with
-  -- C / M^(r-1) <= delta/3, then T large so that M P(|W_T| >= eta) <= delta/3.
+  -- |W| <= eta + K 1{|W| >= eta} + |W| 1{|W| >= K}, with eta = delta/3, K >= 1 chosen so that
+  -- the last term has mean at most delta/3, and T large so that K P(|W_T| >= eta) <= delta/3.
   set η := δ / 3 with hη
-  set Mr := 3 * |C| / δ + 1 with hMr
-  have hMr_pos : 0 < Mr := by positivity
-  set M := Mr ^ (r - 1)⁻¹ with hMdef
-  have hM : 0 < M := Real.rpow_pos_of_pos hMr_pos _
-  have hMpow : M ^ (r - 1) = Mr := Real.rpow_inv_rpow hMr_pos.le (by linarith)
+  obtain ⟨K0, hK0⟩ := hui.2 (δ / 3) (by positivity)
+  set K := max K0 1 with hK
+  have hKpos : 0 < K := lt_of_lt_of_le one_pos (le_max_right _ _)
   have hev := (hconv η (by positivity)).eventually
-    (gt_mem_nhds (show (0 : ℝ) < δ / (3 * M) by positivity))
+    (gt_mem_nhds (show (0 : ℝ) < δ / (3 * K) by positivity))
   filter_upwards [hev] with T hT
   have hset : MeasurableSet {ω | η ≤ |W T ω|} :=
     measurableSet_le measurable_const (continuous_abs.measurable.comp (hW T))
-  -- The truncation term as a function of omega: M on the event {|W_T| >= eta}.
-  have hfun : (fun ω => {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|))
-      = {ω | η ≤ |W T ω|}.indicator (fun _ => M) := by
-    ext ω; simp [Set.indicator]
-  have hind : Integrable (fun ω => {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|)) P := by
-    rw [hfun]; exact (integrable_const M).indicator hset
-  have hηind : Integrable (fun ω => η + {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|)) P :=
-    (integrable_const η).add hind
-  have htailint : Integrable (fun ω => |W T ω| ^ r / M ^ (r - 1)) P := (hint T).div_const _
-  have hbound : ∫ ω, |W T ω| ∂P ≤ ∫ ω, (η + {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|)
-      + |W T ω| ^ r / M ^ (r - 1)) ∂P :=
-    integral_mono (hWi T).abs (hηind.add htailint)
-      (fun ω => le_truncation_bound (|W T ω|) η M r (abs_nonneg _) (by positivity) hM hr.le)
-  have hindval : ∫ ω, {y : ℝ | η ≤ y}.indicator (fun _ => M) (|W T ω|) ∂P
-      = P.real {ω | η ≤ |W T ω|} * M := by
-    rw [hfun, integral_indicator_const M hset, smul_eq_mul]
-  -- Integrating the pointwise bound: E|W_T| <= eta + M P(|W_T| >= eta) + E|W_T|^r / Mr.
-  rw [integral_add hηind htailint, integral_add (integrable_const η) hind, integral_const,
-    hindval, integral_div, hMpow] at hbound
-  simp only [probReal_univ, smul_eq_mul, one_mul] at hbound
-  -- Each of the last two terms is at most delta / 3 by the choices of T and Mr.
-  have hset' : P.real {ω | η ≤ |W T ω|} * M ≤ δ / 3 := by
+  have hpt : ∀ ω, |W T ω| ≤ η + {ω | η ≤ |W T ω|}.indicator (fun _ => K) ω
+      + Set.indicator {y : ℝ | K0 ≤ y} id |W T ω| := fun ω => by
+    have htail := tail_anti K0 K (|W T ω|) (le_max_left _ _) (abs_nonneg _)
+    by_cases hk : K ≤ |W T ω|
+    · have h1 : Set.indicator {y : ℝ | K ≤ y} id |W T ω| = |W T ω| :=
+        Set.indicator_of_mem (show |W T ω| ∈ {y : ℝ | K ≤ y} from hk) _
+      have h2 : 0 ≤ {ω | η ≤ |W T ω|}.indicator (fun _ => K) ω :=
+        Set.indicator_nonneg (fun _ _ => hKpos.le) _
+      linarith
+    · push Not at hk
+      by_cases he : η ≤ |W T ω|
+      · rw [Set.indicator_of_mem (show ω ∈ {ω | η ≤ |W T ω|} from he)]
+        linarith [tail_nonneg K0 (|W T ω|) (abs_nonneg _)]
+      · rw [Set.indicator_of_notMem (show ω ∉ {ω | η ≤ |W T ω|} from he)]
+        push Not at he
+        linarith [tail_nonneg K0 (|W T ω|) (abs_nonneg _)]
+  have hind : Integrable ({ω | η ≤ |W T ω|}.indicator fun _ => K) P :=
+    (integrable_const K).indicator hset
+  have hti := integrable_tail (hui.1 T) K0
+  have hsum : ∫ ω, (η + {ω | η ≤ |W T ω|}.indicator (fun _ => K) ω
+      + Set.indicator {y : ℝ | K0 ≤ y} id |W T ω|) ∂P
+      = η + P.real {ω | η ≤ |W T ω|} * K + ∫ ω, Set.indicator {y : ℝ | K0 ≤ y} id |W T ω| ∂P := by
+    have h1 : Integrable (fun ω => η + {ω | η ≤ |W T ω|}.indicator (fun _ => K) ω) P :=
+      (integrable_const η).add hind
+    rw [integral_add h1 hti, integral_add (integrable_const η) hind,
+      integral_const, integral_indicator_const K hset]
+    simp only [probReal_univ, smul_eq_mul, one_mul]
+  have hbound := (integral_mono (hui.1 T).abs (((integrable_const η).add hind).add hti) hpt).trans
+    (le_of_eq hsum)
+  have hset' : P.real {ω | η ≤ |W T ω|} * K ≤ δ / 3 := by
     have h := hT
     simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs] at h
     rw [lt_div_iff₀ (by positivity)] at h
     linarith
-  have htail : (∫ ω, |W T ω| ^ r ∂P) / Mr ≤ δ / 3 := by
-    rw [div_le_iff₀ hMr_pos, hMr]
-    have := (hC T).trans (le_abs_self C)
-    field_simp
-    nlinarith [abs_nonneg C]
-  linarith
+  linarith [hK0 T]
+
+/-- Sufficient condition (de la Vallee-Poussin with a power): sup_T E|W_T|^r <= C for some
+r > 1 makes W uniformly integrable, since |W| 1{|W| >= K} <= |W|^r / K^(r-1). -/
+theorem uniformlyIntegrable_of_moment {W : ℕ → Ω → ℝ} (hW : ∀ T, Measurable (W T)) {r C : ℝ}
+    (hr : 1 < r) (hint : ∀ T, Integrable (fun ω => |W T ω| ^ r) P)
+    (hC : ∀ T, ∫ ω, |W T ω| ^ r ∂P ≤ C) : UniformlyIntegrable P W := by
+  refine ⟨fun T => integrable_of_rpow_moment (hW T) hr.le (hint T), fun ε hε => ?_⟩
+  -- K^(r-1) = |C| / eps + 1, so E|W|^r / K^(r-1) <= eps.
+  set Kr := |C| / ε + 1 with hKr
+  have hKr_pos : 0 < Kr := by positivity
+  set K := Kr ^ (r - 1)⁻¹ with hKdef
+  have hK : 0 < K := Real.rpow_pos_of_pos hKr_pos _
+  have hKpow : K ^ (r - 1) = Kr := Real.rpow_inv_rpow hKr_pos.le (by linarith)
+  refine ⟨K, fun T => ?_⟩
+  have hb := (hint T).div_const (K ^ (r - 1))
+  refine (integral_mono (integrable_tail (integrable_of_rpow_moment (hW T) hr.le (hint T)) K) hb
+    fun ω => tail_le_rpow K _ r hK (abs_nonneg _) hr.le).trans ?_
+  rw [integral_div, hKpow, div_le_iff₀ hKr_pos, hKr]
+  have := (hC T).trans (le_abs_self C)
+  field_simp
+  nlinarith [abs_nonneg C]
+
+/-- Uniform integrability step (Vitali) under the sufficient moment condition: if W_T -> 0 in
+probability and sup_T E|W_T|^r is finite for some r > 1, then E W_T -> 0. -/
+theorem tendsto_integral_of_tendstoInMeasure {W : ℕ → Ω → ℝ} (hW : ∀ T, Measurable (W T))
+    (hconv : TendstoInMeasure P W atTop 0) {r C : ℝ} (hr : 1 < r)
+    (hint : ∀ T, Integrable (fun ω => |W T ω| ^ r) P) (hC : ∀ T, ∫ ω, |W T ω| ^ r ∂P ≤ C) :
+    Tendsto (fun T => ∫ ω, W T ω ∂P) atTop (𝓝 0) :=
+  tendsto_integral_of_uniformlyIntegrable hW (uniformlyIntegrable_of_moment hW hr hint hC) hconv
+
+/-- If 0 <= X_T <= Y_T outside events A_T with P(A_T) -> 0, and Y_T -> 0 in probability, then
+X_T -> 0 in probability. -/
+theorem tendstoInMeasure_of_le_off {X Y : ℕ → Ω → ℝ} (A : ℕ → Set Ω)
+    (hA : Tendsto (fun T => P.real (A T)) atTop (𝓝 0)) (hX0 : ∀ T ω, 0 ≤ X T ω)
+    (hXY : ∀ T ω, ω ∉ A T → X T ω ≤ Y T ω) (hY : TendstoInMeasure P Y atTop 0) :
+    TendstoInMeasure P X atTop 0 := by
+  rw [tendstoInMeasure_iff_measureReal_norm] at hY ⊢
+  intro ε hε
+  refine tendsto_zero_of_eventually_le (fun T => measureReal_nonneg) fun δ hδ => ?_
+  filter_upwards [(hY ε hε).eventually (gt_mem_nhds (show (0 : ℝ) < δ / 2 by linarith)),
+    hA.eventually (gt_mem_nhds (show (0 : ℝ) < δ / 2 by linarith))] with T hYT hAT
+  have hsub : {ω | ε ≤ ‖X T ω - (0 : Ω → ℝ) ω‖}
+      ⊆ {ω | ε ≤ ‖Y T ω - (0 : Ω → ℝ) ω‖} ∪ A T := by
+    intro ω hω
+    by_cases h : ω ∈ A T
+    · exact Or.inr h
+    · left
+      simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq] at hω ⊢
+      rw [abs_of_nonneg (hX0 T ω)] at hω
+      exact hω.trans ((hXY T ω h).trans (le_abs_self _))
+  calc P.real _ ≤ P.real _ := measureReal_mono hsub
+    _ ≤ _ := measureReal_union_le _ _
+    _ ≤ δ := by linarith
+
+/-- X_T -> 0 in probability implies |X_T| = O_p(1). -/
+theorem boundedInProbability_of_tendstoInMeasure {X : ℕ → Ω → ℝ}
+    (hX : TendstoInMeasure P X atTop 0) : BoundedInProbability P fun T ω => |X T ω| := by
+  rw [tendstoInMeasure_iff_measureReal_norm] at hX
+  intro δ hδ
+  refine ⟨1, ((hX 1 one_pos).eventually (gt_mem_nhds hδ)).mono fun T hT => ?_⟩
+  refine le_trans (measureReal_mono fun ω hω => ?_) hT.le
+  simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq] at hω ⊢
+  exact hω.le
 
 /-! Arithmetic of O_p(1), used by the stochastic expansions of B1 and B3. -/
 

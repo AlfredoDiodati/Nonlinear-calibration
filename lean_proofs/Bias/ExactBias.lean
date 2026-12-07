@@ -179,16 +179,35 @@ theorem B1_expansion_bias (a : E →L[ℝ] ℝ) (B : E →L[ℝ] E →L[ℝ] ℝ
   rw [integral_mul_const, mul_comm]
 
 omit [IsProbabilityMeasure P] in
-/-- B1'(c), eq. (B1.3): if T E|rho_T| -> 0, where rho_T = G_T - X_T is the difference between
-g(betahat) - g(beta_0) and its second-order expansion, then T (b_T - b-tilde_T) -> 0, with
-b_T = E G_T the exact bias and b-tilde_T = E X_T the expansion bias. -/
+/-- B1'(c), eq. (B1.3), under the condition of Section 7.4 of the full document: if
+T E rho_T -> 0, where rho_T = G_T - X_T is the difference between g(betahat) - g(beta_0) and
+its second-order expansion, then T (b_T - b-tilde_T) -> 0, with b_T = E G_T the exact bias and
+b-tilde_T = E X_T the expansion bias. The condition is also necessary, because
+b_T - b-tilde_T = E rho_T. -/
+theorem B1_exact_bias_of_mean_remainder (G X : ℕ → Ω → ℝ) (hG : ∀ T, Integrable (G T) P)
+    (hX : ∀ T, Integrable (X T) P)
+    (hρ : Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, (G T ω - X T ω) ∂P) atTop (𝓝 0)) :
+    Tendsto (fun T : ℕ => (T : ℝ) * (∫ ω, G T ω ∂P - ∫ ω, X T ω ∂P)) atTop (𝓝 0) :=
+  hρ.congr fun T => by rw [integral_sub (hG T) (hX T)]
+
+omit [IsProbabilityMeasure P] in
+/-- Sufficient condition for B1'(c): T E|rho_T| -> 0 implies T E rho_T -> 0, since
+|E rho_T| <= E|rho_T|. -/
+theorem tendsto_scaled_mean_of_abs (ρ : ℕ → Ω → ℝ)
+    (h : Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, |ρ T ω| ∂P) atTop (𝓝 0)) :
+    Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, ρ T ω ∂P) atTop (𝓝 0) := by
+  refine squeeze_zero_norm (fun T => ?_) h
+  rw [norm_mul, Real.norm_of_nonneg (Nat.cast_nonneg T)]
+  exact mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) (Nat.cast_nonneg T)
+
+omit [IsProbabilityMeasure P] in
+/-- B1'(c), eq. (B1.3), under the sufficient condition T E|rho_T| -> 0. -/
 theorem B1_exact_bias (G X : ℕ → Ω → ℝ) (hG : ∀ T, Integrable (G T) P)
     (hX : ∀ T, Integrable (X T) P)
     (hρ : Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, |G T ω - X T ω| ∂P) atTop (𝓝 0)) :
-    Tendsto (fun T : ℕ => (T : ℝ) * (∫ ω, G T ω ∂P - ∫ ω, X T ω ∂P)) atTop (𝓝 0) := by
-  refine squeeze_zero_norm (fun T => ?_) hρ
-  rw [← integral_sub (hG T) (hX T), norm_mul, Real.norm_of_nonneg (Nat.cast_nonneg T)]
-  exact mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) (Nat.cast_nonneg T)
+    Tendsto (fun T : ℕ => (T : ℝ) * (∫ ω, G T ω ∂P - ∫ ω, X T ω ∂P)) atTop (𝓝 0) :=
+  B1_exact_bias_of_mean_remainder G X hG hX
+    (tendsto_scaled_mean_of_abs (fun T ω => G T ω - X T ω) hρ)
 
 /-- B1'(c), rate: sup_T T^(3/2) E|rho_T| <= K gives T E|rho_T| -> 0, so B1_exact_bias applies,
 and then |b_T - b-tilde_T| <= K T^(-3/2). -/

@@ -4,8 +4,9 @@ import Bias.StochasticOrder
 /-!
 Stochastic parts of B1' and B3' in docs/precise_statements_B1_B3_B8.md: the remainders of the
 second-order expansions of g(betahat) and of (H_T(betahat) - H)(betahat - beta_0) are
-O_p(T^(-3/2)), stated as T^(3/2) |remainder| = O_p(1). Also the exact OLS remainder (B1.4) and
-the moment bound it gives for a linear g.
+O_p(T^(-3/2)), stated as T^(3/2) |remainder| = O_p(1); with R_T(beta_0) -> R only in
+probability the second remainder is o_p(T^-1) (`B3_expansion_remainder_of_tendsto`). Also the
+exact OLS remainder (B1.4) and the moment bound it gives for a linear g.
 
 How the objects appear here, for each sample length T and outcome omega, on R^p with the sup
 norm:
@@ -43,14 +44,6 @@ theorem tendsto_sqrt_nat : Tendsto (fun T : ℕ => Real.sqrt T) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
-/-- X_T <= Y_T everywhere and Y_T = O_p(1) give X_T = O_p(1). -/
-theorem boundedInProbability_mono {X Y : ℕ → Ω → ℝ} (hXY : ∀ T ω, X T ω ≤ Y T ω)
-    (hY : BoundedInProbability P Y) : BoundedInProbability P X := by
-  intro δ hδ
-  obtain ⟨K, hK⟩ := hY δ hδ
-  refine ⟨K, hK.mono fun T hT => le_trans (measureReal_mono fun ω hω => ?_) hT⟩
-  exact lt_of_lt_of_le hω (hXY T ω)
 
 /-- With s = sqrt(T) in {0} or [1, infinity): s ||delta_1 + e|| <= s ||delta_1|| + s^2 ||e||. -/
 theorem scaled_sum_le (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (x y : E) :
@@ -265,19 +258,19 @@ theorem lipschitz_derivative_remainder {F : Type*} [NormedAddCommGroup F] [Norme
   calc _ ≤ M * r * ‖b - β0‖ := h
     _ = M * ‖b - β0‖ ^ 2 := by rw [hr_def]; ring
 
-/-- Deterministic bound behind B3'(a). With x = delta_1 + e, s = sqrt(T) in {0} or
-[1, infinity), Hb = H_T(betahat), H0 = H_T(beta_0), Rt = R_T(beta_0) and
-||Hb - H0 - Rt x|| <= Mb ||x||^2,
-s^3 ||(Hb - H) x - (H0 - H) delta_1 - R delta_1 delta_1|| <= g0 w + dr u^2 + (||R|| + dr) u w
-+ (||R|| + dr) w (u + w) + Mb (u + w)^3, with u = s ||delta_1||, w = s^2 ||e||,
+/-- Deterministic bound behind B3'(a), also used when R_T(beta_0) -> R only in probability.
+With x = delta_1 + e, s = sqrt(T) in {0} or [1, infinity), Hb = H_T(betahat),
+H0 = H_T(beta_0), Rt = R_T(beta_0) and ||Hb - H0 - Rt x|| <= Mb ||x||^2,
+s^3 ||(Hb - H) x - (H0 - H) delta_1 - R delta_1 delta_1|| <= g0 w + dr u^2 + ||Rt|| u w
++ ||Rt|| w (u + w) + Mb (u + w)^3, with u = s ||delta_1||, w = s^2 ||e||,
 g0 = s ||H0 - H|| and dr = s ||Rt - R||. -/
-theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
+theorem B3_remainder_bound_norm (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
     (Hb H0 H : E →L[ℝ] E) (Rt R : E →L[ℝ] E →L[ℝ] E) {Mb : ℝ} (hMb : 0 ≤ Mb)
     (hr : ‖Hb - H0 - Rt (δ1 + e)‖ ≤ Mb * ‖δ1 + e‖ ^ 2) :
     s ^ 3 * ‖(Hb - H) (δ1 + e) - (H0 - H) δ1 - R δ1 δ1‖
       ≤ (s * ‖H0 - H‖) * (s ^ 2 * ‖e‖) + (s * ‖Rt - R‖) * (s * ‖δ1‖) ^ 2
-        + (‖R‖ + s * ‖Rt - R‖) * (s * ‖δ1‖) * (s ^ 2 * ‖e‖)
-        + (‖R‖ + s * ‖Rt - R‖) * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖)
+        + ‖Rt‖ * (s * ‖δ1‖) * (s ^ 2 * ‖e‖)
+        + ‖Rt‖ * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖)
         + Mb * (s * ‖δ1‖ + s ^ 2 * ‖e‖) ^ 3 := by
   rcases hs with h0 | hs1
   · subst h0; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul,
@@ -293,9 +286,6 @@ theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
     rw [hHb, hx]
     simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply, map_add, map_sub]
     abel
-  have hRt : ‖Rt‖ ≤ ‖R‖ + s * ‖Rt - R‖ := by
-    have := norm_le_insert' Rt R
-    nlinarith [norm_nonneg (Rt - R)]
   have hsx : s * ‖x‖ ≤ s * ‖δ1‖ + s ^ 2 * ‖e‖ := scaled_sum_le s (Or.inr hs1) δ1 e
   have hnorm : ‖(Hb - H) x - (H0 - H) δ1 - R δ1 δ1‖
       ≤ ‖H0 - H‖ * ‖e‖ + ‖Rt - R‖ * ‖δ1‖ * ‖δ1‖ + ‖Rt‖ * ‖δ1‖ * ‖e‖ + ‖Rt‖ * ‖e‖ * ‖x‖
@@ -317,7 +307,6 @@ theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
           exact norm_add_le _ _
       _ ≤ _ := by linarith
   -- Multiply by s^3 and regroup into the O_p(1) quantities.
-  have hRt0 : 0 ≤ ‖R‖ + s * ‖Rt - R‖ := by positivity
   calc s ^ 3 * ‖(Hb - H) x - (H0 - H) δ1 - R δ1 δ1‖
       ≤ s ^ 3 * (‖H0 - H‖ * ‖e‖ + ‖Rt - R‖ * ‖δ1‖ * ‖δ1‖ + ‖Rt‖ * ‖δ1‖ * ‖e‖
         + ‖Rt‖ * ‖e‖ * ‖x‖ + Mb * ‖x‖ ^ 2 * ‖x‖) := by gcongr
@@ -327,13 +316,35 @@ theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
     _ ≤ _ := by
         have h3 : (s * ‖x‖) ^ 3 ≤ (s * ‖δ1‖ + s ^ 2 * ‖e‖) ^ 3 :=
           pow_le_pow_left₀ (by positivity) hsx 3
-        have hA : ‖Rt‖ * (s * ‖δ1‖) * (s ^ 2 * ‖e‖)
-            ≤ (‖R‖ + s * ‖Rt - R‖) * (s * ‖δ1‖) * (s ^ 2 * ‖e‖) := by gcongr
         have hB : ‖Rt‖ * (s ^ 2 * ‖e‖) * (s * ‖x‖)
-            ≤ (‖R‖ + s * ‖Rt - R‖) * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖) := by gcongr
+            ≤ ‖Rt‖ * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖) := by gcongr
         have hC : Mb * (s * ‖x‖) ^ 3 ≤ Mb * (s * ‖δ1‖ + s ^ 2 * ‖e‖) ^ 3 :=
           mul_le_mul_of_nonneg_left h3 hMb
         linarith
+
+/-- Deterministic bound behind B3'(a): `B3_remainder_bound_norm` with
+||Rt|| <= ||R|| + dr, which holds for s >= 1. -/
+theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
+    (Hb H0 H : E →L[ℝ] E) (Rt R : E →L[ℝ] E →L[ℝ] E) {Mb : ℝ} (hMb : 0 ≤ Mb)
+    (hr : ‖Hb - H0 - Rt (δ1 + e)‖ ≤ Mb * ‖δ1 + e‖ ^ 2) :
+    s ^ 3 * ‖(Hb - H) (δ1 + e) - (H0 - H) δ1 - R δ1 δ1‖
+      ≤ (s * ‖H0 - H‖) * (s ^ 2 * ‖e‖) + (s * ‖Rt - R‖) * (s * ‖δ1‖) ^ 2
+        + (‖R‖ + s * ‖Rt - R‖) * (s * ‖δ1‖) * (s ^ 2 * ‖e‖)
+        + (‖R‖ + s * ‖Rt - R‖) * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖)
+        + Mb * (s * ‖δ1‖ + s ^ 2 * ‖e‖) ^ 3 := by
+  have hb := B3_remainder_bound_norm s hs δ1 e Hb H0 H Rt R hMb hr
+  rcases hs with h0 | hs1
+  · subst h0; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul,
+      mul_zero, add_zero]; positivity
+  have hs0 : 0 ≤ s := by linarith
+  have hRt : ‖Rt‖ ≤ ‖R‖ + s * ‖Rt - R‖ := by
+    have := norm_le_insert' Rt R
+    nlinarith [norm_nonneg (Rt - R)]
+  have hA : ‖Rt‖ * (s * ‖δ1‖) * (s ^ 2 * ‖e‖)
+      ≤ (‖R‖ + s * ‖Rt - R‖) * (s * ‖δ1‖) * (s ^ 2 * ‖e‖) := by gcongr
+  have hB : ‖Rt‖ * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖)
+      ≤ (‖R‖ + s * ‖Rt - R‖) * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖) := by gcongr
+  linarith
 
 /-- B3'(a), the vector form of (3.6) summed over c: with betahat = beta_0 + delta_1 + e,
 T^(3/2) ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1||
@@ -400,5 +411,116 @@ theorem B3_expansion_remainder (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
   refine hb.trans (le_of_eq ?_)
   simp only [u, w, g0, dr]
   ring
+
+
+/-- B3'(a) with R_T(beta_0) -> R in probability in place of property (P1),
+sqrt(T) ||R_T(beta_0) - R|| = O_p(1): the remainder of (A.4) is then o_p(T^-1), that is
+T ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1|| -> 0
+in probability. This is the form Proposition A.1(b) uses
+(`B3_exact_covariance_of_uniformlyIntegrable`,
+hypothesis `hrem`). The other hypotheses are those of `B3_expansion_remainder`. -/
+theorem B3_expansion_remainder_of_tendsto (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
+    (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (H : E →L[ℝ] E) (R : E →L[ℝ] E →L[ℝ] E)
+    (β0 : E) {ρ : ℝ} (hρ : 0 < ρ) (Mbar : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 0 ≤ Mbar T ω)
+    (hMbound : BoundedInProbability P Mbar)
+    (hderiv : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt (Hfun T ω) (Rfun T ω β) β)
+    (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
+      ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
+    (δ1 e : ℕ → Ω → E)
+    (h1 : BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω‖)
+    (he : BoundedInProbability P fun T ω => (T : ℝ) * ‖e T ω‖)
+    (hG0 : BoundedInProbability P fun T ω => Real.sqrt T * ‖Hfun T ω β0 - H‖)
+    (hR0 : TendstoInMeasure P (fun T ω => ‖Rfun T ω β0 - R‖) atTop 0) :
+    TendstoInMeasure P (fun (T : ℕ) ω => (T : ℝ) *
+      ‖(Hfun T ω (β0 + (δ1 T ω + e T ω)) - H) (δ1 T ω + e T ω)
+        - (Hfun T ω β0 - H) (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖) atTop 0 := by
+  have hT2 : ∀ T : ℕ, (T : ℝ) = Real.sqrt T ^ 2 := fun T =>
+    (Real.sq_sqrt (Nat.cast_nonneg T)).symm
+  set u : ℕ → Ω → ℝ := fun T ω => Real.sqrt T * ‖δ1 T ω‖
+  set w : ℕ → Ω → ℝ := fun T ω => Real.sqrt T ^ 2 * ‖e T ω‖
+  set g0 : ℕ → Ω → ℝ := fun T ω => Real.sqrt T * ‖Hfun T ω β0 - H‖
+  set r0 : ℕ → Ω → ℝ := fun T ω => ‖Rfun T ω β0 - R‖
+  set rt : ℕ → Ω → ℝ := fun T ω => ‖Rfun T ω β0‖
+  have hw : BoundedInProbability P w :=
+    boundedInProbability_mono (fun T ω => by simp only [w]; rw [← hT2 T]) he
+  have hu0 : ∀ T ω, 0 ≤ u T ω := fun T ω => by positivity
+  have hw0 : ∀ T ω, 0 ≤ w T ω := fun T ω => by positivity
+  have hr00 : ∀ T ω, 0 ≤ r0 T ω := fun T ω => by simp only [r0]; positivity
+  have hrt0 : ∀ T ω, 0 ≤ rt T ω := fun T ω => by simp only [rt]; positivity
+  have huw0 : ∀ T ω, 0 ≤ u T ω + w T ω := fun T ω => add_nonneg (hu0 T ω) (hw0 T ω)
+  have huw := boundedInProbability_add h1 hw
+  -- ||R_T(beta_0)|| <= ||R|| + ||R_T(beta_0) - R||, which is O_p(1).
+  have hrt : BoundedInProbability P rt :=
+    boundedInProbability_mono
+      (fun T ω => by simp only [rt, r0]; exact norm_le_insert' (Rfun T ω β0) R)
+      (boundedInProbability_add (boundedInProbability_const ‖R‖)
+        (boundedInProbability_mono (fun T ω => le_abs_self _)
+          (boundedInProbability_of_tendstoInMeasure hR0)))
+  -- Y_T = g0 w + ||R_T(beta_0)|| u w + ||R_T(beta_0)|| w (u + w) + Mbar (u + w)^3 is O_p(1).
+  set Y : ℕ → Ω → ℝ := fun T ω => g0 T ω * w T ω + rt T ω * u T ω * w T ω
+    + rt T ω * w T ω * (u T ω + w T ω)
+    + Mbar T ω * ((u T ω + w T ω) * (u T ω + w T ω) * (u T ω + w T ω))
+  have hY0 : ∀ T ω, 0 ≤ Y T ω := fun T ω => by
+    have := hM0 T ω; have := hu0 T ω; have := hw0 T ω; have := hrt0 T ω
+    simp only [Y, g0]; positivity
+  have hY : BoundedInProbability P Y := by
+    have t1 := boundedInProbability_mul hw0 hG0 hw
+    have t3 := boundedInProbability_mul hw0 (boundedInProbability_mul hu0 hrt h1) hw
+    have t4 := boundedInProbability_mul huw0 (boundedInProbability_mul hw0 hrt hw) huw
+    have t5 := boundedInProbability_mul (fun T ω => by positivity) hMbound
+      (boundedInProbability_mul huw0 (boundedInProbability_mul huw0 huw huw) huw)
+    exact boundedInProbability_add (boundedInProbability_add (boundedInProbability_add t1 t3)
+      t4) t5
+  -- r0 u^2 -> 0, since r0 -> 0 and u^2 = O_p(1).
+  have hA : TendstoInMeasure P (fun T ω => r0 T ω * (u T ω * u T ω)) atTop 0 :=
+    tendstoInMeasure_mul_bounded hR0 (boundedInProbability_mono
+      (fun T ω => le_of_eq (abs_of_nonneg (mul_nonneg (hu0 T ω) (hu0 T ω))))
+      (boundedInProbability_mul hu0 h1 h1))
+  -- Y / sqrt(T) -> 0, since Y = O_p(1).
+  have hB : TendstoInMeasure P (fun T ω => Y T ω / Real.sqrt T) atTop 0 := by
+    rw [tendstoInMeasure_iff_measureReal_norm]
+    intro ε hε
+    have hb : BoundedInProbability P fun T ω => Real.sqrt T * (Y T ω / Real.sqrt T) := by
+      refine boundedInProbability_mono (fun T ω => ?_) hY
+      rcases sqrt_nat_cases T with h0 | hs1
+      · rw [h0, zero_mul]; exact hY0 T ω
+      · rw [mul_div_cancel₀ _ (by linarith)]
+    refine (tendsto_prob_ge_of_scaled_bounded (fun T => Real.sqrt T) tendsto_sqrt_nat hb
+      hε).congr fun T => ?_
+    congr 1; ext ω
+    simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq]
+    rw [abs_of_nonneg (div_nonneg (hY0 T ω) (Real.sqrt_nonneg _))]
+  -- Off the event that betahat is outside the ball, T ||rem|| <= r0 u^2 + Y / sqrt(T).
+  refine tendstoInMeasure_of_le_off (fun T => {ω | ρ ≤ ‖δ1 T ω + e T ω‖})
+    (prob_outside_ball δ1 e h1 he hρ) (fun T ω => by positivity) (fun T ω hω => ?_)
+    (tendstoInMeasure_add hA hB)
+  simp only [Set.mem_ofPred_eq, not_le] at hω
+  have hball : β0 + (δ1 T ω + e T ω) ∈ Metric.ball β0 ρ := by
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]; exact hω
+  have hrem := lipschitz_derivative_remainder (Hfun T ω) (Rfun T ω) β0 _ (hM0 T ω)
+    (hderiv T ω) (hlip T ω) hball
+  rw [add_sub_cancel_left] at hrem
+  set N := ‖(Hfun T ω (β0 + (δ1 T ω + e T ω)) - H) (δ1 T ω + e T ω)
+    - (Hfun T ω β0 - H) (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖ with hN
+  have hN0 : 0 ≤ N := norm_nonneg _
+  rcases sqrt_nat_cases T with h0 | hs1
+  · have hT0 : (T : ℝ) = 0 := by rw [hT2 T, h0]; ring
+    rw [hT0, zero_mul]
+    have := hY0 T ω
+    have := mul_nonneg (hr00 T ω) (mul_nonneg (hu0 T ω) (hu0 T ω))
+    positivity
+  have hs0 : 0 < Real.sqrt T := by linarith
+  have hb := B3_remainder_bound_norm (Real.sqrt T) (Or.inr hs1) (δ1 T ω) (e T ω)
+    (Hfun T ω (β0 + (δ1 T ω + e T ω))) (Hfun T ω β0) H (Rfun T ω β0) R (hM0 T ω) hrem
+  have key : Real.sqrt T ^ 3 * N
+      ≤ Real.sqrt T * (r0 T ω * (u T ω * u T ω)) + Y T ω := by
+    refine hb.trans (le_of_eq ?_)
+    simp only [Y, u, w, g0, r0, rt]
+    ring
+  calc (T : ℝ) * N = Real.sqrt T ^ 3 * N / Real.sqrt T := by
+        rw [eq_div_iff hs0.ne']; linear_combination (Real.sqrt T * N) * hT2 T
+    _ ≤ (Real.sqrt T * (r0 T ω * (u T ω * u T ω)) + Y T ω) / Real.sqrt T :=
+        div_le_div_of_nonneg_right key hs0.le
+    _ = r0 T ω * (u T ω * u T ω) + Y T ω / Real.sqrt T := by field_simp
 
 end Bias

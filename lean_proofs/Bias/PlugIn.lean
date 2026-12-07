@@ -428,22 +428,27 @@ theorem sum_centered_prod (a b : ℕ → ℝ) (M : ℕ) (hM : 0 < M) :
   field_simp
   ring
 
-/-- Hypothesis 3 of B8'. For each T, runs m = 0, 1, ... give pairs (X_m, Y_m) that are
-pairwise independent across m, with means mu_X, mu_Y, covariance c and fourth central moments
-at most K, all the same for every run. Then the sample covariance with divisor M - 1,
+/-- Hypothesis 3 of B8', in the form of property (P5). For each T, runs m = 0, 1, ... give
+pairs (X_m, Y_m) that are pairwise independent across m, with means mu_X, mu_Y and covariance
+c, all the same for every run, and with the variances of X_m, of Y_m and of the centred product
+(X_m - mu_X)(Y_m - mu_Y) at most K. Then the sample covariance with divisor M - 1,
 S_M = (M - 1)^(-1) sum_{m<M} (X_m - Xbar)(Y_m - Ybar), satisfies sqrt(M) (S_M - c) = O_p(1)
 uniformly in T and M >= 2. Applied to X = sqrt(T) (H_T(betahat) - H)_ac, Y = sqrt(T)
-(betahat - beta_0)_c and to Y with Y, this gives the rate of T C-hat and T Sigma-hat. -/
-theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ → ℝ) {K : ℝ}
+(betahat - beta_0)_c and to Y with Y, this gives the rate of T C-hat and T Sigma-hat. The
+variance of the centred product is bounded when the second moments of X and Y and the variance
+of X Y are, since x y - c = (X Y - E X Y) - mu_X (Y - mu_Y) - mu_Y (X - mu_X). -/
+theorem sample_cov_rootM_of_second_moments (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ → ℝ) {K : ℝ}
     (hXm : ∀ T m, Measurable (X T m)) (hYm : ∀ T m, Measurable (Y T m))
     (hind : ∀ T, Pairwise fun m l =>
       IndepFun (fun ω => (X T m ω, Y T m ω)) (fun ω => (X T l ω, Y T l ω)) P)
     (hμX : ∀ T m, ∫ ω, X T m ω ∂P = μX T) (hμY : ∀ T m, ∫ ω, Y T m ω ∂P = μY T)
     (hc : ∀ T m, ∫ ω, (X T m ω - μX T) * (Y T m ω - μY T) ∂P = c T)
-    (hX4 : ∀ T m, Integrable (fun ω => (X T m ω - μX T) ^ 4) P ∧
-      ∫ ω, (X T m ω - μX T) ^ 4 ∂P ≤ K)
-    (hY4 : ∀ T m, Integrable (fun ω => (Y T m ω - μY T) ^ 4) P ∧
-      ∫ ω, (Y T m ω - μY T) ^ 4 ∂P ≤ K) :
+    (hX2 : ∀ T m, Integrable (fun ω => (X T m ω - μX T) ^ 2) P ∧
+      ∫ ω, (X T m ω - μX T) ^ 2 ∂P ≤ K)
+    (hY2 : ∀ T m, Integrable (fun ω => (Y T m ω - μY T) ^ 2) P ∧
+      ∫ ω, (Y T m ω - μY T) ^ 2 ∂P ≤ K)
+    (hXY2 : ∀ T m, Integrable (fun ω => ((X T m ω - μX T) * (Y T m ω - μY T)) ^ 2) P ∧
+      ∫ ω, ((X T m ω - μX T) * (Y T m ω - μY T) - c T) ^ 2 ∂P ≤ K) :
     UniformlyRootM P fun T M ω =>
       (1 / ((M : ℝ) - 1)) * ∑ m ∈ Finset.range M,
         (X T m ω - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, X T l ω)
@@ -455,24 +460,10 @@ theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ →
   set w : ℕ → ℕ → Ω → ℝ := fun T m ω => x T m ω * y T m ω - c T
   have hx_meas : ∀ T m, Measurable (x T m) := fun T m => (hXm T m).sub_const _
   have hy_meas : ∀ T m, Measurable (y T m) := fun T m => (hYm T m).sub_const _
-  have hsq4 : ∀ z : ℝ, z ^ 2 ≤ 1 + z ^ 4 := fun z => by nlinarith [sq_nonneg (z ^ 2 - 1)]
-  -- Second moments from fourth moments: z^2 <= 1 + z^4.
-  have hsecond : ∀ (z : Ω → ℝ), Measurable z → Integrable (fun ω => z ω ^ 4) P →
-      Integrable (fun ω => z ω ^ 2) P ∧ ∫ ω, z ω ^ 2 ∂P ≤ 1 + ∫ ω, z ω ^ 4 ∂P := by
-    intro z hz hz4
-    have hb : Integrable (fun ω => 1 + z ω ^ 4) P := (integrable_const 1).add hz4
-    obtain ⟨hi, hle⟩ := integrable_of_nonneg_le (hz.pow_const 2) hb (fun ω => sq_nonneg _)
-      fun ω => hsq4 _
-    refine ⟨hi, hle.trans (le_of_eq ?_)⟩
-    rw [integral_add (integrable_const 1) hz4]; simp
   have hx2 : ∀ T m, Integrable (fun ω => x T m ω ^ 2) P ∧ ∫ ω, x T m ω ^ 2 ∂P ≤ 1 + K :=
-    fun T m => by
-      obtain ⟨hi, hle⟩ := hsecond (x T m) (hx_meas T m) (hX4 T m).1
-      exact ⟨hi, hle.trans (by linarith [(hX4 T m).2])⟩
+    fun T m => ⟨(hX2 T m).1, by linarith [(hX2 T m).2]⟩
   have hy2 : ∀ T m, Integrable (fun ω => y T m ω ^ 2) P ∧ ∫ ω, y T m ω ^ 2 ∂P ≤ 1 + K :=
-    fun T m => by
-      obtain ⟨hi, hle⟩ := hsecond (y T m) (hy_meas T m) (hY4 T m).1
-      exact ⟨hi, hle.trans (by linarith [(hY4 T m).2])⟩
+    fun T m => ⟨(hY2 T m).1, by linarith [(hY2 T m).2]⟩
   have hxL2 : ∀ T m, MemLp (x T m) 2 P := fun T m =>
     (memLp_two_iff_integrable_sq (hx_meas T m).aestronglyMeasurable).mpr (hx2 T m).1
   have hyL2 : ∀ T m, MemLp (y T m) 2 P := fun T m =>
@@ -485,21 +476,7 @@ theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ →
     have hYi : Integrable (Y T m) P := (((hyL2 T m).integrable one_le_two).add
       (integrable_const (μY T))).congr (Eventually.of_forall fun ω => by simp [y])
     simp only [y]; rw [integral_sub hYi (integrable_const _), hμY]; simp
-  -- (x y)^2 <= (x^4 + y^4) / 2, so E (x y)^2 <= K.
-  have hxy2 : ∀ T m, Integrable (fun ω => (x T m ω * y T m ω) ^ 2) P ∧
-      ∫ ω, (x T m ω * y T m ω) ^ 2 ∂P ≤ K := fun T m => by
-    have hb : Integrable (fun ω => (x T m ω ^ 4 + y T m ω ^ 4) / 2) P :=
-      ((hX4 T m).1.add (hY4 T m).1).div_const 2
-    obtain ⟨hi, hle⟩ := integrable_of_nonneg_le
-      (((hx_meas T m).mul (hy_meas T m)).pow_const 2) hb (fun ω => sq_nonneg _)
-      fun ω => show (x T m ω * y T m ω) ^ 2 ≤ (x T m ω ^ 4 + y T m ω ^ 4) / 2 by
-        nlinarith [sq_nonneg (x T m ω ^ 2 - y T m ω ^ 2)]
-    refine ⟨hi, hle.trans ?_⟩
-    have h4 : Integrable (fun ω => x T m ω ^ 4) P := (hX4 T m).1
-    have h4' : Integrable (fun ω => y T m ω ^ 4) P := (hY4 T m).1
-    rw [integral_div, integral_add h4 h4']
-    linarith [(hX4 T m).2, (hY4 T m).2]
-  have hK0 : 0 ≤ K := (integral_nonneg fun ω => sq_nonneg _).trans (hxy2 0 0).2
+  have hK0 : 0 ≤ K := (integral_nonneg fun ω => sq_nonneg _).trans (hX2 0 0).2
   -- Pairwise independence across runs of x, y and w, as functions of the pairs.
   have hindx : ∀ T, Pairwise fun m l => IndepFun (x T m) (x T l) P := fun T m l hml =>
     (hind T hml).comp (measurable_fst.sub_const _) (measurable_fst.sub_const _)
@@ -510,10 +487,10 @@ theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ →
     (hind T hml).comp (((measurable_fst.sub_const (μX T)).mul
       (measurable_snd.sub_const (μY T))).sub_const (c T))
       (((measurable_fst.sub_const (μX T)).mul (measurable_snd.sub_const (μY T))).sub_const (c T))
-  -- w = x y - c has mean zero and E w^2 = E (x y)^2 - c^2 <= K.
+  -- w = x y - c has mean zero and E w^2 <= K.
   have hxyL2 : ∀ T m, MemLp (fun ω => x T m ω * y T m ω) 2 P := fun T m =>
     (memLp_two_iff_integrable_sq ((hx_meas T m).mul (hy_meas T m)).aestronglyMeasurable).mpr
-      (hxy2 T m).1
+      (hXY2 T m).1
   have hwL2 : ∀ T m, MemLp (w T m) 2 P := fun T m => (hxyL2 T m).sub (memLp_const (c T))
   have hw0 : ∀ T m, ∫ ω, w T m ω ∂P = 0 := fun T m => by
     simp only [w]
@@ -521,18 +498,7 @@ theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ →
     have := hc T m
     simp only [x, y] at this ⊢
     rw [this]; simp
-  have hw2 : ∀ T m, ∫ ω, w T m ω ^ 2 ∂P ≤ K := fun T m => by
-    have hxyi : Integrable (fun ω => x T m ω * y T m ω) P := (hxyL2 T m).integrable one_le_two
-    have hexp : (fun ω => w T m ω ^ 2)
-        = fun ω => (x T m ω * y T m ω) ^ 2 - 2 * c T * (x T m ω * y T m ω) + c T ^ 2 := by
-      ext ω; simp only [w]; ring
-    have i1 : Integrable (fun ω => (x T m ω * y T m ω) ^ 2 - 2 * c T * (x T m ω * y T m ω)) P :=
-      (hxy2 T m).1.sub (hxyi.const_mul _)
-    have hcxy : ∫ ω, x T m ω * y T m ω ∂P = c T := hc T m
-    rw [hexp, integral_add i1 (integrable_const _), integral_sub (hxy2 T m).1 (hxyi.const_mul _),
-      integral_const_mul, hcxy]
-    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
-    nlinarith [(hxy2 T m).2, sq_nonneg (c T)]
+  have hw2 : ∀ T m, ∫ ω, w T m ω ^ 2 ∂P ≤ K := fun T m => (hXY2 T m).2
   have hSw : ∀ T M, ∫ ω, (∑ m ∈ Finset.range M, w T m ω) ^ 2 ∂P ≤ M * K := fun T M =>
     sum_sq_moment_le (w T) M (hwL2 T) (hw0 T) (hw2 T) (hindw T)
   have hSx : ∀ T M, ∫ ω, (∑ m ∈ Finset.range M, x T m ω) ^ 2 ∂P ≤ M * (1 + K) := fun T M =>
@@ -660,5 +626,76 @@ theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ →
   simp only [x, y]
   field_simp
   ring
+
+/-- Sufficient condition for property (P5), by the Cauchy-Schwarz inequality: if x and y have
+fourth moments at most K and E[x y] = c, then E x^2, E y^2 and E (x y - c)^2 are at most
+1 + K, with x^2 <= 1 + x^4 and (x y)^2 <= (x^4 + y^4) / 2. -/
+theorem second_moments_of_fourth (x y : Ω → ℝ) (c : ℝ) {K : ℝ} (hx : Measurable x)
+    (hy : Measurable y) (hc : ∫ ω, x ω * y ω ∂P = c)
+    (hx4 : Integrable (fun ω => x ω ^ 4) P ∧ ∫ ω, x ω ^ 4 ∂P ≤ K)
+    (hy4 : Integrable (fun ω => y ω ^ 4) P ∧ ∫ ω, y ω ^ 4 ∂P ≤ K) :
+    (Integrable (fun ω => x ω ^ 2) P ∧ ∫ ω, x ω ^ 2 ∂P ≤ 1 + K) ∧
+    (Integrable (fun ω => y ω ^ 2) P ∧ ∫ ω, y ω ^ 2 ∂P ≤ 1 + K) ∧
+    (Integrable (fun ω => (x ω * y ω) ^ 2) P ∧ ∫ ω, (x ω * y ω - c) ^ 2 ∂P ≤ 1 + K) := by
+  -- Second moments from fourth moments: z^2 <= 1 + z^4.
+  have hsecond : ∀ (z : Ω → ℝ), Measurable z → Integrable (fun ω => z ω ^ 4) P →
+      Integrable (fun ω => z ω ^ 2) P ∧ ∫ ω, z ω ^ 2 ∂P ≤ 1 + ∫ ω, z ω ^ 4 ∂P := by
+    intro z hz hz4
+    have hb : Integrable (fun ω => 1 + z ω ^ 4) P := (integrable_const 1).add hz4
+    obtain ⟨hi, hle⟩ := integrable_of_nonneg_le (hz.pow_const 2) hb (fun ω => sq_nonneg _)
+      fun ω => by nlinarith [sq_nonneg (z ω ^ 2 - 1)]
+    refine ⟨hi, hle.trans (le_of_eq ?_)⟩
+    rw [integral_add (integrable_const 1) hz4]; simp
+  have hx2 := hsecond x hx hx4.1
+  have hy2 := hsecond y hy hy4.1
+  -- (x y)^2 <= (x^4 + y^4) / 2, so E (x y)^2 <= K.
+  have hb : Integrable (fun ω => (x ω ^ 4 + y ω ^ 4) / 2) P := (hx4.1.add hy4.1).div_const 2
+  obtain ⟨hi, hle⟩ := integrable_of_nonneg_le ((hx.mul hy).pow_const 2) hb (fun ω => sq_nonneg _)
+    fun ω => show (x ω * y ω) ^ 2 ≤ (x ω ^ 4 + y ω ^ 4) / 2 by
+      nlinarith [sq_nonneg (x ω ^ 2 - y ω ^ 2)]
+  have hi2 : Integrable (fun ω => (x ω * y ω) ^ 2) P := hi
+  have hxy2 : ∫ ω, (x ω * y ω) ^ 2 ∂P ≤ K := by
+    refine hle.trans ?_
+    rw [integral_div, integral_add hx4.1 hy4.1]
+    linarith [hx4.2, hy4.2]
+  -- E (x y - c)^2 = E (x y)^2 - c^2 <= K.
+  have hxyi : Integrable (fun ω => x ω * y ω) P :=
+    ((memLp_two_iff_integrable_sq (hx.mul hy).aestronglyMeasurable).mpr hi).integrable one_le_two
+  have hexp : (fun ω => (x ω * y ω - c) ^ 2)
+      = fun ω => (x ω * y ω) ^ 2 - 2 * c * (x ω * y ω) + c ^ 2 := by
+    ext ω; ring
+  have i1 : Integrable (fun ω => (x ω * y ω) ^ 2 - 2 * c * (x ω * y ω)) P :=
+    hi2.sub (hxyi.const_mul _)
+  have hw2 : ∫ ω, (x ω * y ω - c) ^ 2 ∂P ≤ K := by
+    rw [hexp, integral_add i1 (integrable_const _), integral_sub hi2 (hxyi.const_mul _),
+      integral_const_mul, hc]
+    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
+    nlinarith [sq_nonneg c]
+  have hK0 : 0 ≤ K := (integral_nonneg fun ω => sq_nonneg _).trans hxy2
+  exact ⟨⟨hx2.1, hx2.2.trans (by linarith [hx4.2])⟩, ⟨hy2.1, hy2.2.trans (by linarith [hy4.2])⟩,
+    ⟨hi2, by linarith⟩⟩
+
+/-- Hypothesis 3 of B8' under the sufficient condition: fourth central moments at most K in
+place of (P5). It is `sample_cov_rootM_of_second_moments` with (P5) from
+`second_moments_of_fourth`. -/
+theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ → ℝ) {K : ℝ}
+    (hXm : ∀ T m, Measurable (X T m)) (hYm : ∀ T m, Measurable (Y T m))
+    (hind : ∀ T, Pairwise fun m l =>
+      IndepFun (fun ω => (X T m ω, Y T m ω)) (fun ω => (X T l ω, Y T l ω)) P)
+    (hμX : ∀ T m, ∫ ω, X T m ω ∂P = μX T) (hμY : ∀ T m, ∫ ω, Y T m ω ∂P = μY T)
+    (hc : ∀ T m, ∫ ω, (X T m ω - μX T) * (Y T m ω - μY T) ∂P = c T)
+    (hX4 : ∀ T m, Integrable (fun ω => (X T m ω - μX T) ^ 4) P ∧
+      ∫ ω, (X T m ω - μX T) ^ 4 ∂P ≤ K)
+    (hY4 : ∀ T m, Integrable (fun ω => (Y T m ω - μY T) ^ 4) P ∧
+      ∫ ω, (Y T m ω - μY T) ^ 4 ∂P ≤ K) :
+    UniformlyRootM P fun T M ω =>
+      (1 / ((M : ℝ) - 1)) * ∑ m ∈ Finset.range M,
+        (X T m ω - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, X T l ω)
+        * (Y T m ω - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, Y T l ω) - c T := by
+  have h := fun T m => second_moments_of_fourth (P := P) (fun ω => X T m ω - μX T)
+    (fun ω => Y T m ω - μY T) (c T) ((hXm T m).sub_const _) ((hYm T m).sub_const _) (hc T m)
+    (hX4 T m) (hY4 T m)
+  exact sample_cov_rootM_of_second_moments X Y μX μY c hXm hYm hind hμX hμY hc
+    (fun T m => (h T m).1) (fun T m => (h T m).2.1) (fun T m => (h T m).2.2)
 
 end Bias
