@@ -144,10 +144,6 @@ set_option pp.all true
 #print axioms Bias.uniformlyIntegrable_of_le_mul
 #check @Bias.B3_exact_covariance
 #print axioms Bias.B3_exact_covariance
-#check @Bias.sqrt_nat_cases
-#print axioms Bias.sqrt_nat_cases
-#check @Bias.tendsto_sqrt_nat
-#print axioms Bias.tendsto_sqrt_nat
 #check @Bias.scaled_sum_le
 #print axioms Bias.scaled_sum_le
 #check @Bias.bounded_scaled_increment
@@ -300,8 +296,6 @@ set_option pp.all true
 #print axioms Bias.phiPlug_continuousAt
 #check @Bias.tendsto_zero_of_eventually_le
 #print axioms Bias.tendsto_zero_of_eventually_le
-#check @Bias.rpow_add_le_two_rpow
-#print axioms Bias.rpow_add_le_two_rpow
 #check @Bias.integrable_of_rpow_moment
 #print axioms Bias.integrable_of_rpow_moment
 #check @Bias.integrable_of_nonneg_le
@@ -348,8 +342,6 @@ set_option pp.all true
 #print axioms Bias.tendsto_integral_of_uniformlyIntegrable
 #check @Bias.uniformlyIntegrable_of_moment
 #print axioms Bias.uniformlyIntegrable_of_moment
-#check @Bias.tendsto_integral_of_tendstoInMeasure
-#print axioms Bias.tendsto_integral_of_tendstoInMeasure
 #check @Bias.tendstoInMeasure_of_le_off
 #print axioms Bias.tendstoInMeasure_of_le_off
 #check @Bias.boundedInProbability_of_tendstoInMeasure
@@ -364,6 +356,12 @@ set_option pp.all true
 #print axioms Bias.boundedInProbability_mul
 #check @Bias.tendsto_prob_ge_of_scaled_bounded
 #print axioms Bias.tendsto_prob_ge_of_scaled_bounded
+#check @Bias.sqrt_nat_cases
+#print axioms Bias.sqrt_nat_cases
+#check @Bias.tendsto_sqrt_nat
+#print axioms Bias.tendsto_sqrt_nat
+#check @Bias.tendstoInMeasure_of_rootT_bounded
+#print axioms Bias.tendstoInMeasure_of_rootT_bounded
 #check @Bias.sum_lag_le
 #print axioms Bias.sum_lag_le
 #check @Bias.mean_rootT_bounded_of_autocov
@@ -374,8 +372,6 @@ set_option pp.all true
 #print axioms Bias.opNorm_le_sum_entries
 #check @Bias.P1_of_summable_autocovariances
 #print axioms Bias.P1_of_summable_autocovariances
-#check @Bias.tendstoInMeasure_of_rootT_bounded
-#print axioms Bias.tendstoInMeasure_of_rootT_bounded
 #check @Bias.P4_tendsto
 #print axioms Bias.P4_tendsto
 #check @Bias.P4_tendsto_of_P1

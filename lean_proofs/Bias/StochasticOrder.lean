@@ -27,8 +27,7 @@ The results, in the order the proofs of B7 and B9 use them:
   (`tendsto_integral_of_uniformlyIntegrable`). Uniform integrability is preserved by sums,
   differences and domination, and a uniformly integrable sequence has bounded means.
 - Sufficient condition: sup_T E|W_T|^r finite for some r > 1 gives uniform integrability
-  (`uniformlyIntegrable_of_moment`); the two combined are
-  `tendsto_integral_of_tendstoInMeasure`.
+  (`uniformlyIntegrable_of_moment`).
 -/
 
 open MeasureTheory Filter Topology
@@ -48,23 +47,6 @@ theorem tendsto_zero_of_eventually_le {f : ℕ → ℝ} (h0 : ∀ T, 0 ≤ f T)
     (h : ∀ δ > 0, ∀ᶠ T in atTop, f T ≤ δ) : Tendsto f atTop (𝓝 0) := by
   refine tendsto_order.2 ⟨fun a ha => Eventually.of_forall fun T => lt_of_lt_of_le ha (h0 T),
     fun a ha => (h (a / 2) (by linarith)).mono fun T hT => by linarith⟩
-
-/-- (a + b)^r <= 2^r (a^r + b^r) for a, b >= 0 and r >= 0. Used to bound a moment of a
-difference by the moments of its two terms; the constant 2^r is not sharp (2^(r-1) is, for
-r >= 1) and only needs to be finite. -/
-theorem rpow_add_le_two_rpow (a b r : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 ≤ r) :
-    (a + b) ^ r ≤ 2 ^ r * (a ^ r + b ^ r) := by
-  -- a + b <= 2 max(a, b), and max(a, b)^r is one of a^r, b^r.
-  have hmax : a + b ≤ 2 * max a b := by
-    rcases le_total a b with h | h <;> simp [h] <;> linarith
-  calc (a + b) ^ r ≤ (2 * max a b) ^ r :=
-        Real.rpow_le_rpow (by positivity) hmax hr
-    _ = 2 ^ r * (max a b) ^ r := Real.mul_rpow (by norm_num) (le_max_of_le_left ha)
-    _ ≤ 2 ^ r * (a ^ r + b ^ r) := by
-        gcongr
-        rcases le_total a b with h | h
-        · rw [max_eq_right h]; linarith [Real.rpow_nonneg ha r]
-        · rw [max_eq_left h]; linarith [Real.rpow_nonneg hb r]
 
 /-- A measurable f with E|f|^q finite for some q >= 1 is integrable, since |f| <= 1 + |f|^q. -/
 theorem integrable_of_rpow_moment {f : Ω → ℝ} (hf : Measurable f) {q : ℝ} (hq : 1 ≤ q)
@@ -431,14 +413,6 @@ theorem uniformlyIntegrable_of_moment {W : ℕ → Ω → ℝ} (hW : ∀ T, Meas
   field_simp
   nlinarith [abs_nonneg C]
 
-/-- Uniform integrability step (Vitali) under the sufficient moment condition: if W_T -> 0 in
-probability and sup_T E|W_T|^r is finite for some r > 1, then E W_T -> 0. -/
-theorem tendsto_integral_of_tendstoInMeasure {W : ℕ → Ω → ℝ} (hW : ∀ T, Measurable (W T))
-    (hconv : TendstoInMeasure P W atTop 0) {r C : ℝ} (hr : 1 < r)
-    (hint : ∀ T, Integrable (fun ω => |W T ω| ^ r) P) (hC : ∀ T, ∫ ω, |W T ω| ^ r ∂P ≤ C) :
-    Tendsto (fun T => ∫ ω, W T ω ∂P) atTop (𝓝 0) :=
-  tendsto_integral_of_uniformlyIntegrable hW (uniformlyIntegrable_of_moment hW hr hint hC) hconv
-
 /-- If 0 <= X_T <= Y_T outside events A_T with P(A_T) -> 0, and Y_T -> 0 in probability, then
 X_T -> 0 in probability. -/
 theorem tendstoInMeasure_of_le_off {X Y : ℕ → Ω → ℝ} (A : ℕ → Set Ω)
@@ -566,5 +540,29 @@ theorem tendsto_prob_ge_of_scaled_bounded {Z : ℕ → Ω → ℝ} (a : ℕ → 
       rwa [div_lt_iff₀ hε] at this
     nlinarith
   exact (measureReal_mono hsub).trans hKT
+
+/-! Scaling by sqrt(T). -/
+
+/-- s = sqrt(T) for a natural number T is either 0 or at least 1. -/
+theorem sqrt_nat_cases (T : ℕ) : Real.sqrt T = 0 ∨ 1 ≤ Real.sqrt T := by
+  rcases Nat.eq_zero_or_pos T with h | h
+  · left; simp [h]
+  · right; rw [Real.one_le_sqrt]; exact_mod_cast h
+
+/-- sqrt(T) -> infinity along the natural numbers. -/
+theorem tendsto_sqrt_nat : Tendsto (fun T : ℕ => Real.sqrt T) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+
+/-- sqrt(T) Z_T = O_p(1) with Z_T >= 0 implies Z_T -> 0 in probability. -/
+theorem tendstoInMeasure_of_rootT_bounded {Z : ℕ → Ω → ℝ} (hZ0 : ∀ T ω, 0 ≤ Z T ω)
+    (hZ : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * Z T ω) :
+    TendstoInMeasure P Z atTop 0 := by
+  rw [tendstoInMeasure_iff_measureReal_norm]
+  intro ε hε
+  refine (tendsto_prob_ge_of_scaled_bounded (fun T => Real.sqrt T) tendsto_sqrt_nat hZ
+    hε).congr fun T => ?_
+  congr 1; ext ω
+  simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq]
+  rw [abs_of_nonneg (hZ0 T ω)]
 
 end Bias

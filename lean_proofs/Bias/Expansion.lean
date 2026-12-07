@@ -34,15 +34,6 @@ variable {p : ℕ}
 
 local notation "E" => Fin p → ℝ
 
-/-- s = sqrt(T) for a natural number T is either 0 or at least 1. -/
-theorem sqrt_nat_cases (T : ℕ) : Real.sqrt T = 0 ∨ 1 ≤ Real.sqrt T := by
-  rcases Nat.eq_zero_or_pos T with h | h
-  · left; simp [h]
-  · right; rw [Real.one_le_sqrt]; exact_mod_cast h
-
-theorem tendsto_sqrt_nat : Tendsto (fun T : ℕ => Real.sqrt T) atTop atTop :=
-  Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
 /-- With s = sqrt(T) in {0} or [1, infinity): s ||delta_1 + e|| <= s ||delta_1|| + s^2 ||e||. -/
@@ -412,7 +403,6 @@ theorem B3_expansion_remainder (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
   simp only [u, w, g0, dr]
   ring
 
-
 /-- B3'(a) with R_T(beta_0) -> R in probability in place of property (P1),
 sqrt(T) ||R_T(beta_0) - R|| = O_p(1): the remainder of (A.4) is then o_p(T^-1), that is
 T ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1|| -> 0
@@ -478,18 +468,12 @@ theorem B3_expansion_remainder_of_tendsto (Hfun : ℕ → Ω → E → (E →L[�
       (boundedInProbability_mul hu0 h1 h1))
   -- Y / sqrt(T) -> 0, since Y = O_p(1).
   have hB : TendstoInMeasure P (fun T ω => Y T ω / Real.sqrt T) atTop 0 := by
-    rw [tendstoInMeasure_iff_measureReal_norm]
-    intro ε hε
-    have hb : BoundedInProbability P fun T ω => Real.sqrt T * (Y T ω / Real.sqrt T) := by
-      refine boundedInProbability_mono (fun T ω => ?_) hY
-      rcases sqrt_nat_cases T with h0 | hs1
-      · rw [h0, zero_mul]; exact hY0 T ω
-      · rw [mul_div_cancel₀ _ (by linarith)]
-    refine (tendsto_prob_ge_of_scaled_bounded (fun T => Real.sqrt T) tendsto_sqrt_nat hb
-      hε).congr fun T => ?_
-    congr 1; ext ω
-    simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq]
-    rw [abs_of_nonneg (div_nonneg (hY0 T ω) (Real.sqrt_nonneg _))]
+    refine tendstoInMeasure_of_rootT_bounded
+      (fun T ω => div_nonneg (hY0 T ω) (Real.sqrt_nonneg _))
+      (boundedInProbability_mono (fun T ω => ?_) hY)
+    rcases sqrt_nat_cases T with h0 | hs1
+    · rw [h0, zero_mul]; exact hY0 T ω
+    · rw [mul_div_cancel₀ _ (by linarith)]
   -- Off the event that betahat is outside the ball, T ||rem|| <= r0 u^2 + Y / sqrt(T).
   refine tendstoInMeasure_of_le_off (fun T => {ω | ρ ≤ ‖δ1 T ω + e T ω‖})
     (prob_outside_ball δ1 e h1 he hρ) (fun T ω => by positivity) (fun T ω hω => ?_)

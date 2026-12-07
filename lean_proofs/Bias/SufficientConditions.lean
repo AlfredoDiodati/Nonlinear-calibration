@@ -154,8 +154,6 @@ theorem opNorm_le_sum_entries (B : E →L[ℝ] E →L[ℝ] E) :
     ring
   refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun a => ?_
   rw [Real.norm_eq_abs, hcoord a]
-  have hx : ∀ c, |x c| ≤ ‖x‖ := fun c => by simpa [Real.norm_eq_abs] using norm_le_pi_norm x c
-  have hy : ∀ d, |y d| ≤ ‖y‖ := fun d => by simpa [Real.norm_eq_abs] using norm_le_pi_norm y d
   calc |∑ c, ∑ d, x c * y d * B (Pi.single c 1) (Pi.single d 1) a|
       ≤ ∑ c, ∑ d, |x c * y d * B (Pi.single c 1) (Pi.single d 1) a| :=
         (Finset.abs_sum_le_sum_abs _ _).trans
@@ -164,8 +162,8 @@ theorem opNorm_le_sum_entries (B : E →L[ℝ] E →L[ℝ] E) :
         refine Finset.sum_le_sum fun c _ => Finset.sum_le_sum fun d _ => ?_
         rw [abs_mul, abs_mul]
         gcongr
-        · exact hx c
-        · exact hy d
+        · exact abs_coord_le x c
+        · exact abs_coord_le y d
     _ = ‖x‖ * ‖y‖ * ∑ c, ∑ d, |B (Pi.single c 1) (Pi.single d 1) a| := by
         rw [Finset.mul_sum]; simp_rw [Finset.mul_sum]
     _ ≤ (∑ a, ∑ c, ∑ d, |B (Pi.single c 1) (Pi.single d 1) a|) * ‖x‖ * ‖y‖ := by
@@ -205,18 +203,6 @@ theorem P1_of_summable_autocovariances (Rfun : ℕ → Ω → E → (E →L[ℝ]
   rw [show (Rfun T ω β0 - R) (Pi.single c 1) (Pi.single d 1) a
       = Rfun T ω β0 (Pi.single c 1) (Pi.single d 1) a - R (Pi.single c 1) (Pi.single d 1) a
       from rfl, hrep T ω a c d, Finset.mul_sum]
-
-/-- sqrt(T) Z_T = O_p(1) with Z_T >= 0 implies Z_T -> 0 in probability. -/
-theorem tendstoInMeasure_of_rootT_bounded {Z : ℕ → Ω → ℝ} (hZ0 : ∀ T ω, 0 ≤ Z T ω)
-    (hZ : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * Z T ω) :
-    TendstoInMeasure P Z atTop 0 := by
-  rw [tendstoInMeasure_iff_measureReal_norm]
-  intro ε hε
-  refine (tendsto_prob_ge_of_scaled_bounded (fun T => Real.sqrt T) tendsto_sqrt_nat hZ
-    hε).congr fun T => ?_
-  congr 1; ext ω
-  simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq]
-  rw [abs_of_nonneg (hZ0 T ω)]
 
 /-- The convergence half of (P4). With Assumption C on the ball of radius rho around beta_0
 (||R_T(beta) - R_T(beta_0)|| <= Mbar_T ||beta - beta_0||, Mbar_T = O_p(1)), betahat consistent
@@ -290,10 +276,8 @@ theorem hyp2_beta (x : ℕ → Ω → E)
   -- sqrt(T) |x_c| <= sqrt(T) ||x|| <= 1 + (sqrt(T) ||x||)^2.
   have hpt : ∀ (T : ℕ) ω, Real.sqrt T * |x T ω c| ≤ 1 + (Real.sqrt T * ‖x T ω‖) ^ 2 :=
     fun T ω => by
-      have h1 : |x T ω c| ≤ ‖x T ω‖ := by
-        simpa [Real.norm_eq_abs] using norm_le_pi_norm (x T ω) c
       have h2 : Real.sqrt T * |x T ω c| ≤ Real.sqrt T * ‖x T ω‖ :=
-        mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg _)
+        mul_le_mul_of_nonneg_left (abs_coord_le _ c) (Real.sqrt_nonneg _)
       nlinarith [sq_nonneg (Real.sqrt T * ‖x T ω‖ - 1)]
   have hdom : ∀ T : ℕ, Integrable (fun ω => 1 + (Real.sqrt T * ‖x T ω‖) ^ 2) P :=
     fun T => (integrable_const 1).add (hui.1 T)
@@ -317,9 +301,7 @@ theorem hyp2_H (A : ℕ → Ω → (E →L[ℝ] E)) {C : ℝ}
     Tendsto (fun T => ∫ ω, |A T ω (Pi.single c 1) a| ∂P) atTop (𝓝 0) := by
   -- |A_ac| <= ||A e_c|| <= ||A||, since ||e_c|| = 1.
   have hpt : ∀ T ω, |A T ω (Pi.single c 1) a| ≤ ‖A T ω‖ := fun T ω => by
-    have h1 : |A T ω (Pi.single c 1) a| ≤ ‖A T ω (Pi.single c 1)‖ := by
-      simpa [Real.norm_eq_abs] using norm_le_pi_norm (A T ω (Pi.single c 1)) a
-    refine h1.trans (((A T ω).le_opNorm _).trans (le_of_eq ?_))
+    refine (abs_coord_le _ a).trans (((A T ω).le_opNorm _).trans (le_of_eq ?_))
     rw [show ‖(Pi.single c 1 : E)‖ = 1 by simp [Pi.norm_single], mul_one]
   refine integral_abs_tendsto_zero_of_scaled (C := C) fun T =>
     (integral_mono_of_nonneg (Eventually.of_forall fun ω => by positivity) (hmomA T).1
@@ -339,11 +321,7 @@ theorem hyp2_R (Rb : ℕ → Ω → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ
     - R (Pi.single c 1) (Pi.single d 1) a|
   -- |entry| <= ||e_c|| ||e_d|| ||Rb - R|| = ||Rb - R||.
   have hpt : ∀ T ω, W T ω ≤ ‖Rb T ω - R‖ := fun T ω => by
-    have h1 : W T ω ≤ ‖(Rb T ω - R) (Pi.single c 1) (Pi.single d 1)‖ := by
-      simp only [W]
-      simpa [Real.norm_eq_abs] using
-        norm_le_pi_norm ((Rb T ω - R) (Pi.single c 1) (Pi.single d 1)) a
-    refine h1.trans (((Rb T ω - R).le_opNorm₂ _ _).trans (le_of_eq ?_))
+    refine (abs_coord_le ((Rb T ω - R) (Pi.single c 1) (Pi.single d 1)) a).trans (((Rb T ω - R).le_opNorm₂ _ _).trans (le_of_eq ?_))
     rw [show ‖(Pi.single c 1 : E)‖ = 1 by simp [Pi.norm_single],
       show ‖(Pi.single d 1 : E)‖ = 1 by simp [Pi.norm_single], mul_one, mul_one]
   have hW0 : ∀ T ω, 0 ≤ W T ω := fun T ω => abs_nonneg _

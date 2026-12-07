@@ -279,16 +279,9 @@ theorem B3_exact_covariance (A A0 : ℕ → Ω → (E →L[ℝ] E)) (R : E →L[
     exact ⟨hi, by linarith⟩
   -- T times the remainder tends to zero in probability, since T^(3/2) times it is O_p(1).
   have hrem' : TendstoInMeasure P (fun (T : ℕ) ω => (T : ℝ) *
-      ‖A T ω (x T ω) - A0 T ω (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖) atTop 0 := by
-    rw [tendstoInMeasure_iff_measureReal_norm]
-    intro ε hε
-    have h := tendsto_prob_ge_of_scaled_bounded (fun T => Real.sqrt T) tendsto_sqrt_nat
-      (Z := fun T ω => (T : ℝ) * ‖A T ω (x T ω) - A0 T ω (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖)
-      (by refine boundedInProbability_mono (fun T ω => le_of_eq ?_) hrem; ring) hε
-    refine h.congr fun T => ?_
-    congr 1; ext ω
-    simp only [Pi.zero_apply, sub_zero, Real.norm_eq_abs, Set.mem_ofPred_eq]
-    rw [abs_of_nonneg (mul_nonneg (Nat.cast_nonneg T) (norm_nonneg _))]
+      ‖A T ω (x T ω) - A0 T ω (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖) atTop 0 :=
+    tendstoInMeasure_of_rootT_bounded (fun T ω => by positivity)
+      (boundedInProbability_mono (fun T ω => le_of_eq (by ring)) hrem)
   exact B3_exact_covariance_of_uniformlyIntegrable A A0 R x δ1 m hAx hAm hA0 hδ1 hui1 hui2 hui3
     hmomA1 hrem' hm i
 
