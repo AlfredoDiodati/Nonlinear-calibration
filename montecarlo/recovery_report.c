@@ -1,8 +1,8 @@
 /*
-The bias-corrected grid of montecarlo/bias_corrected_true_configuration_recovery.c
-against the two Seri grids it is to be compared with, on the benchmarks all
-three hold, into bias_corrected_recovery_report.txt in the directory of
-montecarlo/bias_expansion_files.h's setting:
+The bias-corrected grids of montecarlo/bias_corrected_true_configuration_recovery.c
+against the two Seri grids they are to be compared with, on the benchmarks
+every grid with rows holds, into bias_corrected_recovery_report.txt in the
+directory of montecarlo/bias_expansion_files.h's setting:
 
   naive          bin/naive_true_configuration_recovery,
                  the squared error with nothing subtracted, 999 loss rows
@@ -11,9 +11,13 @@ montecarlo/bias_expansion_files.h's setting:
                  899 loss rows
   bias corrected the variance term and the finite-sample biases removed,
                  the same rows as adjusted
+  weighted bias corrected
+                 the same, each entry weighted by its inverse response
+                 variance averaged over the configurations
+                 (montecarlo/weighted_bias_corrected_loss.h)
 
-The bias-corrected grid is read from its result or, while it runs, from its
-progress file. Per model (the linear projection and both states under the
+A grid with no rows is left out. The two bias-corrected grids are read from
+their result or, while they run, from their progress file. Per model (the linear projection and both states under the
 causal HP cycle at the estimated lambda) and grid: the share of benchmarks
 whose confidence set holds the benchmark's configuration, the share where it
 is the only member, the share where it has the smallest mean loss, its mean
@@ -32,8 +36,8 @@ common rows too.
 The same shares go to bias_corrected_identification_table.tex in the same
 directory, one block per grid stacked vertically: per model, the share of
 benchmarks whose set holds the benchmark's configuration, the share where it has
-the smallest mean loss and the median set size, over the benchmarks all three
-grids hold.
+the smallest mean loss and the median set size, over the benchmarks every grid
+with rows holds.
 
 Reads only the grids' rows.
 */
@@ -41,8 +45,8 @@ Reads only the grids' rows.
 #include "montecarlo/bias_expansion_files.h"
 #include <et_al./frame/gzip.h>
 
-#define N_GRIDS 3
-static const char *const grid_name[N_GRIDS] = { "naive", "adjusted", "bias corrected" };
+#define N_GRIDS 4
+static const char *const grid_name[N_GRIDS] = { "naive", "adjusted", "bias corrected", "weighted bias corrected" };
 
 typedef struct {
     signed char in_set;
@@ -103,11 +107,17 @@ int main(void) {
     char bias_result[640], bias_progress[640];
     snprintf(bias_result, sizeof bias_result, "%s/true_configuration_recovery.csv.gz", BIAS_EXPANSION_DIR);
     snprintf(bias_progress, sizeof bias_progress, "%s/true_configuration_recovery_progress.csv", BIAS_EXPANSION_DIR);
+    char weighted_result[640], weighted_progress[640];
+    snprintf(weighted_result, sizeof weighted_result, "%s/weighted_true_configuration_recovery.csv.gz",
+             BIAS_EXPANSION_DIR);
+    snprintf(weighted_progress, sizeof weighted_progress, "%s/weighted_true_configuration_recovery_progress.csv",
+             BIAS_EXPANSION_DIR);
     const char *result_path[N_GRIDS] = {
         "out/montecarlo/seri_uncorrected_true_configuration_recovery.csv.gz",
-        "out/montecarlo/seri_held_out_mean_true_configuration_recovery_100_mean_runs.csv.gz", bias_result
+        "out/montecarlo/seri_held_out_mean_true_configuration_recovery_100_mean_runs.csv.gz", bias_result,
+        weighted_result
     };
-    const char *progress_path[N_GRIDS] = { NULL, NULL, bias_progress };
+    const char *progress_path[N_GRIDS] = { NULL, NULL, bias_progress, weighted_progress };
 
     const size_t per_grid = (size_t)BIAS_N_MODELS * n_samples * n_benchmark_runs;
     Row *rows = malloc((size_t)N_GRIDS * per_grid * sizeof(Row));
@@ -131,7 +141,7 @@ int main(void) {
                        &set_size, &converged, &final_pvalue, &dropped, &lowest) == 11
                 && cop >= 0 && cop <= highest && sample_of_cop[cop] >= 0 && run >= 0 && run < n_benchmark_runs)
                 for (int model = 0; model < BIAS_N_MODELS; model++)
-                    if (strcmp(label, grid == N_GRIDS - 1 ? bias_expansion_model_label(model)
+                    if (strcmp(label, grid >= 2 ? bias_expansion_model_label(model)
                                                           : model_label[bias_expansion_cache_model[model]]) == 0) {
                         Row *r = &rows[grid * per_grid
                                        + ((size_t)model * n_samples + sample_of_cop[cop]) * n_benchmark_runs + run];
@@ -150,8 +160,9 @@ int main(void) {
     snprintf(report_path, sizeof report_path, "%s/bias_corrected_recovery_report.txt", BIAS_EXPANSION_DIR);
     FILE *report = fopen(report_path, "w");
     assert(report);
-    fprintf(report, "True configuration recovery, naive, adjusted and bias-corrected losses, seri_mcs at alpha 0.05,\n"
-                    "over the benchmarks (runs 0 to %d of %d configurations) all three grids hold.\n",
+    fprintf(report, "True configuration recovery, naive, adjusted, bias-corrected and weighted bias-corrected losses, "
+                    "seri_mcs at alpha 0.05,\n"
+                    "over the benchmarks (runs 0 to %d of %d configurations) all grids with rows hold.\n",
             n_benchmark_runs - 1, n_samples);
     if (BIAS_EXPANSION_ROWS == LP_ROWS_COMMON)
         fprintf(report, "The bias-corrected grid is on common rows, the naive and adjusted grids on each horizon's "
@@ -169,18 +180,19 @@ int main(void) {
         long n_common = 0;
         for (size_t i = 0; i < (size_t)n_samples * n_benchmark_runs; i++) {
             int all = 1;
-            for (int grid = 0; grid < N_GRIDS; grid++) all = all && rows[grid * per_grid + offset + i].in_set >= 0;
+            for (int grid = 0; grid < N_GRIDS; grid++) all = all && (!present[grid] || rows[grid * per_grid + offset + i].in_set >= 0);
             n_common += all;
         }
-        fprintf(report, "\n%s, %ld benchmarks held by all three grids\n", bias_expansion_model_label(model), n_common);
+        fprintf(report, "\n%s, %ld benchmarks held by all grids with rows\n", bias_expansion_model_label(model), n_common);
         if (!n_common) continue;
         fprintf(report, "grid, in set, alone, first, mean rank, mean size, median size\n");
         for (int grid = 0; grid < N_GRIDS; grid++) {
+            if (!present[grid]) continue;
             long n = 0, in_set = 0, alone = 0, first = 0;
             double rank = 0, size = 0;
             for (size_t i = 0; i < (size_t)n_samples * n_benchmark_runs; i++) {
                 int all = 1;
-                for (int g = 0; g < N_GRIDS; g++) all = all && rows[g * per_grid + offset + i].in_set >= 0;
+                for (int g = 0; g < N_GRIDS; g++) all = all && (!present[g] || rows[g * per_grid + offset + i].in_set >= 0);
                 if (!all) continue;
                 const Row *r = &rows[grid * per_grid + offset + i];
                 sizes[n++] = r->set_size;
@@ -201,10 +213,11 @@ int main(void) {
         }
         for (int a = 0; a < N_GRIDS; a++)
             for (int b = a + 1; b < N_GRIDS; b++) {
+                if (!present[a] || !present[b]) continue;
                 long n = 0, both = 0, only_a = 0, only_b = 0;
                 for (size_t i = 0; i < (size_t)n_samples * n_benchmark_runs; i++) {
                     int all = 1;
-                    for (int g = 0; g < N_GRIDS; g++) all = all && rows[g * per_grid + offset + i].in_set >= 0;
+                    for (int g = 0; g < N_GRIDS; g++) all = all && (!present[g] || rows[g * per_grid + offset + i].in_set >= 0);
                     if (!all) continue;
                     int in_a = rows[a * per_grid + offset + i].in_set, in_b = rows[b * per_grid + offset + i].in_set;
                     n++;
@@ -249,13 +262,14 @@ int main(void) {
     FILE *table = fopen(table_path, "w");
     assert(table);
     static const char *const row_label[BIAS_N_MODELS] = { "LP", "NLP" };
-    static const char *const block_label[N_GRIDS] = { "Naive", "Variance-corrected", "Bias-corrected" };
+    static const char *const block_label[N_GRIDS] = { "Naive", "Variance-corrected", "Bias-corrected", "Weighted bias-corrected" };
     fprintf(table, "\\begin{table}[t]\n\\centering\n");
     fprintf(table, "\\caption{Recovery Study for Simulated Validation Data, Bias-Corrected Loss}\n");
     fprintf(table, "\\label{tab:identification_table}\n");
     fprintf(table, "\\begin{tabular}{l rrr}\n\\toprule\n");
     /* One block per grid, stacked, each with its own heading and column labels. */
     for (int grid = 0; grid < N_GRIDS; grid++) {
+        if (!present[grid]) continue;
         if (grid > 0) fprintf(table, "\\addlinespace\n");
         fprintf(table, " & \\multicolumn{3}{c}{%s} \\\\\n\\cmidrule(lr){2-4}\n", block_label[grid]);
         fprintf(table, "\\rule{0pt}{3ex} & $\\params^*_2 \\in \\mathcal{M}\\explab{2}$ & "
@@ -279,7 +293,8 @@ int main(void) {
                    "\\cite{Seri-et-al-ES-2021}. Naive column uses squared error as loss; adjusted column uses "
                    "squared error minus the variance contribution correction; bias-corrected column additionally "
                    "removes the finite-sample bias of each configuration's impulse response and of the "
-                   "benchmark's.\n");
+                   "benchmark's%s.\n", present[3] ? "; weighted bias-corrected column weights each response by "
+                   "its inverse variance, averaged over the configurations, instead of averaging the responses" : "");
     fprintf(table, "\\end{tablenotes}\n\\end{table}\n");
     fclose(table);
     fprintf(stderr, "wrote %s\n", table_path);

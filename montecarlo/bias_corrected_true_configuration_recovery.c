@@ -50,16 +50,27 @@ directory. On runs 0 and 1 of the first 40 configurations both reproduced
 exactly the rows of the single-machine programs they replaced
 (out/montecarlo/grid_loss_modes_check/; the programs are in the git history).
 
+The weighted bias-corrected grid (make bin/weighted_bias_corrected_true_configuration_recovery_common_rows)
+is the bias-corrected grid with the entries weighted by their inverse response
+variance, averaged over every configuration's reference runs, in place of the
+plain average (montecarlo/weighted_bias_corrected_loss.h). It reads the same
+inputs and writes the weights of each model to
+<stem>_entry_weights_<name>.csv. A test build with
+UNIFORM_ENTRY_WEIGHTS gives every entry the weight 1 / entries, which is the
+bias-corrected grid's loss up to rounding.
+
 Resumable at benchmark granularity: rows go to <stem>_progress.csv,
 compressed to <stem>.csv.gz when every benchmark of both models is done. The
 stem is GRID_OUTPUT_STEM, by default true_configuration_recovery in the
-setting's directory for the bias-corrected grid and the paths
+setting's directory for the bias-corrected grid,
+weighted_true_configuration_recovery there for the weighted one, and the paths
 montecarlo/recovery_report.c reads for the other two. The model label carries
 _common_rows on common rows.
 */
 
 #define _DEFAULT_SOURCE
 #include "montecarlo/bias_corrected_loss.h"
+#include "montecarlo/weighted_bias_corrected_loss.h"
 #include "montecarlo/bias_expansion_files.h"
 #include "montecarlo/progress_file.h"
 #include <et_al./inference/seri_mcs.h>
@@ -93,10 +104,14 @@ _common_rows on common rows.
 #define GRID_LOSS_BIAS_CORRECTED 0
 #define GRID_LOSS_ADJUSTED 1
 #define GRID_LOSS_NAIVE 2
+#define GRID_LOSS_WEIGHTED_BIAS_CORRECTED 3
 #ifndef GRID_LOSS
 #define GRID_LOSS GRID_LOSS_BIAS_CORRECTED
 #endif
-#if GRID_LOSS != GRID_LOSS_BIAS_CORRECTED && BIAS_EXPANSION_ROWS != LP_ROWS_PER_HORIZON
+/* The two grids that remove the biases read the bias files and the response
+   cache of montecarlo/bias_expansion_files.h's setting. */
+#define GRID_REMOVES_BIAS (GRID_LOSS == GRID_LOSS_BIAS_CORRECTED || GRID_LOSS == GRID_LOSS_WEIGHTED_BIAS_CORRECTED)
+#if !GRID_REMOVES_BIAS && BIAS_EXPANSION_ROWS != LP_ROWS_PER_HORIZON
 #error "the adjusted and the naive grids read the per-horizon response caches: build with LP_ROWS_PER_HORIZON"
 #endif
 /* The reference runs that give each configuration's mean response, the last
@@ -116,11 +131,15 @@ _common_rows on common rows.
 #else
 /* BIAS_EXPANSION_DIR is not a string literal, so this stem is put together at run
    time, in main. */
-#define GRID_OUTPUT_STEM_IN_BIAS_DIR 1
+#if GRID_LOSS == GRID_LOSS_WEIGHTED_BIAS_CORRECTED
+#define GRID_OUTPUT_STEM_IN_BIAS_DIR "weighted_true_configuration_recovery"
+#else
+#define GRID_OUTPUT_STEM_IN_BIAS_DIR "true_configuration_recovery"
+#endif
 #endif
 #endif
 #ifndef WORKER_RESPONSE_CACHE_DIR
-#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
+#if GRID_REMOVES_BIAS
 #define WORKER_RESPONSE_CACHE_DIR BIAS_EXPANSION_DIR
 #else
 #define WORKER_RESPONSE_CACHE_DIR RESPONSE_CACHE_DIR_DEFAULT
@@ -144,12 +163,14 @@ enum { OUT_IN_SET, OUT_RANK, OUT_PVALUE, OUT_SET_SIZE, OUT_CONVERGED, OUT_FINAL_
    simulation bias (dim entries) then its variance term for every loss run
    (n_loss entries); row n_samples holds the model, n_replicates, n_loss, dim
    and the loss runs from column SHARED_LOSS_RUNS_COLUMN; row n_samples + 1
-   holds each configuration's cop number. */
+   holds each configuration's cop number; row n_samples + 2 holds the weight of
+   every entry, read by the weighted grid only. */
 enum { SHARED_MODEL, SHARED_REPLICATES, SHARED_LOSS, SHARED_DIM, SHARED_LOSS_RUNS_COLUMN };
+#define SHARED_EXTRA_ROWS 3
 
 static LpSample *samples;
 static int n_samples = 0, n_replicates = 0, n_benchmark_runs = 0;
-static char progress_path[640], result_path[640];
+static char output_stem[560], progress_path[640], result_path[640];
 
 static int member_words(int n) { return (n + 31) / 32; }
 static int output_stride(int n) { return OUT_MEMBERS + member_words(n); }
@@ -219,7 +240,7 @@ static void release_slots(GridMachine *m) {
 
 /* The common-rows response cache of model, from WORKER_RESPONSE_CACHE_DIR. */
 static ResponseCache worker_open_cache(int model, int n_configurations, int n_runs) {
-    if (GRID_LOSS != GRID_LOSS_BIAS_CORRECTED) {
+    if (!GRID_REMOVES_BIAS) {
         /* The grids' own cache, montecarlo/response_cache.h's file and header. */
         int cache_model = bias_expansion_cache_model[model];
         int expected[4] = { cache_model, n_configurations, n_runs, response_dim(cache_model) };
@@ -316,7 +337,7 @@ static void test_benchmark(const DataFrame *losses, int benchmark_sample, int n_
 static void grid_range(ClusterChunk *chunk) {
     GridMachine *m = chunk->ctx ? (GridMachine *)chunk->ctx : &machine_state;
     const Mat shared = chunk->shared;
-    const int n_configurations = shared.r - 2;
+    const int n_configurations = shared.r - SHARED_EXTRA_ROWS;
     const int model = (int)AT(shared, n_configurations, SHARED_MODEL);
     const int n_runs = (int)AT(shared, n_configurations, SHARED_REPLICATES);
     const int n_loss = (int)AT(shared, n_configurations, SHARED_LOSS);
@@ -329,10 +350,12 @@ static void grid_range(ClusterChunk *chunk) {
     int *kept_position = malloc((size_t)n_loss * sizeof(int));
     double *shift = malloc((size_t)n_configurations * dim * sizeof(double));
     double *own_deviation = malloc((size_t)n_configurations * n_loss * sizeof(double));
-    assert(loss_runs && kept && kept_position && shift && own_deviation);
+    double *weight = malloc((size_t)dim * sizeof(double));
+    assert(loss_runs && kept && kept_position && shift && own_deviation && weight);
     for (int p = 0; p < n_loss; p++) loss_runs[p] = (int)AT(shared, n_configurations, SHARED_LOSS_RUNS_COLUMN + p);
     for (int i = 0; i < n_configurations; i++)
         for (int h = 0; h < dim; h++) shift[(size_t)i * dim + h] = AT(shared, i, h);
+    for (int h = 0; h < dim; h++) weight[h] = AT(shared, n_configurations + 2, h);
 
     for (int j = 0; j < chunk->inputs.c; j++) {
         const int replicate = (int)AT(chunk->inputs, INPUT_RUN_ROW, j);
@@ -367,8 +390,13 @@ static void grid_range(ClusterChunk *chunk) {
                 offset++;
             }
             if (!n_batch) continue;
+#if GRID_LOSS == GRID_LOSS_WEIGHTED_BIAS_CORRECTED
+            weighted_loss_fill(&m->cache, kept, n_kept, reference, n_batch, m->batch, shift, weight, own_deviation,
+                               m->slot_numeric, n_threads);
+#else
             bias_corrected_loss_fill(&m->cache, kept, n_kept, reference, n_batch, m->batch, shift, own_deviation,
                                      m->slot_numeric, n_threads);
+#endif
             #pragma omp parallel for schedule(dynamic, 1) num_threads(n_threads)
             for (int k = 0; k < n_batch; k++)
                 test_benchmark(&m->slot[k], batch_sample[k], n_configurations, batch_offset[k] * stride,
@@ -383,6 +411,7 @@ static void grid_range(ClusterChunk *chunk) {
     free(kept_position);
     free(shift);
     free(own_deviation);
+    free(weight);
 }
 
 /* The machines in CLUSTER_ADDRS, or those that answer a broadcast; this
@@ -392,7 +421,7 @@ static Cluster open_machines(void) {
     ClusterOptions options = cluster_options_default();
     options.chunk = 1;
     const char *listed = getenv("CLUSTER_ADDRS");
-    if ((GRID_LOSS == GRID_LOSS_BIAS_CORRECTED && BIAS_EXPANSION_ROWS != LP_ROWS_COMMON)
+    if ((GRID_REMOVES_BIAS && BIAS_EXPANSION_ROWS != LP_ROWS_COMMON)
         || (listed && strcmp(listed, "none") == 0))
         return cluster_open_addrs(options, NULL, 0);
     if (!listed || !*listed) return cluster_open_opts(options);
@@ -416,6 +445,27 @@ static long count_remaining(int model, const unsigned char *done) {
     return remaining;
 }
 
+/* The weighted grid's sigma_h and w_h of every entry of a model, to
+   <stem>_entry_weights_<name>.csv beside the rows: the entry,
+   its state (1 for the linear projection), variable, horizon and shock, both
+   numbers. */
+#if GRID_LOSS == GRID_LOSS_WEIGHTED_BIAS_CORRECTED
+static void write_entry_weights(int model, int dim, const double *sigma, const double *weight) {
+    char path[640];
+    snprintf(path, sizeof path, "%s_entry_weights_%s.csv", output_stem, bias_expansion_model_name[model]);
+    FILE *f = fopen(path, "w");
+    assert(f && "bias_corrected_true_configuration_recovery: cannot write the entry weights");
+    fprintf(f, "entry,state,variable,horizon,shock,sigma,weight\n");
+    for (int e = 0; e < dim; e++) {
+        int within = e % LP_SYSTEM_RESPONSE_DIM, variable_horizon = within / LP_SYSTEM_K;
+        fprintf(f, "%d,%d,%d,%d,%d,%.17g,%.17g\n", e, e / LP_SYSTEM_RESPONSE_DIM + 1,
+                variable_horizon / (LP_SYSTEM_HOR + 1), variable_horizon % (LP_SYSTEM_HOR + 1), within % LP_SYSTEM_K,
+                sigma[e], weight[e]);
+    }
+    fclose(f);
+}
+#endif
+
 static void recover_model(Cluster *machines, int model, const unsigned char *done, FILE *progress) {
     long remaining = count_remaining(model, done);
     fprintf(stderr, "%s: %ld benchmarks to do\n", bias_expansion_model_label(model), remaining);
@@ -423,7 +473,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     ResponseCache cache = bias_expansion_response_cache(model, samples, n_samples, n_replicates);
     const int dim = cache.dim;
 
-#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
+#if GRID_REMOVES_BIAS
     BiasExpansionFile simulation_bias = bias_expansion_open(BIAS_EXPANSION_SIMULATION_BIAS, model, n_samples,
                                                             REFERENCE_RUNS, dim, sizeof(double), 0);
     assert(simulation_bias.mapping && "bias_corrected_true_configuration_recovery: no simulation bias");
@@ -435,7 +485,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     assert(no_shift);
     const double *shift = no_shift;
 #endif
-#if GRID_LOSS != GRID_LOSS_BIAS_CORRECTED
+#if !GRID_REMOVES_BIAS
 #elif defined(PARTIAL_BENCHMARK_BIAS)
     BiasExpansionFile benchmark_bias = bias_expansion_open_unfinished(BIAS_EXPANSION_BENCHMARK_BIAS, model, n_samples,
                                                                       n_benchmark_runs, dim, sizeof(float));
@@ -448,7 +498,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     BiasExpansionFile settings = bias_expansion_open(BIAS_EXPANSION_BOOTSTRAP_SETTINGS, 0, n_samples, n_benchmark_runs,
                                                      BIAS_N_MODELS * 4, sizeof(int), 0);
 #endif
-#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
+#if GRID_REMOVES_BIAS
     assert(benchmark_bias.mapping && settings.mapping
            && "bias_corrected_true_configuration_recovery: no benchmark bias; run mc-lp_benchmark_bias");
 #endif
@@ -474,18 +524,33 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     fprintf(stderr, "%s: %ld cells missing, %d of %d runs usable, %d mean runs, %d loss runs\n",
             bias_expansion_model_label(model), cache.n_missing, n_usable, n_replicates, n_mean, n_loss);
     double *loss_run_deviation = malloc((size_t)n_samples * n_loss * sizeof(double));
-    assert(loss_run_deviation);
+    double *entry_weight = calloc((size_t)dim, sizeof(double));
+    assert(loss_run_deviation && entry_weight);
 #if GRID_LOSS == GRID_LOSS_NAIVE
     /* The plain squared error: no variance term. */
     for (size_t i = 0; i < (size_t)n_samples * n_loss; i++) loss_run_deviation[i] = 0;
+#elif GRID_LOSS == GRID_LOSS_WEIGHTED_BIAS_CORRECTED
+    double *entry_sigma = malloc((size_t)dim * sizeof(double));
+    assert(entry_sigma);
+    weighted_loss_entry_weights(&cache, mean_runs, n_mean, entry_sigma, entry_weight, omp_get_num_procs());
+#ifdef UNIFORM_ENTRY_WEIGHTS
+    for (int h = 0; h < dim; h++) entry_weight[h] = 1.0 / dim;
+#endif
+    write_entry_weights(model, dim, entry_sigma, entry_weight);
+    free(entry_sigma);
+    weighted_loss_deviations(&cache, mean_runs, n_mean, loss_runs, n_loss, entry_weight, loss_run_deviation,
+                             omp_get_num_procs());
 #else
     own_deviation_loss_held_out_mean_deviations(&cache, mean_runs, n_mean, loss_runs, n_loss, loss_run_deviation,
                                                 omp_get_num_procs());
 #endif
 
-    Mat shared = mat_new(n_samples + 2, dim + n_loss > SHARED_LOSS_RUNS_COLUMN + n_loss ? dim + n_loss
-                                                                                       : SHARED_LOSS_RUNS_COLUMN + n_loss);
+    Mat shared = mat_new(n_samples + SHARED_EXTRA_ROWS, dim + n_loss > SHARED_LOSS_RUNS_COLUMN + n_loss
+                                                            ? dim + n_loss : SHARED_LOSS_RUNS_COLUMN + n_loss);
+    assert(shared.c >= n_samples && shared.c >= dim);
     for (int i = 0; i < shared.r * shared.c; i++) shared.d[i] = 0;
+    for (int h = 0; h < dim; h++) AT(shared, n_samples + 2, h) = entry_weight[h];
+    free(entry_weight);
     for (int i = 0; i < n_samples; i++) {
         for (int h = 0; h < dim; h++) AT(shared, i, h) = shift[(size_t)i * dim + h];
         for (int p = 0; p < n_loss; p++) AT(shared, i, dim + p) = loss_run_deviation[(size_t)i * n_loss + p];
@@ -527,7 +592,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
                             bias_expansion_model_label(model), samples[sample].name, replicate);
                     continue;
                 }
-#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
+#if GRID_REMOVES_BIAS
                 const int *setting = (const int *)settings.data
                                    + ((size_t)sample * n_benchmark_runs + replicate) * BIAS_N_MODELS * 4;
                 if (setting[model * 4 + 1] == 0) continue;
@@ -560,7 +625,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
                 const int row = INPUT_BLOCK_ROW + offset * (1 + dim);
                 const float *own = response_slot(&cache, sample, replicate);
                 AT(inputs, row, t) = 1;
-#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
+#if GRID_REMOVES_BIAS
                 const float *own_bias = (const float *)benchmark_bias.data
                                       + ((size_t)sample * n_benchmark_runs + replicate) * dim;
                 for (int h = 0; h < dim; h++) AT(inputs, row + 1 + h, t) = (double)own[h] - (double)own_bias[h];
@@ -618,7 +683,7 @@ static void recover_model(Cluster *machines, int model, const unsigned char *don
     free(mean_runs);
     free(loss_runs);
     free(loss_run_deviation);
-#if GRID_LOSS == GRID_LOSS_BIAS_CORRECTED
+#if GRID_REMOVES_BIAS
     bias_expansion_close(&simulation_bias);
     bias_expansion_close(&benchmark_bias);
     bias_expansion_close(&settings);
@@ -683,11 +748,11 @@ int main(int argc, char **argv) {
     omp_set_max_active_levels(1);
     cluster_init(argc, argv, grid_range, NULL);
 
-    char stem[560];
+    char *stem = output_stem;
 #ifdef GRID_OUTPUT_STEM_IN_BIAS_DIR
-    snprintf(stem, sizeof stem, "%s/true_configuration_recovery", BIAS_EXPANSION_DIR);
+    snprintf(stem, sizeof output_stem, "%s/%s", BIAS_EXPANSION_DIR, GRID_OUTPUT_STEM_IN_BIAS_DIR);
 #else
-    snprintf(stem, sizeof stem, "%s", GRID_OUTPUT_STEM);
+    snprintf(stem, sizeof output_stem, "%s", GRID_OUTPUT_STEM);
 #endif
     snprintf(progress_path, sizeof progress_path, "%s_progress.csv", stem);
     snprintf(result_path, sizeof result_path, "%s.csv.gz", stem);

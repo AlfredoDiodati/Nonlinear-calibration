@@ -785,6 +785,51 @@ the 900,000. Which of the two is used is not decided.
   within minutes, the first duplicating the grid above, the second not wanted,
   their rows and launcher in `out/old/montecarlo_bias_expansion_discarded_losses/`.
 
+## The bias-corrected grid with inverse-variance weights
+
+The grid above with the entries weighted instead of averaged, on common rows:
+for run s of configuration i against benchmark d,
+
+    L_is = sum_h w_h [ (IR_ish - b_ih - IR*_dh)^2 - c (IR_ish - IR_bar_ih)^2 ],
+    w_h = (1 / sigma_h) / sum_j (1 / sigma_j),
+
+with sigma_h the sample variance of entry h over the 100 reference runs
+(divisor 99), averaged over the 1000 configurations, so the weights are one
+set shared by every configuration and sum to 1. The horizon-0 entries fixed at
+0 and 1 by the recursive ordering and the unit shock have sigma_h = 0 and
+weight 0; their loss term is zero in every run. Everything else is the
+bias-corrected grid's: the same simulation and benchmark biases, reference
+runs 900 to 999, benchmarks and loss rows 0 to 899, the benchmark's run index
+held out, `seri_mcs` at alpha 0.05, 900,000 benchmarks per model.
+
+Given the reference runs the weights are constants, so the per-run losses are
+i.i.d. as in the unweighted grid and the expected loss is the weighted sum of
+the same per-entry terms. Rescaling one entry, for instance one variable's
+units, multiplies every loss by one common factor and leaves the Seri test
+statistic unchanged; under the plain average it changes that entry's share of
+the loss. The weights depend on every configuration in the grid, so adding or
+removing configurations changes every configuration's target.
+
+- `montecarlo/weighted_bias_corrected_loss.h` computes the weights, the
+  weighted variance term and the loss matrices; the grid is
+  `montecarlo/bias_corrected_true_configuration_recovery.c` built with
+  `GRID_LOSS_WEIGHTED_BIAS_CORRECTED`
+  (`make mc-weighted_bias_corrected_true_configuration_recovery`).
+- Rows in `out/montecarlo/bias_expansion/common_rows/weighted_true_configuration_recovery_progress.csv`,
+  then `.csv.gz`; each model's sigma_h and w_h in
+  `weighted_true_configuration_recovery_entry_weights_lin.csv` and `_nl.csv`.
+- `tests/weighted_bias_corrected_loss_correctness.c` (passed 2026-12-07,
+  synthetic cache of 6 configurations, 14 runs, 11 entries, seed 20261207):
+  the weights and the losses against a reference from the definition to
+  1e-16 relative, at 1 and 16 threads; with every weight 1 / entries the loss
+  equals the unweighted bias-corrected loss to 2.5e-16; rescaling two entries
+  by 1024 and 1/8 multiplies every weighted loss by one factor to 4.9e-16,
+  while the unweighted losses change.
+- `out/montecarlo/bias_expansion/common_rows/run_weighted_grid_detached.sh`
+  runs the grid and then `make mc-recovery_report`, which adds the weighted
+  grid as a fourth grid to `bias_corrected_recovery_report.txt` and to the
+  table.
+
 ## The four grids under the other three state weights
 
 Besides the state-dependent projection of lpirfs' weight, the two-sided HP

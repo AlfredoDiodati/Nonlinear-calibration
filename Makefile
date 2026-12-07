@@ -122,7 +122,7 @@ TEST_STEMS := abm_system_layout abm_system_dataset_finiteness dsk_long_path \
                recovery_loss_correctness \
                own_deviation_loss_correctness response_cache_state_weight_correctness \
                response_cache_state_weight_archive_agreement progress_file_torn_tail_repair \
-               own_deviation_loss_held_out_mean_correctness
+               own_deviation_loss_held_out_mean_correctness weighted_bias_corrected_loss_correctness
 # Robustness checks on the result of the main pipeline, not steps of it. Every
 # one of them reads what the pipeline already wrote to out/ and
 # never rebuilds it, so none can run on a fresh clone: `study` checks for the
@@ -252,6 +252,9 @@ $(BIN)/progress_file_torn_tail_repair: montecarlo/progress_file.h
 $(BIN)/own_deviation_loss_held_out_mean_correctness: montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h \
     montecarlo/response_cache.h $(APPLICATION_HEADERS)
 $(BIN)/own_deviation_loss_correctness: montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h \
+    montecarlo/response_cache.h $(APPLICATION_HEADERS)
+$(BIN)/weighted_bias_corrected_loss_correctness: montecarlo/weighted_bias_corrected_loss.h \
+    montecarlo/bias_corrected_loss.h montecarlo/own_deviation_loss.h montecarlo/recovery_loss.h \
     montecarlo/response_cache.h $(APPLICATION_HEADERS)
 
 $(BIN)/%: tests/%.c $(HEADERS) $(TEST_HEADERS) $(ETAL_INSTALLED_HEADERS) | $(BIN)
@@ -434,6 +437,19 @@ mc-$(1)_true_configuration_recovery: $(BIN)/$(1)_true_configuration_recovery | o
 endef
 $(eval $(call grid_loss_mode_target,naive,NAIVE))
 $(eval $(call grid_loss_mode_target,adjusted,ADJUSTED))
+
+# The bias-corrected grid with every entry weighted by its inverse response
+# variance (montecarlo/weighted_bias_corrected_loss.h), on the rows and inputs of
+# BIAS_EXPANSION_ROWS like the bias-corrected grid.
+.PHONY: mc-weighted_bias_corrected_true_configuration_recovery
+$(BIN)/weighted_bias_corrected_true_configuration_recovery_$(BIAS_SUFFIX): \
+    montecarlo/bias_corrected_true_configuration_recovery.c montecarlo/weighted_bias_corrected_loss.h \
+    $(BIAS_EXPANSION_HEADERS) | $(BIN)
+	$(CC) $(subst -march=native,-march=$(BIAS_MARCH),$(subst -O2,-O3,$(CFLAGS))) -DMAT_DOUBLE -DBIAS_EXPANSION_ROWS=$(BIAS_EXPANSION_ROWS) -DGRID_LOSS=GRID_LOSS_WEIGHTED_BIAS_CORRECTED -fopenmp \
+	    $(ETAL_CFLAGS) $(INCLUDES) $< -o $@ $(ETAL_LIBS)
+mc-weighted_bias_corrected_true_configuration_recovery: \
+    $(BIN)/weighted_bias_corrected_true_configuration_recovery_$(BIAS_SUFFIX) | out/montecarlo
+	./$(BIN)/weighted_bias_corrected_true_configuration_recovery_$(BIAS_SUFFIX)
 
 # The grids over the models the grids of montecarlo/ leave out, one folder
 # of old/ per group: state 1 and state 2 on their own (prefix single_state_,
