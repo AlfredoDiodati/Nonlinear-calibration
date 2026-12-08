@@ -251,7 +251,6 @@ The following conditions are to be verified for each CoP.
 ### 7.1 Simulated process and estimator
 
 - [ ] $\mathbb E\,s_T(\boldsymbol\beta_0) = 0$ for every $T$, at a unique $\boldsymbol\beta_0$ (Bao and Ullah, 2007, eq. (1), p. 651). Section 5 uses it through $\mathbb E\,\delta_1 = 0$. No proof uses stationarity. A sufficient condition for this assumption, not necessary and used only to verify it in the simulation design, is that the simulated process is strictly stationary from $t = 0$, i.e. initial conditions are drawn from the stationary distribution. It is listed because a simulation started from arbitrary initial conditions can violate the assumption of Bao and Ullah: the auxiliary model is misspecified for the simulation model, so the solution of $\mathbb E\,s_T(\boldsymbol\beta) = 0$ depends on $T$ in general.
-- [ ] Scope: the auxiliary model has no integrated or cointegrated directions. In such directions the normalized Hessian has a random limit, and (5.1)–(5.3) are not established by the results used here.
 - [ ] $\hat{\boldsymbol\beta}$ is $\sqrt T$-consistent, as assumed in Bao and Ullah (2007, p. 652) together with Assumptions A–C of Rilstone et al. (1996), who assume consistency (p. 374).
 
 ### 7.2 Assumptions A–C of Rilstone et al. (1996, p. 374), with $s \ge 2$
