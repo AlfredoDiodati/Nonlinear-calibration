@@ -7,10 +7,10 @@ How the note's objects appear here, for each sample length T:
 - `U T` is sqrt(T) (betahat_T - beta_0) and `D T` is sqrt(T) delta_1 = -H^{-1} sqrt(T) s_T(beta_0),
   random vectors in R^p with the sup norm.
 - The hypotheses of B7 in the note: U_T - D_T -> 0 in probability (from the expansion (1.1)),
-  E D_T = 0, and ||U_T||^2 and ||D_T||^2 uniformly integrable (property (P3)):
+  E D_T = 0, and ||U_T||^2 and ||D_T||^2 uniformly integrable (property (P3a)):
   `B7_mean_tendsto_zero_of_uniformlyIntegrable`, `B7_variance_of_uniformlyIntegrable`.
 - The sufficient condition: sup_T E||U_T||^q and sup_T E||D_T||^q finite for some q > 2
-  (q = 2 + epsilon), which gives (P3) by `sq_norm_uniformlyIntegrable_of_moment`:
+  (q = 2 + epsilon), which gives (P3a) by `sq_norm_uniformlyIntegrable_of_moment`:
   `B7_mean_tendsto_zero`, `B7_variance`. `moment_of_linear_bound` turns the note's bound on
   sqrt(T) s_T(beta_0) into the bound on D_T.
 - The conclusion T (Var(betahat_T) - Sigma_T) -> 0 is stated entrywise as
@@ -88,7 +88,7 @@ theorem coord_mul_le_sq (v : Fin p → ℝ) (a b : Fin p) : |v a * v b| ≤ ‖v
   exact mul_le_mul ha hb (abs_nonneg _) (norm_nonneg _)
 
 include hU hD hconv hD0 in
-/-- B7, mean, under property (P3): if ||U_T||^2 and ||D_T||^2 are uniformly integrable, then
+/-- B7, mean, under property (P3a): if ||U_T||^2 and ||D_T||^2 are uniformly integrable, then
 sqrt(T) (E betahat_T - beta_0) -> 0, coordinate by coordinate. -/
 theorem B7_mean_tendsto_zero_of_uniformlyIntegrable
     (hUui : UniformlyIntegrable P fun T ω => ‖U T ω‖ ^ 2)
@@ -117,7 +117,7 @@ theorem B7_mean_tendsto_zero_of_uniformlyIntegrable
   rw [integral_sub hUi hDi, hD0 T a, sub_zero]
 
 include hU hD hconv hD0 in
-/-- B7, eq. (3.9), under property (P3): if ||U_T||^2 and ||D_T||^2 are uniformly integrable,
+/-- B7, eq. (3.9), under property (P3a): if ||U_T||^2 and ||D_T||^2 are uniformly integrable,
 then T (Var(betahat_T) - Sigma_T) -> 0 entrywise, written as
 E[U_a U_b] - E[U_a] E[U_b] - E[D_a D_b] -> 0. -/
 theorem B7_variance_of_uniformlyIntegrable
@@ -172,7 +172,7 @@ theorem sq_rpow_half (x q : ℝ) (hx : 0 ≤ x) : (x ^ 2) ^ (q / 2) = x ^ q := b
   push_cast
   ring
 
-/-- Sufficient condition for (P3) in B7: sup_T E||V_T||^q <= C with q > 2 makes ||V_T||^2
+/-- Sufficient condition for (P3a) in B7: sup_T E||V_T||^q <= C with q > 2 makes ||V_T||^2
 uniformly integrable, since (||V||^2)^(q/2) = ||V||^q and q/2 > 1. -/
 theorem sq_norm_uniformlyIntegrable_of_moment {V : ℕ → Ω → Fin p → ℝ}
     (hV : ∀ T, Measurable (V T)) {q C : ℝ} (hq : 2 < q)

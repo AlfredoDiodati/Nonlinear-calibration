@@ -14,7 +14,7 @@ Everything is indexed by the sample length $T$ and lives on one probability spac
 - $U_T = \sqrt T(\hat\beta - \beta_0)$, $D_T = \sqrt T\delta_1$, $G_T = \sqrt T(H_T(\hat\beta) - H)$, $G^0_T = \sqrt T(H_T(\beta_0) - H)$.
 - Moment condition $\mathrm{M}_r(X)$ for a sequence $X_T$: $\sup_T \mathbb E\|X_T\|^r < \infty$.
 - A sequence $X_T$ is uniformly integrable if every $X_T$ is integrable and $\sup_T\mathbb E[|X_T|\,1\{|X_T| \ge K\}] \to 0$ as $K \to \infty$.
-- The hypotheses below are the properties the proofs use, (P1)–(P5) of Section 7.3 of the full document and $T\,\mathbb E\rho_T \to 0$ of its Section 7.4. Moment conditions under which they hold are given after each statement as sufficient conditions.
+- The hypotheses below are the properties the proofs use, (P1), (P3a), (P3b), (P4) and (P5) of Section 7.3 of the full document and $T\,\mathbb E\rho_T \to 0$ of its Section 7.4. Moment conditions under which they hold are given after each statement as sufficient conditions.
 - $g: \mathbb R^p \to \mathbb R$ is any fixed map of $\beta$ with the properties each statement lists; it need not give an impulse response. The statements hold for any statistic of interest $g(\hat\beta)$ ("Scope of $g$" in Section 0 of the note). The local-projection IRF is the case of a linear $g$.
 
 The three kinds of statement:
@@ -43,7 +43,7 @@ $$b_T = \nabla g'\,\mathbb E\,\delta_2 + \tfrac12\operatorname{tr}\!\left(\nabla
 
 The condition $T\,\mathbb E\rho_T \to 0$ is necessary and sufficient for (B1.3), since $b_T - \tilde b_T = \mathbb E\,\rho_T$. A sufficient condition is $T\,\mathbb E|\rho_T| \to 0$. If $\sup_T T^{3/2}\,\mathbb E|\rho_T| < \infty$, the error is $O(T^{-3/2})$.
 
-*Proof sketch.* (a) The Taylor bound, using $\hat\beta - \beta_0 = O_p(T^{-1/2})$ (B9) and $\delta_1'\nabla^2 g\,(\delta_2 + \rho^\beta_T) = O_p(T^{-3/2})$. (b) Linearity of expectation and $\mathbb E\,\delta_1 = -H^{-1}\mathbb E\,s_T(\beta_0) = 0$. (c) $b_T - \tilde b_T = \mathbb E\,\rho_T$, and $|\mathbb E\rho_T| \le \mathbb E|\rho_T|$.
+*Proof sketch.* (a) The Taylor bound, using $\hat\beta - \beta_0 = O_p(T^{-1/2})$ ($\sqrt T$-consistency, assumed with I2) and $\delta_1'\nabla^2 g\,(\delta_2 + \rho^\beta_T) = O_p(T^{-3/2})$. (b) Linearity of expectation and $\mathbb E\,\delta_1 = -H^{-1}\mathbb E\,s_T(\beta_0) = 0$. (c) $b_T - \tilde b_T = \mathbb E\,\rho_T$, and $|\mathbb E\rho_T| \le \mathbb E|\rho_T|$.
 
 *Sufficient condition for (c) in the OLS case.* For OLS, $s_T(\beta) = H_T\beta - c_T$ and, exactly,
 
@@ -59,13 +59,13 @@ Let $C_T$ be the exact covariance of (3.3), $C_{T,a} = \sum_c\operatorname{Cov}(
 
 $$\tilde C_{T,a} = \sum_c\mathbb E\left[(H_T(\beta_0) - H)_{ac}\,\delta_{1,c}\right] + v_{T,a} \tag{B3.1}$$
 
-**(a) Stochastic.** Under Rilstone et al. Assumption C, $\hat\beta - \beta_0 = O_p(T^{-1/2})$ (B9), $\rho^\beta_T = O_p(T^{-3/2})$, $R_T(\beta_0) - R = O_p(T^{-1/2})$ (property (P1)), $\delta_1 = O_p(T^{-1/2})$ and $H_T(\beta_0) - H = O_p(T^{-1/2})$, equation (3.6) holds with an $O_p(T^{-3/2})$ remainder. This is Steps 1–3 of B3 in the note, which are already stochastic statements. The last two orders are needed for the cross terms of Step 3 (for example $(H_T(\beta_0) - H)_{ac}$ times the $O_p(T^{-1})$ part of $(\hat\beta - \beta_0)_c$); they follow from $\mathrm M_2(D_T)$ and $\mathrm M_2(G^0_T)$ by Chebyshev. With $R_T(\beta_0) \to R$ in probability in place of (P1), the remainder is $o_p(T^{-1})$, which is all (b) uses. (P1) holds if the autocovariances of the entries of $\nabla^2 q_t(\beta_0)$ are summable, by Chebyshev's inequality.
+**(a) Stochastic.** Under Rilstone et al. Assumption C, $\hat\beta - \beta_0 = O_p(T^{-1/2})$ ($\sqrt T$-consistency, assumed with I2), $\delta_2 = O_p(T^{-1})$ and $\rho^\beta_T = O_p(T^{-3/2})$ (I2), $R_T(\beta_0) - R = O_p(T^{-1/2})$ and $H_T(\beta_0) - H = O_p(T^{-1/2})$, equation (3.6) holds with an $O_p(T^{-3/2})$ remainder. This is Steps 1–3 of B3 in the note, which are already stochastic statements. The order $\delta_1 = O_p(T^{-1/2})$ follows from the first three. The order of $H_T(\beta_0) - H$ is needed for the cross terms of Step 3 (for example $(H_T(\beta_0) - H)_{ac}$ times the $O_p(T^{-1})$ part of $(\hat\beta - \beta_0)_c$); it follows from $\mathrm M_2(G^0_T)$ by Chebyshev. With property (P1), $R_T(\beta_0) \to R$ in probability, in place of the rate, the remainder is $o_p(T^{-1})$, which is all (b) uses. The rate, and so (P1), holds if the autocovariances of the entries of $\nabla^2 q_t(\beta_0)$ are summable, by Chebyshev's inequality.
 
-**(b) Exact moment.** If $T$ times the remainder of (a) tends to zero in probability, the entries of $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$, $T(H_T(\beta_0) - H)\delta_1'$ and $T\delta_1\delta_1'$ are uniformly integrable over $T$, $\sup_T\mathbb E\|G_T\| < \infty$ (property (P3)), and $\sqrt T(\mathbb E\hat\beta - \beta_0) \to 0$ (B7), then
+**(b) Exact moment.** If $T$ times the remainder of (a) tends to zero in probability, $\|D_T\|^2$ is uniformly integrable over $T$ (property (P3a)), the entries of $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$ and $T(H_T(\beta_0) - H)\delta_1'$ are uniformly integrable over $T$ and $\sup_T\mathbb E\|G_T\| < \infty$ (property (P3b)), and $\sqrt T(\mathbb E\hat\beta - \beta_0) \to 0$ (B7), then
 
 $$T\left(C_T - \tilde C_T\right) \to 0 \tag{B3.2}$$
 
-A sufficient condition for (P3) is $\mathrm{M}_{2+\varepsilon}$ for $U_T$, $D_T$, $G_T$ and $G^0_T$, for some $\varepsilon > 0$: by Hölder's inequality each product is bounded in $L^{1 + \varepsilon/2}$ uniformly in $T$, which gives uniform integrability.
+The entries of $T\delta_1\delta_1'$ are then uniformly integrable, being bounded by $\|D_T\|^2$. A sufficient condition for (P3a) and (P3b) is $\mathrm{M}_{2+\varepsilon}$ for $U_T$, $D_T$, $G_T$ and $G^0_T$, for some $\varepsilon > 0$: by Hölder's inequality each product is bounded in $L^{1 + \varepsilon/2}$ uniformly in $T$, which gives uniform integrability.
 
 *Proof sketch.* By (a), $T(H_T(\hat\beta) - H)_{ac}(\hat\beta - \beta_0)_c$ minus $T$ times the two leading terms of (3.6) tends to zero in probability. Both are uniformly integrable, so by Vitali's theorem their expectations differ by $o(1)$. The covariance differs from the cross moment by $T(\mathbb E H_T(\hat\beta) - H)(\mathbb E\hat\beta - \beta_0)$, at most $\mathbb E\|G_T\|\cdot\sqrt T\|\mathbb E\hat\beta - \beta_0\| = O(1)\cdot o(1)$.
 
@@ -86,8 +86,8 @@ For each $T$, the $M \ge 2$ reference runs give i.i.d. copies $(\hat\beta_m, H_T
 **Hypotheses.**
 
 1. The hypotheses of B1′(c), B3′(b) and B7, $H$ invertible, and $\nabla g$, $\nabla^2 g$ continuous at $\beta_0$.
-2. $R_T(\hat\beta) - R \to 0$ in probability and $\{R_T(\hat\beta)\}_T$ is uniformly integrable (property (P4)). The convergence follows from Assumption C, consistency of $\hat\beta$ and (P1).
-3. For the rate in $M$ (property (P5)): the second moments of the entries of $U_T$ and $G_T$, and the variances of the entries of $T(\hat\beta - \beta_0)(\hat\beta - \beta_0)'$ and $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$, are bounded in $T$. $\mathrm{M}_4(U_T)$ and $\mathrm{M}_4(G_T)$ are sufficient, by the Cauchy–Schwarz inequality.
+2. $\{R_T(\hat\beta)\}_T$ is uniformly integrable (property (P4)). With Assumption C, consistency of $\hat\beta$ and (P1) this gives $R_T(\hat\beta) - R \to 0$ in probability.
+3. For the rate in $M$ (property (P5)): the second moments of the entries of $G_T$, and the variances of the entries of $T(\hat\beta - \beta_0)(\hat\beta - \beta_0)'$ and $T(H_T(\hat\beta) - H)(\hat\beta - \beta_0)'$, are bounded in $T$. $\mathrm{M}_4(U_T)$ and $\mathrm{M}_4(G_T)$ are sufficient, by the Cauchy–Schwarz inequality. The second moments of the entries of $U_T$, also used, are bounded by (P3a).
 
 **Conclusion.** $T(\hat b - b_T) = A_{T,M} + B_{T,M}$, where
 
@@ -100,7 +100,7 @@ That is, $\hat b - b_T = o_p(T^{-1}) + O_p(M^{-1/2}T^{-1})$, the first term unif
 *Proof sketch.* $\hat C$ and $\hat\Sigma$ are unbiased for $C_T$ and $\operatorname{Var}(\hat\beta)$, so $T(\hat C - C_T)$ and $T(\hat\Sigma - \operatorname{Var}\hat\beta)$ have mean zero and, under hypothesis 3, variance $O(M^{-1})$ uniformly in $T$; they make up $B_{T,M}$, multiplied by the coefficients of $F$ at the true values. Everything else goes into $A_{T,M}$:
 
 - $b_T$ against $F$ at the true values: $o(T^{-1})$ by (B4.1).
-- $\bar\beta - \beta_0$ and $\hat H - H$: $\mathbb E\|\hat H - H\| \le \mathbb E\|H_T(\hat\beta) - H\| = O(T^{-1/2})$ for every $M$, by the triangle inequality and $\sup_T\mathbb E\|G_T\| < \infty$ in (P3), and likewise $\mathbb E\|\bar\beta - \beta_0\| \to 0$ from the uniform integrability of $\|U_T\|^2$. They multiply derivatives of $F$ of order $T^{-1}$.
+- $\bar\beta - \beta_0$ and $\hat H - H$: $\mathbb E\|\hat H - H\| \le \mathbb E\|H_T(\hat\beta) - H\| = O(T^{-1/2})$ for every $M$, by the triangle inequality and $\sup_T\mathbb E\|G_T\| < \infty$ in (P3b), and likewise $\mathbb E\|\bar\beta - \beta_0\| \to 0$ from the uniform integrability of $\|U_T\|^2$ in (P3a). They multiply derivatives of $F$ of order $T^{-1}$.
 - $\hat R - R$: $\mathbb E\|\hat R - R\| \le \mathbb E\|R_T(\hat\beta) - R\| \to 0$ for every $M$, by hypothesis 2 and Vitali; it multiplies a derivative of order $T^{-1}$.
 - Cross terms: an $o_p(1)$ coefficient error times $T(\hat C - C_T) = O_p(M^{-1/2})$ is $o_p(1)$ uniformly in $M$.
 
@@ -113,17 +113,17 @@ That is, $\hat b - b_T = o_p(T^{-1}) + O_p(M^{-1/2}T^{-1})$, the first term unif
 ## Summary of changes to the note
 
 - B1: the approximate-moment claim is replaced by (B1.3) about the exact bias, under $T\,\mathbb E\rho_T \to 0$, with $T\,\mathbb E|\rho_T| \to 0$ sufficient; for OLS with linear $g$ a sufficient condition for the latter is $\mathrm{M}_3(H_T^{-1})$, $\mathrm{M}_6(G^0_T)$, $\mathrm{M}_3(\sqrt T s_T(\beta_0))$.
-- B3: (3.4) is replaced by the exact statement (B3.2), $T(C_T - \tilde C_T) \to 0$, under (P3), with moments of order $2 + \varepsilon$ sufficient.
+- B3: (3.4) is replaced by the exact statement (B3.2), $T(C_T - \tilde C_T) \to 0$, under (P3a) and (P3b), with moments of order $2 + \varepsilon$ sufficient.
 - B4: (3.8) holds with exact moments, (B4.1).
 - B8: the error is $o_p(T^{-1})$ uniformly in $M$ plus $O_p(M^{-1/2}T^{-1})$ uniformly in $T$; the $M^{-1/2}$ rate needs (P5), with fourth moments of $\sqrt T(\hat\beta - \beta_0)$ and $\sqrt T(H_T(\hat\beta) - H)$ sufficient; the $L^2$ condition on $R_T(\hat\beta)$ is not needed.
 
 ## Checked in Lean
 
-Every statement above is proved in `lean_proofs/` (list of theorem names in `lean_proofs/README.md`), each in two forms: with the property as hypothesis (`B1_exact_bias_of_mean_remainder`, `B3_expansion_remainder_of_tendsto`, `B3_exact_covariance_of_uniformlyIntegrable`, `sample_cov_rootM_of_second_moments`) and with the sufficient condition (`B1_exact_bias`, `B3_expansion_remainder`, `B3_exact_covariance`, `sample_cov_rootM`). The steps from the sufficient conditions to (P1) and to the convergence in (P4), and from (P3) and (P4) to the convergence of $\bar\beta$, $\hat H$, $\hat R$ in B8′, are in `lean_proofs/Bias/SufficientConditions.lean`. Uniform integrability is defined as in Section 0 and proved equivalent to Mathlib's `UniformIntegrable` with $p = 1$. The Lean statements differ from the text in four places, none of which changes the content:
+Every statement above is proved in `lean_proofs/` (list of theorem names in `lean_proofs/README.md`), each in two forms: with the property as hypothesis (`B1_exact_bias_of_mean_remainder`, `B1_exact_bias_of_P3`, `B3_expansion_remainder_of_tendsto`, `B3_exact_covariance_of_uniformlyIntegrable`, `sample_cov_rootM_of_second_moments`, `sample_cov_rootM_Chat`, `sample_cov_rootM_Sigmahat`) and with the sufficient condition (`B1_exact_bias`, `B3_expansion_remainder`, `B3_exact_covariance`, `sample_cov_rootM`). The steps from the sufficient conditions to (P1), from (P1) and (P4) to the convergence of $R_T(\hat\beta)$, and from (P3a), (P3b) and (P4) to the convergence of $\bar\beta$, $\hat H$, $\hat R$ and the second moments of $U_T$ in B8′, are in `lean_proofs/Bias/SufficientConditions.lean`. Uniform integrability is defined as in Section 0 and proved equivalent to Mathlib's `UniformIntegrable` with $p = 1$. The Lean statements differ from the text in four places, none of which changes the content:
 
-- **B3′(a), B3′(b).** They are stated for the vector $\sum_c (H_T(\hat\beta) - H)_{ac}(\hat\beta - \beta_0)_c$, the form in which (3.6) enters $C_a$, and the exact covariance is written as $\mathbb E[(H_T(\hat\beta) - H)(\hat\beta - \mathbb E\hat\beta)]$, whose coordinate $a$ is $C_{T,a}$. Uniform integrability in (b) is assumed for the coordinates of the three vectors, each a finite sum of the entries named in the text.
+- **B3′(a), B3′(b).** They are stated for the vector $\sum_c (H_T(\hat\beta) - H)_{ac}(\hat\beta - \beta_0)_c$, the form in which (3.6) enters $C_a$, and the exact covariance is written as $\mathbb E[(H_T(\hat\beta) - H)(\hat\beta - \mathbb E\hat\beta)]$, whose coordinate $a$ is $C_{T,a}$. Uniform integrability in (b) is assumed for $\|D_T\|^2$ and for the coordinates of the two vectors, each a finite sum of the entries named in the text.
 - **B1′(c), OLS.** The moment bound is stated for $T \ge 1$.
-- **B8′.** The decomposition is proved for any estimator of the form $\sum_k \phi_k(\hat\theta)\hat m_k$ with $\phi$ continuous at $\theta_0$; a separate theorem shows that (3.10) has this form. Hypothesis 3 is used as: runs pairwise independent, with equal means and covariances, and bounded variances of the coordinates of $\sqrt T(H_T(\hat\beta) - H)$ and $\sqrt T(\hat\beta - \beta_0)$ and of their centred products; with bounded second moments this is equivalent to (P5), since $xy - c = (XY - \mathbb E XY) - \mu_X(Y - \mu_Y) - \mu_Y(X - \mu_X)$ for $x = X - \mu_X$, $y = Y - \mu_Y$.
+- **B8′.** The decomposition is proved for any estimator of the form $\sum_k \phi_k(\hat\theta)\hat m_k$ with $\phi$ continuous at $\theta_0$; a separate theorem shows that (3.10) has this form. Hypothesis 3 is used as: runs pairwise independent, with equal means and covariances, and bounded variances of the coordinates of $\sqrt T(H_T(\hat\beta) - H)$ and $\sqrt T(\hat\beta - \beta_0)$ and of their centred products, those of $\sqrt T(\hat\beta - \beta_0)$ derived from (P3a); with bounded second moments this is equivalent to (P5), since $xy - c = (XY - \mathbb E XY) - \mu_X(Y - \mu_Y) - \mu_Y(X - \mu_X)$ for $x = X - \mu_X$, $y = Y - \mu_Y$.
 - **(P1).** Summable autocovariances are stated as $|\operatorname{Cov}(X_s, X_t)| \le \gamma(|s - t|)$ with $\sum_k\gamma(k) < \infty$ for each entry $X_t$ of $\nabla^2 q_t(\beta_0)$, which does not require stationarity.
 
 ## References

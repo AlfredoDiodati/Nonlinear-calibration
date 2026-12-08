@@ -72,22 +72,6 @@ set_option pp.all true
 #print axioms Bias.DB2_summand_orders
 #check @Bias.DB2_variance_ratio
 #print axioms Bias.DB2_variance_ratio
-#check @Bias.root_error_bound
-#print axioms Bias.root_error_bound
-#check @Bias.B9_lipschitz_constant_bounded
-#print axioms Bias.B9_lipschitz_constant_bounded
-#check @Bias.B9_root_T_consistency_of_score
-#print axioms Bias.B9_root_T_consistency_of_score
-#check @Bias.B9_root_T_consistency
-#print axioms Bias.B9_root_T_consistency
-#check @Bias.lipschitz_of_assumption_C
-#print axioms Bias.lipschitz_of_assumption_C
-#check @Bias.B9_root_T_consistency_of_C_of_score
-#print axioms Bias.B9_root_T_consistency_of_C_of_score
-#check @Bias.B9_root_T_consistency_of_C
-#print axioms Bias.B9_root_T_consistency_of_C
-#check @Bias.average_norm_boundedInProbability
-#print axioms Bias.average_norm_boundedInProbability
 #check @Bias.moment_of_linear_bound
 #print axioms Bias.moment_of_linear_bound
 #check @Bias.measurable_coord
@@ -126,6 +110,8 @@ set_option pp.all true
 #print axioms Bias.tendsto_scaled_mean_of_abs
 #check @Bias.B1_exact_bias
 #print axioms Bias.B1_exact_bias
+#check @Bias.B1_exact_bias_of_P3
+#print axioms Bias.B1_exact_bias_of_P3
 #check @Bias.B1_remainder_rate
 #print axioms Bias.B1_remainder_rate
 #check @Bias.B4_exact_bias_formula
@@ -136,10 +122,10 @@ set_option pp.all true
 #print axioms Bias.mul_rpow_le_half_sum
 #check @Bias.abs_coord_le
 #print axioms Bias.abs_coord_le
-#check @Bias.B3_exact_covariance_of_uniformlyIntegrable
-#print axioms Bias.B3_exact_covariance_of_uniformlyIntegrable
 #check @Bias.abs_scaled_coord_le
 #print axioms Bias.abs_scaled_coord_le
+#check @Bias.B3_exact_covariance_of_uniformlyIntegrable
+#print axioms Bias.B3_exact_covariance_of_uniformlyIntegrable
 #check @Bias.uniformlyIntegrable_of_le_mul
 #print axioms Bias.uniformlyIntegrable_of_le_mul
 #check @Bias.B3_exact_covariance
@@ -150,6 +136,8 @@ set_option pp.all true
 #print axioms Bias.bounded_scaled_increment
 #check @Bias.prob_outside_ball
 #print axioms Bias.prob_outside_ball
+#check @Bias.bounded_scaled_delta1
+#print axioms Bias.bounded_scaled_delta1
 #check @Bias.B1_remainder_bound
 #print axioms Bias.B1_remainder_bound
 #check @Bias.B1_expansion_remainder
@@ -338,6 +326,8 @@ set_option pp.all true
 #print axioms Bias.UniformlyIntegrable
 #check @Bias.UniformlyIntegrable
 #print axioms Bias.UniformlyIntegrable
+#check @Bias.UniformlyIntegrable
+#print axioms Bias.UniformlyIntegrable
 #check @Bias.tendsto_integral_of_uniformlyIntegrable
 #print axioms Bias.tendsto_integral_of_uniformlyIntegrable
 #check @Bias.uniformlyIntegrable_of_moment
@@ -372,8 +362,8 @@ set_option pp.all true
 #print axioms Bias.opNorm_le_sum_entries
 #check @Bias.P1_of_summable_autocovariances
 #print axioms Bias.P1_of_summable_autocovariances
-#check @Bias.P4_tendsto
-#print axioms Bias.P4_tendsto
+#check @Bias.P1_of_rate
+#print axioms Bias.P1_of_rate
 #check @Bias.P4_tendsto_of_P1
 #print axioms Bias.P4_tendsto_of_P1
 #check @Bias.integral_abs_tendsto_zero_of_scaled
@@ -386,6 +376,12 @@ set_option pp.all true
 #print axioms Bias.hyp2_R
 #check @Bias.hyp2_sample_mean
 #print axioms Bias.hyp2_sample_mean
+#check @Bias.second_moment_of_P3a
+#print axioms Bias.second_moment_of_P3a
+#check @Bias.sample_cov_rootM_Chat
+#print axioms Bias.sample_cov_rootM_Chat
+#check @Bias.sample_cov_rootM_Sigmahat
+#print axioms Bias.sample_cov_rootM_Sigmahat
 #check @Bias.eLpNorm_one_tail
 #print axioms Bias.eLpNorm_one_tail
 #check @Bias.uniformlyIntegrable_iff_uniformIntegrable

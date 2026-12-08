@@ -12,7 +12,7 @@ export PATH=$HOME/.elan/bin:$PATH
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p "$out_dir"
 log="$out_dir/compare_variants.txt"
-modules="Losses FourthMoment BiasFormula Bootstrap StochasticOrder UniformIntegrability EstimatorVariance Consistency Expansion ExactCovariance ExactBias PlugIn PlugInEstimator LocalProjection SufficientConditions BootstrapOrders"
+modules="Losses FourthMoment BiasFormula Bootstrap StochasticOrder UniformIntegrability EstimatorVariance Expansion ExactCovariance ExactBias PlugIn PlugInEstimator LocalProjection SufficientConditions BootstrapOrders"
 
 build_sequentially() {
   for module in $modules; do

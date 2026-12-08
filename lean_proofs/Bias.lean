@@ -6,7 +6,6 @@ import Bias.BootstrapOrders
 import Bias.StochasticOrder
 import Bias.UniformIntegrability
 import Bias.EstimatorVariance
-import Bias.Consistency
 import Bias.Expansion
 import Bias.ExactCovariance
 import Bias.ExactBias

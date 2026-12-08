@@ -3,7 +3,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-Stochastic orders and uniform integrability used by B1, B3, B7, B8 and B9 of
+Stochastic orders and uniform integrability used by B1, B3, B7 and B8 of
 docs/new_theory_for_validation.md. Nothing here is specific to the model; Mathlib has
 convergence in probability (`TendstoInMeasure`) but no notion of a sequence bounded in
 probability, so it is defined here.
@@ -14,20 +14,23 @@ All sequences are indexed by the sample length T and live on one probability spa
 - X_T -> 0 in probability is Mathlib's `TendstoInMeasure P X atTop 0`, that is
   P(|X_T| >= eps) -> 0 for every eps > 0.
 
-The results, in the order the proofs of B7 and B9 use them:
+The results:
 - Markov's inequality: a bounded moment of order q > 0 gives O_p(1)
   (`boundedInProbability_of_moment`).
 - o_p(1) + o_p(1) = o_p(1) and o_p(1) O_p(1) = o_p(1) (`tendstoInMeasure_add`,
   `tendstoInMeasure_mul_bounded`).
 - `UniformlyIntegrable P W`: every W_T is integrable and
   sup_T E[|W_T| 1{|W_T| >= K}] -> 0 as K -> infinity, the definition used in properties
-  (P3)-(P4) of the full document. It is Mathlib's `UniformIntegrable W 1 P`
+  (P3a)-(P4) of the full document. It is Mathlib's `UniformIntegrable W 1 P`
   (`uniformlyIntegrable_iff_uniformIntegrable` in `Bias/UniformIntegrability.lean`).
 - Vitali: if W_T -> 0 in probability and W is uniformly integrable, then E W_T -> 0
   (`tendsto_integral_of_uniformlyIntegrable`). Uniform integrability is preserved by sums,
-  differences and domination, and a uniformly integrable sequence has bounded means.
+  differences, constant multiples and domination, and a uniformly integrable sequence has
+  bounded means.
 - Sufficient condition: sup_T E|W_T|^r finite for some r > 1 gives uniform integrability
   (`uniformlyIntegrable_of_moment`).
+- Scaling by sqrt(T): sqrt(T) Z_T = O_p(1) with Z_T >= 0 gives Z_T -> 0 in probability
+  (`tendstoInMeasure_of_rootT_bounded`), used by B3 and (P4).
 -/
 
 open MeasureTheory Filter Topology
@@ -301,6 +304,25 @@ theorem uniformlyIntegrable_sub {X Y : ℕ → Ω → ℝ} (hX : UniformlyIntegr
     (hY : UniformlyIntegrable P Y) : UniformlyIntegrable P fun T ω => X T ω - Y T ω :=
   uniformlyIntegrable_of_abs_le (fun T => ((hX.1 T).sub (hY.1 T)).aestronglyMeasurable)
     (uniformlyIntegrable_add hX.abs hY.abs) fun _ _ => abs_sub _ _
+
+/-- c W is uniformly integrable when W is, for any constant c: |c W| <= n |W| with n the
+ceiling of |c|, and n |W| is a sum of n uniformly integrable sequences. -/
+theorem UniformlyIntegrable.const_mul {W : ℕ → Ω → ℝ} (h : UniformlyIntegrable P W) (c : ℝ) :
+    UniformlyIntegrable P fun T ω => c * W T ω := by
+  have hn : ∀ n : ℕ, UniformlyIntegrable P fun T ω => (n : ℝ) * |W T ω| := by
+    intro n
+    induction n with
+    | zero => simpa using uniformlyIntegrable_const (P := P) 0
+    | succ n ih =>
+      have heq : (fun T ω => ((n + 1 : ℕ) : ℝ) * |W T ω|)
+          = fun T ω => (n : ℝ) * |W T ω| + |W T ω| := by
+        funext T ω; push_cast; ring
+      rw [heq]
+      exact uniformlyIntegrable_add ih h.abs
+  refine uniformlyIntegrable_of_abs_le (fun T => ((h.1 T).const_mul c).aestronglyMeasurable)
+    (hn ⌈|c|⌉₊) fun T ω => ?_
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_right (Nat.le_ceil _) (abs_nonneg _)
 
 /-- A uniformly integrable sequence has bounded means: E|W_T| <= C for all T. -/
 theorem UniformlyIntegrable.integral_abs_le {W : ℕ → Ω → ℝ} (h : UniformlyIntegrable P W) :

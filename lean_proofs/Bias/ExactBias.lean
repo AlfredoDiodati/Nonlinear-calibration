@@ -10,7 +10,8 @@ How the objects appear here:
   and `B` the Hessian as a bilinear form, as in `Bias/Expansion.lean`. The double sum
   sum_{c,d} B(e_c, e_d) Sigma_cd is tr(hess g Sigma).
 - B1'(c) relates the exact bias b_T = E g(betahat) - g(beta_0) to the expansion bias through
-  the remainder rho_T of (B1.1).
+  the remainder rho_T of (B1.1). `B1_exact_bias_of_P3` derives the integrability of the
+  expansion terms from (P3a) and (P3b) instead of assuming it.
 - (B1.4) is the exact OLS remainder; `HTinv` and `Hinv` are inverses of H_T and H.
 - B4' is (3.8) with the exact covariance C_T, written with the matrix A = H^{-1} and the vector
   grad g as in `Bias/BiasFormula.lean`, so that the identity B4 (`B4_mean_delta2`) can be
@@ -208,6 +209,63 @@ theorem B1_exact_bias (G X : ℕ → Ω → ℝ) (hG : ∀ T, Integrable (G T) P
     Tendsto (fun T : ℕ => (T : ℝ) * (∫ ω, G T ω ∂P - ∫ ω, X T ω ∂P)) atTop (𝓝 0) :=
   B1_exact_bias_of_mean_remainder G X hG hX
     (tendsto_scaled_mean_of_abs (fun T ω => G T ω - X T ω) hρ)
+
+/-- B1'(c) with the integrability of the expansion terms derived from (P3a) and (P3b), as
+Section 7.4 of the full document states it. The expansion is
+X_T = a(delta_1 + delta_2) + (1/2) B(delta_1, delta_1), with delta_2 from (1.3):
+delta_2 = -H^{-1}((H_T(beta_0) - H) delta_1) - (1/2) H^{-1} R(delta_1, delta_1). If
+T ||delta_1||^2 is uniformly integrable (P3a) and the coordinates of T (H_T(beta_0) - H) delta_1
+are uniformly integrable (P3b), then X_T is integrable for every T >= 1, so with g(betahat)
+integrable and T E rho_T -> 0, T (b_T - b-tilde_T) -> 0. Here `A0 T omega` is
+H_T(beta_0) - H and `Hinv` is H^{-1}. -/
+theorem B1_exact_bias_of_P3 (G : ℕ → Ω → ℝ) (a : E →L[ℝ] ℝ) (B : E →L[ℝ] E →L[ℝ] ℝ)
+    (Hinv : E →L[ℝ] E) (R : E →L[ℝ] E →L[ℝ] E) (A0 : ℕ → Ω → (E →L[ℝ] E))
+    (δ1 δ2 : ℕ → Ω → E)
+    (hδ2 : ∀ T ω, δ2 T ω
+      = -Hinv (A0 T ω (δ1 T ω)) - (1 / 2 : ℝ) • Hinv (R (δ1 T ω) (δ1 T ω)))
+    (hG : ∀ T, Integrable (G T) P)
+    (hδ1 : ∀ T, Measurable (δ1 T))
+    (hP3a : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖δ1 T ω‖) ^ 2)
+    (hP3b : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * A0 T ω (δ1 T ω) i)
+    (hρ : Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, (G T ω
+      - (a (δ1 T ω + δ2 T ω) + (1 / 2) * B (δ1 T ω) (δ1 T ω))) ∂P) atTop (𝓝 0)) :
+    Tendsto (fun T : ℕ => (T : ℝ) * (∫ ω, G T ω ∂P
+      - ∫ ω, (a (δ1 T ω + δ2 T ω) + (1 / 2) * B (δ1 T ω) (δ1 T ω)) ∂P)) atTop (𝓝 0) := by
+  have hX : ∀ T : ℕ, 1 ≤ T → Integrable
+      (fun ω => a (δ1 T ω + δ2 T ω) + (1 / 2) * B (δ1 T ω) (δ1 T ω)) P := by
+    intro T hT
+    have hT0 : (T : ℝ) ≠ 0 := by positivity
+    -- ||delta_1||^2 = T^-1 (sqrt(T) ||delta_1||)^2 is integrable.
+    have hsq : Integrable (fun ω => ‖δ1 T ω‖ ^ 2) P := by
+      refine ((hP3a.1 T).const_mul (T : ℝ)⁻¹).congr (Eventually.of_forall fun ω => ?_)
+      simp only
+      rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg T)]
+      field_simp
+    have hδ1i : Integrable (δ1 T) P :=
+      ((integrable_const 1).add hsq).mono' (hδ1 T).aestronglyMeasurable
+        (Eventually.of_forall fun ω => by
+          simp only [Pi.add_apply]; nlinarith [sq_nonneg (‖δ1 T ω‖ - 1)])
+    -- (H_T(beta_0) - H) delta_1 has integrable coordinates T^-1 times those in (P3b).
+    have hA0i : Integrable (fun ω => A0 T ω (δ1 T ω)) P :=
+      integrable_pi_iff.mpr fun j => (((hP3b j).1 T).const_mul (T : ℝ)⁻¹).congr
+        (Eventually.of_forall fun ω => by simp only; field_simp)
+    -- R(delta_1, delta_1) and B(delta_1, delta_1) are bounded by constants times ||delta_1||^2.
+    have hRi : Integrable (fun ω => R (δ1 T ω) (δ1 T ω)) P :=
+      (hsq.const_mul ‖R‖).mono'
+        (R.continuous₂.measurable.comp ((hδ1 T).prodMk (hδ1 T))).aestronglyMeasurable
+        (Eventually.of_forall fun ω => (R.le_opNorm₂ _ _).trans (le_of_eq (by ring)))
+    have hBi : Integrable (fun ω => B (δ1 T ω) (δ1 T ω)) P :=
+      (hsq.const_mul ‖B‖).mono'
+        (B.continuous₂.measurable.comp ((hδ1 T).prodMk (hδ1 T))).aestronglyMeasurable
+        (Eventually.of_forall fun ω => (B.le_opNorm₂ _ _).trans (le_of_eq (by ring)))
+    have hδ2i : Integrable (δ2 T) P := by
+      rw [show δ2 T = fun ω => -Hinv (A0 T ω (δ1 T ω))
+          - (1 / 2 : ℝ) • Hinv (R (δ1 T ω) (δ1 T ω)) from funext (hδ2 T)]
+      exact (Hinv.integrable_comp hA0i).neg.sub ((Hinv.integrable_comp hRi).smul (1 / 2 : ℝ))
+    exact (a.integrable_comp (hδ1i.add hδ2i)).add (hBi.const_mul _)
+  refine hρ.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with T hT
+  rw [integral_sub (hG T) (hX T hT)]
 
 /-- B1'(c), rate: sup_T T^(3/2) E|rho_T| <= K gives T E|rho_T| -> 0, so B1_exact_bias applies,
 and then |b_T - b-tilde_T| <= K T^(-3/2). -/

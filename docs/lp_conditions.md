@@ -42,7 +42,7 @@ $$\sqrt T\|\delta_1\| \le \|H^{-1}\|\,\sqrt T\|s_T\|, \qquad T\|\delta_2\| \le \
 
 $$T^{3/2}\|\hat\beta - \beta_0 - \delta_1 - \delta_2\| \le \|H_T^{-1}\|\,\|H^{-1}\|^2\left(\sqrt T\|H_T - H\|\right)^2\sqrt T\|s_T\|$$
 
-so if $\|H_T^{-1}\|$, $\sqrt T\|H_T - H\|$ and $\sqrt T\|s_T(\beta_0)\|$ are $O_p(1)$, then $\delta_1 = O_p(T^{-1/2})$, $\delta_2 = O_p(T^{-1})$ and the remainder is $O_p(T^{-3/2})$ (`ols_expansion_orders`). These are the inputs of B1′(a) and B3′(a). By (2.1), $\sqrt T(\hat\beta - \beta_0) = O_p(1)$ under the same conditions, so B9 is not needed for least squares, and consistency need not be assumed.
+so if $\|H_T^{-1}\|$, $\sqrt T\|H_T - H\|$ and $\sqrt T\|s_T(\beta_0)\|$ are $O_p(1)$, then $\delta_1 = O_p(T^{-1/2})$, $\delta_2 = O_p(T^{-1})$ and the remainder is $O_p(T^{-3/2})$ (`ols_expansion_orders`). These are the inputs of B1′(a) and B3′(a). By (2.1), $\sqrt T(\hat\beta - \beta_0) = O_p(1)$ under the same conditions, so for least squares the $\sqrt T$-consistency that I2 assumes is derived, and consistency need not be assumed.
 
 **2.5 Moments of the estimator error.** By (2.1), $\sqrt T\|\hat\beta - \beta_0\| \le \|H_T^{-1}\|\,\sqrt T\|s_T(\beta_0)\|$, and $(xy)^q \le (x^{2q} + y^{2q})/2$ gives
 

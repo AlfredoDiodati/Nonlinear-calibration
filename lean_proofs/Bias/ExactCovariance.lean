@@ -15,12 +15,14 @@ How the objects appear here, for each T and omega, on R^p with the sup norm:
   betahat_c - E betahat_c = x_c - m_c.
 - C-tilde_T = E[A0 delta_1 + R delta_1 delta_1], which is (B3.1): its second term is R o Sigma_T.
 - `B3_exact_covariance_of_uniformlyIntegrable` has the hypotheses of Proposition A.1(b) of the
-  full document: the coordinates of T A x, T A0 delta_1 and T R delta_1 delta_1 uniformly
-  integrable and sup_T E(sqrt(T) ||A||) finite (property (P3)), and T times the remainder of
-  (A.4) tending to zero in probability, which `B3_expansion_remainder_of_tendsto` gives with
-  R_T(beta_0) -> R in probability.
+  full document: T ||delta_1||^2 uniformly integrable (the part of property (P3a) it uses), the
+  coordinates of T A x and T A0 delta_1 uniformly integrable and sup_T E(sqrt(T) ||A||) finite
+  (property (P3b)), and T times the remainder of (A.4) tending to zero in probability, which
+  `B3_expansion_remainder_of_tendsto` gives under (P1), R_T(beta_0) -> R in probability. The
+  coordinates of T R delta_1 delta_1 are then uniformly integrable, being bounded by
+  ||R|| T ||delta_1||^2.
 - `B3_exact_covariance` has the sufficient conditions: sup_T E(sqrt(T) ||.||)^q bounded for
-  ||A||, ||x||, ||A0|| and ||delta_1|| with q > 2, which give (P3) by
+  ||A||, ||x||, ||A0|| and ||delta_1|| with q > 2, which give (P3a) and (P3b) by
   `uniformlyIntegrable_of_le_mul`, and the O_p(T^(-3/2)) remainder of B3'(a).
 
 The proof has two parts. T (A x - A0 delta_1 - R delta_1 delta_1) tends to zero in probability
@@ -50,14 +52,21 @@ theorem mul_rpow_le_half_sum (x y r : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
 theorem abs_coord_le (v : E) (i : Fin p) : |v i| ≤ ‖v‖ := by
   simpa [Real.norm_eq_abs] using norm_le_pi_norm v i
 
+/-- The coordinate i of T times a vector bounded by y z, with T = sqrt(T) sqrt(T). -/
+theorem abs_scaled_coord_le (T : ℕ) (v : E) (i : Fin p) {y z : ℝ}
+    (h : Real.sqrt T * Real.sqrt T * ‖v‖ ≤ y * z) : |(T : ℝ) * v i| ≤ y * z := by
+  rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg T), ← Real.mul_self_sqrt (Nat.cast_nonneg T)]
+  exact (mul_le_mul_of_nonneg_left (abs_coord_le v i) (by positivity)).trans h
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- B3'(b) under property (P3): T (C_T - C-tilde_T) -> 0, coordinate by coordinate. The
-hypotheses are those of Proposition A.1(b) of the full document: the coordinates of
-T (H_T(betahat) - H)(betahat - beta_0), T (H_T(beta_0) - H) delta_1 and T R delta_1 delta_1 are
-uniformly integrable (each is a finite sum of the entries the document names), sup_T
-E(sqrt(T) ||H_T(betahat) - H||) is finite, T times the remainder of (A.4) tends to zero in
-probability, and sqrt(T) (E betahat - beta_0) -> 0 (B7). -/
+/-- B3'(b) under properties (P3a) and (P3b): T (C_T - C-tilde_T) -> 0, coordinate by
+coordinate. The hypotheses are those of Proposition A.1(b) of the full document:
+T ||delta_1||^2 is uniformly integrable, the coordinates of
+T (H_T(betahat) - H)(betahat - beta_0) and T (H_T(beta_0) - H) delta_1 are uniformly integrable
+(each is a finite sum of the entries the document names), sup_T E(sqrt(T) ||H_T(betahat) - H||)
+is finite, T times the remainder of (A.4) tends to zero in probability, and
+sqrt(T) (E betahat - beta_0) -> 0 (B7). -/
 theorem B3_exact_covariance_of_uniformlyIntegrable (A A0 : ℕ → Ω → (E →L[ℝ] E))
     (R : E →L[ℝ] E →L[ℝ] E) (x δ1 : ℕ → Ω → E) (m : ℕ → E) {C : ℝ}
     (hAx : ∀ T, Measurable fun ω => A T ω (x T ω))
@@ -66,7 +75,7 @@ theorem B3_exact_covariance_of_uniformlyIntegrable (A A0 : ℕ → Ω → (E →
     (hδ1 : ∀ T, Measurable (δ1 T))
     (hui1 : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * A T ω (x T ω) i)
     (hui2 : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * A0 T ω (δ1 T ω) i)
-    (hui3 : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * R (δ1 T ω) (δ1 T ω) i)
+    (hP3a : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖δ1 T ω‖) ^ 2)
     (hmomA : ∀ T : ℕ, Integrable (fun ω => Real.sqrt T * ‖A T ω‖) P ∧
       ∫ ω, Real.sqrt T * ‖A T ω‖ ∂P ≤ C)
     (hrem : TendstoInMeasure P (fun (T : ℕ) ω => (T : ℝ) *
@@ -78,6 +87,15 @@ theorem B3_exact_covariance_of_uniformlyIntegrable (A A0 : ℕ → Ω → (E →
     (Real.mul_self_sqrt (Nat.cast_nonneg T)).symm
   have hRmeas : ∀ T, Measurable fun ω => R (δ1 T ω) (δ1 T ω) := fun T =>
     (R.continuous₂.measurable.comp ((hδ1 T).prodMk (hδ1 T)))
+  -- |T (R delta_1 delta_1)_i| <= ||R|| T ||delta_1||^2, which is uniformly integrable.
+  have hui3 : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * R (δ1 T ω) (δ1 T ω) i :=
+    fun i => uniformlyIntegrable_of_abs_le
+      (fun T => (measurable_const.mul
+        ((measurable_pi_apply i).comp (hRmeas T))).aestronglyMeasurable)
+      (hP3a.const_mul ‖R‖) fun T ω => abs_scaled_coord_le T _ i
+        (by have := R.le_opNorm₂ (δ1 T ω) (δ1 T ω)
+            calc _ ≤ Real.sqrt T * Real.sqrt T * (‖R‖ * ‖δ1 T ω‖ * ‖δ1 T ω‖) := by gcongr
+              _ = ‖R‖ * (Real.sqrt T * ‖δ1 T ω‖) ^ 2 := by ring)
   -- The difference W_T = T (A x - A0 delta_1 - R delta_1 delta_1)_i is uniformly integrable
   -- and tends to zero in probability, so E W_T -> 0.
   set W : ℕ → Ω → ℝ := fun T ω => (T : ℝ) * A T ω (x T ω) i - (T : ℝ) * A0 T ω (δ1 T ω) i
@@ -168,13 +186,6 @@ theorem B3_exact_covariance_of_uniformlyIntegrable (A A0 : ℕ → Ω → (E →
   rw [hW_eq, hsplit, Pi.sub_apply]
   ring
 
-omit [IsProbabilityMeasure P] in
-/-- The coordinate i of T times a vector bounded by y z, with T = sqrt(T) sqrt(T). -/
-theorem abs_scaled_coord_le (T : ℕ) (v : E) (i : Fin p) {y z : ℝ}
-    (h : Real.sqrt T * Real.sqrt T * ‖v‖ ≤ y * z) : |(T : ℝ) * v i| ≤ y * z := by
-  rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg T), ← Real.mul_self_sqrt (Nat.cast_nonneg T)]
-  exact (mul_le_mul_of_nonneg_left (abs_coord_le v i) (by positivity)).trans h
-
 /-- Sufficient condition for uniform integrability of a product: if |W_T| <= y_T z_T with
 y, z >= 0 and sup_T E y_T^q, sup_T E z_T^q finite for some q > 2, then W is uniformly
 integrable, because |W|^(q/2) <= (y^q + z^q)/2 (Hoelder's inequality in the form used by the
@@ -233,16 +244,8 @@ theorem B3_exact_covariance (A A0 : ℕ → Ω → (E →L[ℝ] E)) (R : E →L[
   have hu0 : ∀ T ω, 0 ≤ u T ω := fun T ω => by positivity
   have hg00 : ∀ T ω, 0 ≤ g0 T ω := fun T ω => by positivity
   have hd0 : ∀ T ω, 0 ≤ d T ω := fun T ω => by positivity
-  have hRmeas : ∀ T, Measurable fun ω => R (δ1 T ω) (δ1 T ω) := fun T =>
-    (R.continuous₂.measurable.comp ((hδ1 T).prodMk (hδ1 T)))
-  -- ||R|| d has moment ||R||^q C.
-  have hRd : ∀ T, Integrable (fun ω => (‖R‖ * d T ω) ^ q) P ∧
-      ∫ ω, (‖R‖ * d T ω) ^ q ∂P ≤ ‖R‖ ^ q * C := fun T => by
-    have hfun : (fun ω => (‖R‖ * d T ω) ^ q) = fun ω => ‖R‖ ^ q * d T ω ^ q := by
-      ext ω; exact Real.mul_rpow (norm_nonneg R) (hd0 T ω)
-    rw [hfun, integral_const_mul]
-    exact ⟨(hmomδ T).1.const_mul _, mul_le_mul_of_nonneg_left (hmomδ T).2 (by positivity)⟩
-  -- (P3) from the moments: each coordinate is bounded by a product of two of the quantities.
+  -- (P3a) and (P3b) from the moments: each quantity is bounded by a product of two of the
+  -- scaled norms.
   have hui1 : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * A T ω (x T ω) i := fun i =>
     uniformlyIntegrable_of_le_mul (fun T => measurable_const.mul
       ((measurable_pi_apply i).comp (hAx T))) ha0 hu0 hq (fun T ω => abs_scaled_coord_le T _ i
@@ -255,14 +258,10 @@ theorem B3_exact_covariance (A A0 : ℕ → Ω → (E →L[ℝ] E)) (R : E →L[
         (by have := (A0 T ω).le_opNorm (δ1 T ω)
             calc _ ≤ Real.sqrt T * Real.sqrt T * (‖A0 T ω‖ * ‖δ1 T ω‖) := by gcongr
               _ = g0 T ω * d T ω := by simp only [g0, d]; ring)) hmomA0 hmomδ
-  have hui3 : ∀ i, UniformlyIntegrable P fun (T : ℕ) ω => (T : ℝ) * R (δ1 T ω) (δ1 T ω) i :=
-    fun i => uniformlyIntegrable_of_le_mul (y := fun T ω => ‖R‖ * d T ω)
-      (fun T => measurable_const.mul ((measurable_pi_apply i).comp (hRmeas T)))
-      (fun T ω => mul_nonneg (norm_nonneg R) (hd0 T ω)) hd0 hq
-      (fun T ω => abs_scaled_coord_le T _ i
-        (by have := R.le_opNorm₂ (δ1 T ω) (δ1 T ω)
-            calc _ ≤ Real.sqrt T * Real.sqrt T * (‖R‖ * ‖δ1 T ω‖ * ‖δ1 T ω‖) := by gcongr
-              _ = ‖R‖ * d T ω * d T ω := by simp only [d]; ring)) hRd hmomδ
+  have hP3a : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖δ1 T ω‖) ^ 2 :=
+    uniformlyIntegrable_of_le_mul (fun T => (measurable_const.mul (hδ1 T).norm).pow_const 2)
+      hd0 hd0 hq (fun T ω => by simp only [d]; rw [abs_of_nonneg (by positivity), sq])
+      hmomδ hmomδ
   -- E a_T <= 1 + C, since a <= 1 + a^q.
   have hmomA1 : ∀ T : ℕ, Integrable (fun ω => a T ω) P ∧ ∫ ω, a T ω ∂P ≤ 1 + C := fun T => by
     have hy1 : ∀ ω, a T ω ≤ 1 + a T ω ^ q := fun ω => by
@@ -282,7 +281,7 @@ theorem B3_exact_covariance (A A0 : ℕ → Ω → (E →L[ℝ] E)) (R : E →L[
       ‖A T ω (x T ω) - A0 T ω (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖) atTop 0 :=
     tendstoInMeasure_of_rootT_bounded (fun T ω => by positivity)
       (boundedInProbability_mono (fun T ω => le_of_eq (by ring)) hrem)
-  exact B3_exact_covariance_of_uniformlyIntegrable A A0 R x δ1 m hAx hAm hA0 hδ1 hui1 hui2 hui3
+  exact B3_exact_covariance_of_uniformlyIntegrable A A0 R x δ1 m hAx hAm hA0 hδ1 hui1 hui2 hP3a
     hmomA1 hrem' hm i
 
 end Bias

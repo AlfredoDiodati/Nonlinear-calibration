@@ -13,6 +13,10 @@ norm:
 - The random vectors named delta 1 and delta 2 are delta_1, delta_2 of (1.2)-(1.3); the
   expansion (1.1) is written as betahat - beta_0 = delta_1 + e with e = delta_2 + rho^beta, so
   `e` is O_p(T^-1).
+- B1'(a) takes the orders of delta_1, delta_2 and rho^beta from (1.1). B3'(a) takes, as
+  Proposition A.1(a) of the full document lists them, root-T consistency,
+  sqrt(T) ||delta_1 + e|| = O_p(1), and T ||e|| = O_p(1); the order of delta_1 follows
+  (`bounded_scaled_delta1`).
 - Linear and bilinear maps are continuous linear maps, so operator norms bound them:
   `a` is grad g(beta_0)', `B` the Hessian of g as a bilinear form, `Hfun` gives H_T(beta),
   `Rfun` its derivative R_T(beta) as a bilinear map, `H` and `R` the expectations at beta_0.
@@ -63,6 +67,26 @@ theorem prob_outside_ball (δ1 e : ℕ → Ω → E)
     Tendsto (fun T => P.real {ω | r ≤ ‖δ1 T ω + e T ω‖}) atTop (𝓝 0) :=
   tendsto_prob_ge_of_scaled_bounded (fun T => Real.sqrt T) tendsto_sqrt_nat
     (bounded_scaled_increment δ1 e h1 he) hr
+
+/-- sqrt(T) ||delta_1|| = O_p(1) from root-T consistency, sqrt(T) ||delta_1 + e|| = O_p(1), and
+T ||e|| = O_p(1), since sqrt(T) ||delta_1|| <= sqrt(T) ||delta_1 + e|| + T ||e||. -/
+theorem bounded_scaled_delta1 (δ1 e : ℕ → Ω → E)
+    (hcons : BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω + e T ω‖)
+    (he : BoundedInProbability P fun T ω => (T : ℝ) * ‖e T ω‖) :
+    BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω‖ := by
+  refine boundedInProbability_mono (fun T ω => ?_) (boundedInProbability_add hcons he)
+  have hx : ‖δ1 T ω‖ ≤ ‖δ1 T ω + e T ω‖ + ‖e T ω‖ := by
+    calc ‖δ1 T ω‖ = ‖(δ1 T ω + e T ω) - e T ω‖ := by rw [add_sub_cancel_right]
+      _ ≤ _ := norm_sub_le _ _
+  have hs : Real.sqrt T * ‖e T ω‖ ≤ (T : ℝ) * ‖e T ω‖ := by
+    rcases sqrt_nat_cases T with h0 | h1
+    · rw [h0, zero_mul]; positivity
+    · have : Real.sqrt T ≤ T := by
+        nlinarith [Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) T)]
+      exact mul_le_mul_of_nonneg_right this (norm_nonneg _)
+  calc Real.sqrt T * ‖δ1 T ω‖ ≤ Real.sqrt T * (‖δ1 T ω + e T ω‖ + ‖e T ω‖) :=
+        mul_le_mul_of_nonneg_left hx (Real.sqrt_nonneg _)
+    _ ≤ _ := by rw [mul_add]; linarith
 
 /-- Deterministic bound behind B1'(a). With h = delta_1 + e, e = delta_2 + rho, s = sqrt(T)
 in {0} or [1, infinity), and the Taylor bound at h, the expansion remainder of g satisfies
@@ -339,10 +363,11 @@ theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
 
 /-- B3'(a), the vector form of (3.6) summed over c: with betahat = beta_0 + delta_1 + e,
 T^(3/2) ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1||
-is O_p(1). Hypotheses: H_T has derivative R_T on the ball of radius rho around beta_0 with
-||R_T(beta) - R_T(beta_0)|| <= Mbar_T ||beta - beta_0|| and Mbar_T = O_p(1) (Assumption C), and
-sqrt(T) ||delta_1||, T ||e||, sqrt(T) ||H_T(beta_0) - H|| and sqrt(T) ||R_T(beta_0) - R|| are
-O_p(1). -/
+is O_p(1). Hypotheses, those of Proposition A.1(a) of the full document: H_T has derivative
+R_T on the ball of radius rho around beta_0 with
+||R_T(beta) - R_T(beta_0)|| <= Mbar_T ||beta - beta_0|| and Mbar_T = O_p(1) (Assumption C),
+root-T consistency sqrt(T) ||betahat - beta_0|| = O_p(1), the expansion (1.1) in the form
+T ||e|| = O_p(1), and sqrt(T) ||H_T(beta_0) - H|| and sqrt(T) ||R_T(beta_0) - R|| O_p(1). -/
 theorem B3_expansion_remainder (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
     (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (H : E →L[ℝ] E) (R : E →L[ℝ] E →L[ℝ] E)
     (β0 : E) {ρ : ℝ} (hρ : 0 < ρ) (Mbar : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 0 ≤ Mbar T ω)
@@ -351,13 +376,14 @@ theorem B3_expansion_remainder (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
     (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
       ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
     (δ1 e : ℕ → Ω → E)
-    (h1 : BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω‖)
+    (hcons : BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω + e T ω‖)
     (he : BoundedInProbability P fun T ω => (T : ℝ) * ‖e T ω‖)
     (hG0 : BoundedInProbability P fun T ω => Real.sqrt T * ‖Hfun T ω β0 - H‖)
     (hR0 : BoundedInProbability P fun T ω => Real.sqrt T * ‖Rfun T ω β0 - R‖) :
     BoundedInProbability P fun T ω => (T : ℝ) * Real.sqrt T *
       ‖(Hfun T ω (β0 + (δ1 T ω + e T ω)) - H) (δ1 T ω + e T ω)
         - (Hfun T ω β0 - H) (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖ := by
+  have h1 := bounded_scaled_delta1 δ1 e hcons he
   have hT3 : ∀ T : ℕ, (T : ℝ) * Real.sqrt T = Real.sqrt T ^ 3 := fun T => by
     linear_combination (-Real.sqrt T) * (Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) T))
   have hT2 : ∀ T : ℕ, (T : ℝ) = Real.sqrt T ^ 2 := fun T =>
@@ -403,7 +429,7 @@ theorem B3_expansion_remainder (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
   simp only [u, w, g0, dr]
   ring
 
-/-- B3'(a) with R_T(beta_0) -> R in probability in place of property (P1),
+/-- B3'(a) with property (P1), R_T(beta_0) -> R in probability, in place of the rate
 sqrt(T) ||R_T(beta_0) - R|| = O_p(1): the remainder of (A.4) is then o_p(T^-1), that is
 T ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1|| -> 0
 in probability. This is the form Proposition A.1(b) uses
@@ -417,13 +443,14 @@ theorem B3_expansion_remainder_of_tendsto (Hfun : ℕ → Ω → E → (E →L[�
     (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
       ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
     (δ1 e : ℕ → Ω → E)
-    (h1 : BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω‖)
+    (hcons : BoundedInProbability P fun T ω => Real.sqrt T * ‖δ1 T ω + e T ω‖)
     (he : BoundedInProbability P fun T ω => (T : ℝ) * ‖e T ω‖)
     (hG0 : BoundedInProbability P fun T ω => Real.sqrt T * ‖Hfun T ω β0 - H‖)
     (hR0 : TendstoInMeasure P (fun T ω => ‖Rfun T ω β0 - R‖) atTop 0) :
     TendstoInMeasure P (fun (T : ℕ) ω => (T : ℝ) *
       ‖(Hfun T ω (β0 + (δ1 T ω + e T ω)) - H) (δ1 T ω + e T ω)
         - (Hfun T ω β0 - H) (δ1 T ω) - R (δ1 T ω) (δ1 T ω)‖) atTop 0 := by
+  have h1 := bounded_scaled_delta1 δ1 e hcons he
   have hT2 : ∀ T : ℕ, (T : ℝ) = Real.sqrt T ^ 2 := fun T =>
     (Real.sq_sqrt (Nat.cast_nonneg T)).symm
   set u : ℕ → Ω → ℝ := fun T ω => Real.sqrt T * ‖δ1 T ω‖

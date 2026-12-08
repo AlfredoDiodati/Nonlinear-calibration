@@ -50,7 +50,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 /-- (1.1) for least squares. With delta_1 = -H^{-1} s, delta_2 = -H^{-1} (H_T - H) delta_1 and
 betahat - beta_0 = -H_T^{-1} s, if ||H_T^{-1}||, sqrt(T) ||H_T - H|| and sqrt(T) ||s|| are O_p(1),
 then sqrt(T) ||delta_1||, T ||delta_2|| and T^(3/2) ||betahat - beta_0 - delta_1 - delta_2|| are
-O_p(1). These are the inputs of `B1_expansion_remainder` and `B3_expansion_remainder`. -/
+O_p(1). These are the inputs of `B1_expansion_remainder`; for `B3_expansion_remainder`, root-T
+consistency follows from the first and the last two together (`bounded_scaled_increment`). -/
 theorem ols_expansion_orders (HT HTinv : ℕ → Ω → (E →L[ℝ] E)) (H Hinv : E →L[ℝ] E)
     (hHT : ∀ T ω v, HTinv T ω (HT T ω v) = v) (hH : ∀ v, H (Hinv v) = v) (s : ℕ → Ω → E)
     (hinv : BoundedInProbability P fun T ω => ‖HTinv T ω‖)

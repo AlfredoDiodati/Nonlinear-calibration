@@ -3,26 +3,31 @@ import Bias.PlugIn
 
 /-!
 The steps of Section 7.3 of docs/bias_expansion_requirements.md that lead from sufficient
-conditions to properties (P1) and (P4), and from (P3) and (P4) to hypothesis 2 of B8'
+conditions to property (P1) and to the rate used by Proposition A.1(a), from (P1) and (P4) to
+the convergence of R_T(betahat), and from (P3a), (P3b) and (P4) to hypotheses 2 and 3 of B8'
 (Proposition C.1).
 
 How the objects appear here, on R^p with the sup norm:
 - `Rfun T omega beta` is R_T(beta) as a bilinear map, `R` its limit; the entry (a, c, d) of a
   bilinear map B is B(e_c, e_d)_a, with e_c = `Pi.single c 1`.
-- (P1), R_T(beta_0) - R = O_p(T^(-1/2)), follows from the entries of
+- The rate R_T(beta_0) - R = O_p(T^(-1/2)) follows from the entries of
   R_T(beta_0) = T^-1 sum_{t<T} nabla^2 q_t(beta_0) having summable covariances, by Chebyshev's
-  inequality (`P1_of_summable_autocovariances`). The covariance condition is
-  |Cov(X_s, X_t)| <= gamma(|s - t|) with sum_k gamma(k) <= Gamma, which is summability of the
-  autocovariances when the process is stationary and does not require stationarity.
-- The convergence half of (P4), R_T(betahat) -> R in probability, follows from Assumption C,
-  consistency of betahat and R_T(beta_0) -> R in probability (`P4_tendsto`), and the last from
-  (P1) (`P4_tendsto_of_P1`). The uniform-integrability half of (P4) is the sufficient
-  condition itself.
+  inequality (`P1_of_summable_autocovariances`), and implies (P1), R_T(beta_0) -> R in
+  probability (`P1_of_rate`). The covariance condition is |Cov(X_s, X_t)| <= gamma(|s - t|)
+  with sum_k gamma(k) <= Gamma, which is summability of the autocovariances when the process
+  is stationary and does not require stationarity.
+- (P4) is uniform integrability of R_T(betahat). With Assumption C, consistency of betahat and
+  (P1) it gives R_T(betahat) -> R in probability (`P4_tendsto_of_P1`).
 - Hypothesis 2 of B8' asks E|V_{T,m} - v_0| <= e_T -> 0 for each coordinate V of
   (betahat, H_T(betahat), R_T(betahat)). Since every reference run has the distribution of
-  the single run, it is E|V_T - v_0| -> 0 for one run: from (P3) for betahat and
-  H_T(betahat) (`hyp2_beta`, `hyp2_H`), from (P4) by Vitali's theorem for R_T(betahat)
-  (`hyp2_R`). `hyp2_sample_mean` passes it to `sample_mean_uniformlyToZero`.
+  the single run, it is E|V_T - v_0| -> 0 for one run: from (P3a) for betahat (`hyp2_beta`),
+  from (P3b) for H_T(betahat) (`hyp2_H`), and from (P4) with the convergence above by Vitali's
+  theorem for R_T(betahat) (`hyp2_R`). `hyp2_sample_mean` passes it to
+  `sample_mean_uniformlyToZero`.
+- Hypothesis 3 of B8' needs bounded second moments of the coordinates of
+  sqrt(T) (betahat - beta_0); they follow from (P3a) (`second_moment_of_P3a`), so (P5) does not
+  list them. `sample_cov_rootM_Chat` and `sample_cov_rootM_Sigmahat` give the rate sqrt(M) of
+  the two sample covariances under (P3a) and (P5).
 -/
 
 open MeasureTheory Filter Topology
@@ -174,10 +179,11 @@ theorem opNorm_le_sum_entries (B : E →L[ℝ] E →L[ℝ] E) :
         have hxy : 0 ≤ ‖x‖ * ‖y‖ := by positivity
         nlinarith
 
-/-- (P1) from its sufficient condition. If each entry of R_T(beta_0) is the sample mean
-T^-1 sum_{t<T} X_t of entries X_t = nabla^2 q_t(beta_0)_acd, and these have covariances around
-the entry of R bounded by gamma_acd(|s - t|) with sum_k gamma_acd(k) <= Gamma, then
-sqrt(T) ||R_T(beta_0) - R|| = O_p(1). -/
+/-- The rate R_T(beta_0) - R = O_p(T^(-1/2)) from its sufficient condition. If each entry of
+R_T(beta_0) is the sample mean T^-1 sum_{t<T} X_t of entries X_t = nabla^2 q_t(beta_0)_acd,
+and these have covariances around the entry of R bounded by gamma_acd(|s - t|) with
+sum_k gamma_acd(k) <= Gamma, then sqrt(T) ||R_T(beta_0) - R|| = O_p(1). This rate is the
+hypothesis of Proposition A.1(a), and it implies (P1) (`P1_of_rate`). -/
 theorem P1_of_summable_autocovariances (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E))
     (R : E →L[ℝ] E →L[ℝ] E) (β0 : E) (X : Fin p → Fin p → Fin p → ℕ → Ω → ℝ)
     (hrep : ∀ (T : ℕ) ω a c d, Rfun T ω β0 (Pi.single c 1) (Pi.single d 1) a
@@ -204,16 +210,24 @@ theorem P1_of_summable_autocovariances (Rfun : ℕ → Ω → E → (E →L[ℝ]
       = Rfun T ω β0 (Pi.single c 1) (Pi.single d 1) a - R (Pi.single c 1) (Pi.single d 1) a
       from rfl, hrep T ω a c d, Finset.mul_sum]
 
-/-- The convergence half of (P4). With Assumption C on the ball of radius rho around beta_0
+/-- (P1), R_T(beta_0) -> R in probability, from the rate sqrt(T) ||R_T(beta_0) - R|| = O_p(1)
+that `P1_of_summable_autocovariances` gives and Proposition A.1(a) uses. -/
+theorem P1_of_rate (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E) (β0 : E)
+    (hrate : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖Rfun T ω β0 - R‖) :
+    TendstoInMeasure P (fun T ω => ‖Rfun T ω β0 - R‖) atTop 0 :=
+  tendstoInMeasure_of_rootT_bounded (fun T ω => by positivity) hrate
+
+/-- R_T(betahat) -> R in probability, the convergence that (P4) gives together with
+Assumption C, consistency and (P1). With Assumption C on the ball of radius rho around beta_0
 (||R_T(beta) - R_T(beta_0)|| <= Mbar_T ||beta - beta_0||, Mbar_T = O_p(1)), betahat consistent
-and R_T(beta_0) -> R in probability, R_T(betahat) -> R in probability. -/
-theorem P4_tendsto (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E) (β0 : E)
+and (P1), R_T(beta_0) -> R in probability, R_T(betahat) -> R in probability. -/
+theorem P4_tendsto_of_P1 (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E) (β0 : E)
     {ρ : ℝ} (hρ : 0 < ρ) (Mbar : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 0 ≤ Mbar T ω)
     (hMbound : BoundedInProbability P Mbar)
     (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
       ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
     (βhat : ℕ → Ω → E) (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
-    (hR0 : TendstoInMeasure P (fun T ω => ‖Rfun T ω β0 - R‖) atTop 0) :
+    (hP1 : TendstoInMeasure P (fun T ω => ‖Rfun T ω β0 - R‖) atTop 0) :
     TendstoInMeasure P (fun T ω => ‖Rfun T ω (βhat T ω) - R‖) atTop 0 := by
   -- ||betahat - beta_0|| -> 0 in probability.
   have hd : TendstoInMeasure P (fun T ω => ‖βhat T ω - β0‖) atTop 0 := by
@@ -224,7 +238,7 @@ theorem P4_tendsto (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R 
     simp only [Pi.zero_apply, sub_zero, Set.mem_ofPred_eq, norm_norm]
   -- Mbar ||betahat - beta_0|| + ||R_T(beta_0) - R|| -> 0.
   have hsum := tendstoInMeasure_add (tendstoInMeasure_mul_bounded hd
-    (boundedInProbability_mono (fun T ω => le_of_eq (abs_of_nonneg (hM0 T ω))) hMbound)) hR0
+    (boundedInProbability_mono (fun T ω => le_of_eq (abs_of_nonneg (hM0 T ω))) hMbound)) hP1
   have hout : Tendsto (fun T => P.real {ω | ρ ≤ ‖βhat T ω - β0‖}) atTop (𝓝 0) := by
     rw [tendstoInMeasure_iff_measureReal_norm] at hd
     refine (hd ρ hρ).congr fun T => ?_
@@ -241,18 +255,6 @@ theorem P4_tendsto (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R 
     _ ≤ ‖βhat T ω - β0‖ * Mbar T ω + ‖Rfun T ω β0 - R‖ := by
         rw [mul_comm]; gcongr; exact hlip T ω _ hball
 
-/-- The convergence half of (P4) from Assumption C, consistency and (P1). -/
-theorem P4_tendsto_of_P1 (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E)
-    (β0 : E) {ρ : ℝ} (hρ : 0 < ρ) (Mbar : ℕ → Ω → ℝ) (hM0 : ∀ T ω, 0 ≤ Mbar T ω)
-    (hMbound : BoundedInProbability P Mbar)
-    (hlip : ∀ T ω, ∀ β ∈ Metric.ball β0 ρ,
-      ‖Rfun T ω β - Rfun T ω β0‖ ≤ Mbar T ω * ‖β - β0‖)
-    (βhat : ℕ → Ω → E) (hcons : TendstoInMeasure P βhat atTop fun _ => β0)
-    (hP1 : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖Rfun T ω β0 - R‖) :
-    TendstoInMeasure P (fun T ω => ‖Rfun T ω (βhat T ω) - R‖) atTop 0 :=
-  P4_tendsto Rfun R β0 hρ Mbar hM0 hMbound hlip βhat hcons
-    (tendstoInMeasure_of_rootT_bounded (fun T ω => by positivity) hP1)
-
 omit [IsProbabilityMeasure P] in
 /-- If E[sqrt(T) |W_T|] <= C for every T, then E|W_T| -> 0. -/
 theorem integral_abs_tendsto_zero_of_scaled {W : ℕ → Ω → ℝ} {C : ℝ}
@@ -267,7 +269,7 @@ theorem integral_abs_tendsto_zero_of_scaled {W : ℕ → Ω → ℝ} {C : ℝ}
   rw [le_div_iff₀ hs, mul_comm, ← integral_const_mul]
   exact hC T
 
-/-- Hypothesis 2 of B8' for the coordinates of betahat, from (P3): if T ||betahat - beta_0||^2
+/-- Hypothesis 2 of B8' for the coordinates of betahat, from (P3a): if T ||betahat - beta_0||^2
 is uniformly integrable, written with x_T = betahat_T - beta_0, then E|x_{T,c}| -> 0. -/
 theorem hyp2_beta (x : ℕ → Ω → E)
     (hui : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖x T ω‖) ^ 2) (c : Fin p) :
@@ -292,7 +294,7 @@ theorem hyp2_beta (x : ℕ → Ω → E)
     linarith
 
 omit [IsProbabilityMeasure P] in
-/-- Hypothesis 2 of B8' for the entries of H_T(betahat), from (P3): if
+/-- Hypothesis 2 of B8' for the entries of H_T(betahat), from (P3b): if
 sup_T E(sqrt(T) ||H_T(betahat) - H||) <= C, written with A_T = H_T(betahat) - H, then
 E|A_{T,ac}| -> 0. -/
 theorem hyp2_H (A : ℕ → Ω → (E →L[ℝ] E)) {C : ℝ}
@@ -309,8 +311,8 @@ theorem hyp2_H (A : ℕ → Ω → (E →L[ℝ] E)) {C : ℝ}
         (Real.sqrt_nonneg _))).trans (hmomA T).2
 
 /-- Hypothesis 2 of B8' for the entries of R_T(betahat), from (P4) by Vitali's theorem: if
-||R_T(betahat) - R|| -> 0 in probability and the entry R_T(betahat)_acd is uniformly
-integrable over T, then E|R_T(betahat)_acd - R_acd| -> 0. -/
+||R_T(betahat) - R|| -> 0 in probability (`P4_tendsto_of_P1`) and the entry R_T(betahat)_acd
+is uniformly integrable over T (P4), then E|R_T(betahat)_acd - R_acd| -> 0. -/
 theorem hyp2_R (Rb : ℕ → Ω → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E) (a c d : Fin p)
     (hmeas : ∀ T, Measurable fun ω => Rb T ω (Pi.single c 1) (Pi.single d 1) a)
     (hconv : TendstoInMeasure P (fun T ω => ‖Rb T ω - R‖) atTop 0)
@@ -343,5 +345,130 @@ theorem hyp2_sample_mean (V : ℕ → ℕ → Ω → ℝ) (Z : ℕ → Ω → �
     (hZ : Tendsto (fun T => ∫ ω, |Z T ω - v0| ∂P) atTop (𝓝 0)) :
     UniformlyToZero P fun T M ω => (1 / (M : ℝ)) * ∑ m ∈ Finset.range M, V T m ω - v0 :=
   sample_mean_uniformlyToZero V v0 _ hZ hint fun T m => (hsame T m).le
+
+/-- The bounded second moments of sqrt(T) (betahat - beta_0) that hypothesis 3 of B8' uses,
+from (P3a). Write x_{T,m} = betahat_{T,m} - beta_0 for reference run m, with
+E(sqrt(T) ||x_{T,m}||)^2 equal to E(sqrt(T) ||z_T||)^2 for a single run z_T (the runs share its
+distribution). If (sqrt(T) ||z_T||)^2 is uniformly integrable, then the variance of every
+coordinate sqrt(T) x_{T,m,c} is at most one constant K for every T and m, since the variance
+is at most the second moment and |x_c| <= ||x||. -/
+theorem second_moment_of_P3a (x : ℕ → ℕ → Ω → E) (z : ℕ → Ω → E) (c : Fin p) (μ : ℕ → ℝ)
+    (hx : ∀ (T : ℕ) m, Measurable (x T m))
+    (hint : ∀ (T : ℕ) m, Integrable (fun ω => (Real.sqrt T * ‖x T m ω‖) ^ 2) P)
+    (hsame : ∀ (T : ℕ) m, ∫ ω, (Real.sqrt T * ‖x T m ω‖) ^ 2 ∂P
+      = ∫ ω, (Real.sqrt T * ‖z T ω‖) ^ 2 ∂P)
+    (hui : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖z T ω‖) ^ 2)
+    (hμ : ∀ (T : ℕ) m, ∫ ω, Real.sqrt T * x T m ω c ∂P = μ T) :
+    ∃ K, ∀ (T : ℕ) m, Integrable (fun ω => (Real.sqrt T * x T m ω c - μ T) ^ 2) P ∧
+      ∫ ω, (Real.sqrt T * x T m ω c - μ T) ^ 2 ∂P ≤ K := by
+  obtain ⟨C, hC⟩ := hui.integral_abs_le
+  refine ⟨C, fun T m => ?_⟩
+  have hYmeas : Measurable fun ω => Real.sqrt T * x T m ω c :=
+    measurable_const.mul ((measurable_pi_apply c).comp (hx T m))
+  -- (sqrt(T) x_c)^2 <= (sqrt(T) ||x||)^2.
+  have hle : ∀ ω, (Real.sqrt T * x T m ω c) ^ 2 ≤ (Real.sqrt T * ‖x T m ω‖) ^ 2 := fun ω => by
+    have h1 : |Real.sqrt T * x T m ω c| ≤ Real.sqrt T * ‖x T m ω‖ := by
+      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+      exact mul_le_mul_of_nonneg_left (abs_coord_le _ c) (Real.sqrt_nonneg _)
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
+  have hY2 : Integrable (fun ω => (Real.sqrt T * x T m ω c) ^ 2) P :=
+    (hint T m).mono' (hYmeas.pow_const 2).aestronglyMeasurable
+      (Eventually.of_forall fun ω => by
+        rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hle ω)
+  have hY : Integrable (fun ω => Real.sqrt T * x T m ω c) P :=
+    ((memLp_two_iff_integrable_sq hYmeas.aestronglyMeasurable).mpr hY2).integrable one_le_two
+  have hexp : (fun ω => (Real.sqrt T * x T m ω c - μ T) ^ 2)
+      = fun ω => ((Real.sqrt T * x T m ω c) ^ 2 - 2 * μ T * (Real.sqrt T * x T m ω c))
+        + μ T ^ 2 := by
+    ext ω; ring
+  have i1 : Integrable (fun ω => (Real.sqrt T * x T m ω c) ^ 2
+      - 2 * μ T * (Real.sqrt T * x T m ω c)) P := hY2.sub (hY.const_mul _)
+  refine ⟨by rw [hexp]; exact i1.add (integrable_const _), ?_⟩
+  -- E(Y - mu)^2 = E Y^2 - mu^2 <= E Y^2 <= E(sqrt(T) ||x||)^2 = E(sqrt(T) ||z||)^2 <= C.
+  have hsec : ∫ ω, (Real.sqrt T * x T m ω c) ^ 2 ∂P ≤ C := by
+    refine (integral_mono hY2 (hint T m) hle).trans ?_
+    rw [hsame T m]
+    refine le_trans (le_of_eq (integral_congr_ae (Eventually.of_forall fun ω => ?_))) (hC T)
+    exact (abs_of_nonneg (sq_nonneg _)).symm
+  rw [hexp, integral_add i1 (integrable_const _), integral_sub hY2 (hY.const_mul _),
+    integral_const_mul, hμ T m]
+  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
+  nlinarith [sq_nonneg (μ T)]
+
+/-- Hypothesis 3 of B8' for T C-hat under (P3a) and (P5): the sample covariance of
+X_m = sqrt(T) (H_T(betahat_m) - H)_ac and Y_m = sqrt(T) (betahat_m - beta_0)_c over the
+reference runs satisfies sqrt(M) (S_M - c_T) = O_p(1) uniformly in T and M >= 2. (P5) bounds
+the variance of X_m and of the centred product; the variance of Y_m is bounded by (P3a)
+(`second_moment_of_P3a`). -/
+theorem sample_cov_rootM_Chat (X : ℕ → ℕ → Ω → ℝ) (x : ℕ → ℕ → Ω → E) (z : ℕ → Ω → E)
+    (c : Fin p) (μX μY cov : ℕ → ℝ) {K : ℝ}
+    (hXm : ∀ (T : ℕ) m, Measurable (X T m)) (hx : ∀ (T : ℕ) m, Measurable (x T m))
+    (hind : ∀ T : ℕ, Pairwise fun m l => ProbabilityTheory.IndepFun
+      (fun ω => (X T m ω, Real.sqrt T * x T m ω c))
+      (fun ω => (X T l ω, Real.sqrt T * x T l ω c)) P)
+    (hμX : ∀ (T : ℕ) m, ∫ ω, X T m ω ∂P = μX T)
+    (hμY : ∀ (T : ℕ) m, ∫ ω, Real.sqrt T * x T m ω c ∂P = μY T)
+    (hcov : ∀ (T : ℕ) m, ∫ ω, (X T m ω - μX T) * (Real.sqrt T * x T m ω c - μY T) ∂P = cov T)
+    (hint : ∀ (T : ℕ) m, Integrable (fun ω => (Real.sqrt T * ‖x T m ω‖) ^ 2) P)
+    (hsame : ∀ (T : ℕ) m, ∫ ω, (Real.sqrt T * ‖x T m ω‖) ^ 2 ∂P
+      = ∫ ω, (Real.sqrt T * ‖z T ω‖) ^ 2 ∂P)
+    (hP3a : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖z T ω‖) ^ 2)
+    (hX2 : ∀ (T : ℕ) m, Integrable (fun ω => (X T m ω - μX T) ^ 2) P ∧
+      ∫ ω, (X T m ω - μX T) ^ 2 ∂P ≤ K)
+    (hXY2 : ∀ (T : ℕ) m, Integrable
+      (fun ω => ((X T m ω - μX T) * (Real.sqrt T * x T m ω c - μY T)) ^ 2) P ∧
+      ∫ ω, ((X T m ω - μX T) * (Real.sqrt T * x T m ω c - μY T) - cov T) ^ 2 ∂P ≤ K) :
+    UniformlyRootM P fun T M ω =>
+      (1 / ((M : ℝ) - 1)) * ∑ m ∈ Finset.range M,
+        (X T m ω - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, X T l ω)
+        * (Real.sqrt T * x T m ω c
+          - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, Real.sqrt T * x T l ω c) - cov T := by
+  obtain ⟨K1, hK1⟩ := second_moment_of_P3a x z c μY hx hint hsame hP3a hμY
+  exact sample_cov_rootM_of_second_moments X (fun T m ω => Real.sqrt T * x T m ω c) μX μY cov
+    (K := max K K1) hXm
+    (fun T m => measurable_const.mul ((measurable_pi_apply c).comp (hx T m))) hind hμX hμY hcov
+    (fun T m => ⟨(hX2 T m).1, (hX2 T m).2.trans (le_max_left _ _)⟩)
+    (fun T m => ⟨(hK1 T m).1, (hK1 T m).2.trans (le_max_right _ _)⟩)
+    (fun T m => ⟨(hXY2 T m).1, (hXY2 T m).2.trans (le_max_left _ _)⟩)
+
+/-- Hypothesis 3 of B8' for T Sigma-hat under (P3a) and (P5): the sample covariance of the
+coordinates c and d of sqrt(T) (betahat_m - beta_0) over the reference runs satisfies
+sqrt(M) (S_M - Sigma_T,cd) = O_p(1) uniformly in T and M >= 2. (P5) bounds the variance of the
+centred product; the variances of the two coordinates are bounded by (P3a). -/
+theorem sample_cov_rootM_Sigmahat (x : ℕ → ℕ → Ω → E) (z : ℕ → Ω → E) (c d : Fin p)
+    (μ : Fin p → ℕ → ℝ) (cov : ℕ → ℝ) {K : ℝ} (hx : ∀ (T : ℕ) m, Measurable (x T m))
+    (hind : ∀ T : ℕ, Pairwise fun m l => ProbabilityTheory.IndepFun
+      (fun ω => (Real.sqrt T * x T m ω c, Real.sqrt T * x T m ω d))
+      (fun ω => (Real.sqrt T * x T l ω c, Real.sqrt T * x T l ω d)) P)
+    (hμ : ∀ i (T : ℕ) m, ∫ ω, Real.sqrt T * x T m ω i ∂P = μ i T)
+    (hcov : ∀ (T : ℕ) m, ∫ ω, (Real.sqrt T * x T m ω c - μ c T)
+      * (Real.sqrt T * x T m ω d - μ d T) ∂P = cov T)
+    (hint : ∀ (T : ℕ) m, Integrable (fun ω => (Real.sqrt T * ‖x T m ω‖) ^ 2) P)
+    (hsame : ∀ (T : ℕ) m, ∫ ω, (Real.sqrt T * ‖x T m ω‖) ^ 2 ∂P
+      = ∫ ω, (Real.sqrt T * ‖z T ω‖) ^ 2 ∂P)
+    (hP3a : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖z T ω‖) ^ 2)
+    (hXY2 : ∀ (T : ℕ) m, Integrable (fun ω => ((Real.sqrt T * x T m ω c - μ c T)
+      * (Real.sqrt T * x T m ω d - μ d T)) ^ 2) P ∧
+      ∫ ω, ((Real.sqrt T * x T m ω c - μ c T) * (Real.sqrt T * x T m ω d - μ d T) - cov T) ^ 2
+        ∂P ≤ K) :
+    UniformlyRootM P fun T M ω =>
+      (1 / ((M : ℝ) - 1)) * ∑ m ∈ Finset.range M,
+        (Real.sqrt T * x T m ω c
+          - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, Real.sqrt T * x T l ω c)
+        * (Real.sqrt T * x T m ω d
+          - (1 / (M : ℝ)) * ∑ l ∈ Finset.range M, Real.sqrt T * x T l ω d) - cov T := by
+  obtain ⟨Kc, hKc⟩ := second_moment_of_P3a x z c (μ c) hx hint hsame hP3a (hμ c)
+  obtain ⟨Kd, hKd⟩ := second_moment_of_P3a x z d (μ d) hx hint hsame hP3a (hμ d)
+  exact sample_cov_rootM_of_second_moments (fun T m ω => Real.sqrt T * x T m ω c)
+    (fun T m ω => Real.sqrt T * x T m ω d) (μ c) (μ d) cov (K := max K (max Kc Kd))
+    (fun T m => measurable_const.mul ((measurable_pi_apply c).comp (hx T m)))
+    (fun T m => measurable_const.mul ((measurable_pi_apply d).comp (hx T m))) hind (hμ c)
+    (hμ d) hcov
+    (fun T m => ⟨(hKc T m).1,
+      (hKc T m).2.trans ((le_max_left _ _).trans (le_max_right _ _))⟩)
+    (fun T m => ⟨(hKd T m).1,
+      (hKd T m).2.trans ((le_max_right _ _).trans (le_max_right _ _))⟩)
+    (fun T m => ⟨(hXY2 T m).1, (hXY2 T m).2.trans (le_max_left _ _)⟩)
 
 end Bias
