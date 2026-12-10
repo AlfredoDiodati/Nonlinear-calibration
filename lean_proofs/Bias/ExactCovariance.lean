@@ -3,8 +3,8 @@ import Bias.EstimatorVariance
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 
 /-!
-B3'(b) in docs/precise_statements_B1_B3_B8.md: the exact covariance C_T of (3.3) and its
-expansion counterpart C-tilde_T of (B3.1) satisfy T (C_T - C-tilde_T) -> 0.
+B3(b) in docs/assumptions_propositions_proofs.md: the exact covariance C_T of (3.3) and its
+expansion counterpart C-tilde_T defined in B3 satisfy T (C_T - C-tilde_T) -> 0.
 
 How the objects appear here, for each T and omega, on R^p with the sup norm:
 - `A` is H_T(betahat) - H and `A0` is H_T(beta_0) - H, continuous linear maps;
@@ -13,17 +13,18 @@ How the objects appear here, for each T and omega, on R^p with the sup norm:
 - `m T` is E betahat - beta_0. The exact covariance is the vector
   C_T = E[A (x - m)], whose coordinate a is sum_c Cov(H_T(betahat)_ac, betahat_c), because
   betahat_c - E betahat_c = x_c - m_c.
-- C-tilde_T = E[A0 delta_1 + R delta_1 delta_1], which is (B3.1): its second term is R o Sigma_T.
-- `B3_exact_covariance_of_uniformlyIntegrable` has the hypotheses of Proposition A.1(b) of the
-  full document: T ||delta_1||^2 uniformly integrable (the part of property (P3a) it uses), the
+- C-tilde_T = E[A0 delta_1 + R delta_1 delta_1], as defined in B3; its second term is
+  R o Sigma_T.
+- `B3_exact_covariance_of_uniformlyIntegrable` has the hypotheses of B3(b):
+  T ||delta_1||^2 uniformly integrable (the part of property (P3a) it uses), the
   coordinates of T A x and T A0 delta_1 uniformly integrable and sup_T E(sqrt(T) ||A||) finite
-  (property (P3b)), and T times the remainder of (A.4) tending to zero in probability, which
+  (property (P3b)), and T times the remainder of (3.6) tending to zero in probability, which
   `B3_expansion_remainder_of_tendsto` gives under (P1), R_T(beta_0) -> R in probability. The
   coordinates of T R delta_1 delta_1 are then uniformly integrable, being bounded by
   ||R|| T ||delta_1||^2.
 - `B3_exact_covariance` has the sufficient conditions: sup_T E(sqrt(T) ||.||)^q bounded for
   ||A||, ||x||, ||A0|| and ||delta_1|| with q > 2, which give (P3a) and (P3b) by
-  `uniformlyIntegrable_of_le_mul`, and the O_p(T^(-3/2)) remainder of B3'(a).
+  `uniformlyIntegrable_of_le_mul`, and the O_p(T^(-3/2)) remainder of B3(a).
 
 The proof has two parts. T (A x - A0 delta_1 - R delta_1 delta_1) tends to zero in probability
 and is uniformly integrable, so its expectation tends to zero by Vitali's theorem. The
@@ -60,12 +61,12 @@ theorem abs_scaled_coord_le (T : ℕ) (v : E) (i : Fin p) {y z : ℝ}
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- B3'(b) under properties (P3a) and (P3b): T (C_T - C-tilde_T) -> 0, coordinate by
-coordinate. The hypotheses are those of Proposition A.1(b) of the full document:
+/-- B3(b) under properties (P3a) and (P3b): T (C_T - C-tilde_T) -> 0, coordinate by
+coordinate. The hypotheses are those of B3(b):
 T ||delta_1||^2 is uniformly integrable, the coordinates of
 T (H_T(betahat) - H)(betahat - beta_0) and T (H_T(beta_0) - H) delta_1 are uniformly integrable
 (each is a finite sum of the entries the document names), sup_T E(sqrt(T) ||H_T(betahat) - H||)
-is finite, T times the remainder of (A.4) tends to zero in probability, and
+is finite, T times the remainder of (3.6) tends to zero in probability, and
 sqrt(T) (E betahat - beta_0) -> 0 (B7). -/
 theorem B3_exact_covariance_of_uniformlyIntegrable (A A0 : ℕ → Ω → (E →L[ℝ] E))
     (R : E →L[ℝ] E →L[ℝ] E) (x δ1 : ℕ → Ω → E) (m : ℕ → E) {C : ℝ}
@@ -189,7 +190,7 @@ theorem B3_exact_covariance_of_uniformlyIntegrable (A A0 : ℕ → Ω → (E →
 /-- Sufficient condition for uniform integrability of a product: if |W_T| <= y_T z_T with
 y, z >= 0 and sup_T E y_T^q, sup_T E z_T^q finite for some q > 2, then W is uniformly
 integrable, because |W|^(q/2) <= (y^q + z^q)/2 (Hoelder's inequality in the form used by the
-full document, with q/2 > 1). -/
+proofs document, with q/2 > 1). -/
 theorem uniformlyIntegrable_of_le_mul {Wf y z : ℕ → Ω → ℝ} (hW : ∀ T, Measurable (Wf T))
     (hy0 : ∀ T ω, 0 ≤ y T ω) (hz0 : ∀ T ω, 0 ≤ z T ω) {q Cy Cz : ℝ} (hq : 2 < q)
     (hle : ∀ T ω, |Wf T ω| ≤ y T ω * z T ω)
@@ -210,9 +211,9 @@ theorem uniformlyIntegrable_of_le_mul {Wf y z : ℕ → Ω → ℝ} (hW : ∀ T,
   rw [integral_div, integral_add (hy T).1 (hz T).1]
   linarith [(hy T).2, (hz T).2]
 
-/-- B3'(b) under the sufficient conditions: T (C_T - C-tilde_T) -> 0, coordinate by
+/-- B3(b) under the sufficient conditions: T (C_T - C-tilde_T) -> 0, coordinate by
 coordinate, when sup_T E(sqrt(T) ||.||)^q is bounded for ||A||, ||x||, ||A0|| and ||delta_1||
-with q > 2 and T^(3/2) times the remainder of (A.4) is O_p(1) (B3'(a)). -/
+with q > 2 and T^(3/2) times the remainder of (3.6) is O_p(1) (B3(a)). -/
 theorem B3_exact_covariance (A A0 : ℕ → Ω → (E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E)
     (x δ1 : ℕ → Ω → E) (m : ℕ → E) {q C : ℝ} (hq : 2 < q)
     (hAx : ∀ T, Measurable fun ω => A T ω (x T ω))

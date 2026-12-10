@@ -389,7 +389,7 @@ old-full_sample_mean_seri_true_configuration_recovery: $(BIN)/full_sample_mean_s
 $(BIN)/full_sample_mean_seri_true_configuration_recovery_report: \
     montecarlo/response_cache.h
 
-# The bias-corrected experiment of docs/bias_expansion_requirements.md, on
+# The bias-corrected experiment of docs/implementation_steps.md, on
 # et_al's lp/lp_bias.h. BIAS_EXPANSION_ROWS chooses the rows of every horizon's
 # regression, LP_ROWS_COMMON (the default, the first test) or
 # LP_ROWS_PER_HORIZON; each has its own binaries, named with its suffix, and its

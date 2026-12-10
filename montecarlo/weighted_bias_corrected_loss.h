@@ -2,7 +2,7 @@
 #define MONTECARLO_WEIGHTED_BIAS_CORRECTED_LOSS_H
 
 /*
-The corrected loss (3.3) of docs/bias_expansion_requirements.md with the
+The corrected loss (5) of docs/implementation_steps.md with the
 entries weighted by their inverse response variance instead of averaged: for
 run s of configuration i against benchmark d,
 

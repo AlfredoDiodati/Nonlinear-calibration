@@ -3,15 +3,15 @@ import Bias.Expansion
 import Mathlib.Probability.Moments.Variance
 
 /-!
-The orders in the variance reduction of DB2 (docs/new_theory_for_validation.md, Section 4).
+The orders in the variance reduction of DB2 (docs/assumptions_propositions_proofs.md).
 
-Everything is indexed by the data length n (n_0 in the note) and lives on the bootstrap
-probability space. On R^p with the sup norm:
+Everything is indexed by the data length n (n_0 in the proofs document) and lives on the
+bootstrap probability space. On R^p with the sup norm:
 - `a` is grad g', `Minv n` is (X'W_bX / n)^{-1}, `D n` is (X'W_bX - X'X) / n and `v n` is
   L*_b - betahat_d, as continuous linear maps and vectors. By (4.4), the summand of (4.2) is
   -a (Minv (D v)) for a linear g; `e n` is the extra curvature term of a nonlinear g, zero for
   a linear one.
-- The inputs are the orders the note takes from Kuensch (I5): sqrt(n) ||D||,
+- The inputs are the orders taken from Kuensch (1989): sqrt(n) ||D||,
   sqrt(n) ||L*_b - betahat_d|| and ||Minv|| are O_p(1), and n |e| = O_p(1).
 
 `DB2_summand_orders`: the corrected summand is O_p(n^-1) and the plain summand

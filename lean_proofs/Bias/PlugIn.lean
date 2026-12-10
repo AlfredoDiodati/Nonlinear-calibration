@@ -3,17 +3,17 @@ import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.Independence.Integration
 
 /-!
-B8' in docs/precise_statements_B1_B3_B8.md: the plug-in bias estimator from M reference runs
+B8 in docs/assumptions_propositions_proofs.md: the plug-in bias estimator from M reference runs
 satisfies T (bhat - b_T) = A_{T,M} + B_{T,M}, with A_{T,M} -> 0 in probability uniformly in M
-as T -> infinity (B8.1), and sqrt(M) B_{T,M} = O_p(1) uniformly in T and M (B8.2).
+as T -> infinity, and sqrt(M) B_{T,M} = O_p(1) uniformly in T and M, the two parts of (3.11).
 
 Everything is indexed by the sample length T and the number of reference runs M >= 2, on one
 probability space; reference run m (m = 0, 1, ...) at length T is the same random variable for
 every M, and the estimators at (T, M) use runs 0, ..., M - 1.
 
-- `UniformlyToZero P A` is (B8.1): for every eta, delta > 0, for all large T,
+- `UniformlyToZero P A` is the first part of (3.11): for every eta, delta > 0, for all large T,
   P(|A_{T,M}| >= eta) <= delta for every M >= 2.
-- `UniformlyRootM P B` is (B8.2): for every delta > 0 there is K with
+- `UniformlyRootM P B` is the second part of (3.11): for every delta > 0 there is K with
   P(sqrt(M) |B_{T,M}| > K) <= delta for every T and every M >= 2.
 - `UniformlyBounded P A` is A_{T,M} = O_p(1) uniformly in M, for large T.
 -/
@@ -24,11 +24,11 @@ namespace Bias
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- (B8.1): A_{T,M} -> 0 in probability as T -> infinity, uniformly in M >= 2. -/
+/-- First part of (3.11): A_{T,M} -> 0 in probability as T -> infinity, uniformly in M >= 2. -/
 def UniformlyToZero (P : Measure Ω) (A : ℕ → ℕ → Ω → ℝ) : Prop :=
   ∀ η > 0, ∀ δ > 0, ∀ᶠ T in atTop, ∀ M : ℕ, 2 ≤ M → P.real {ω | η ≤ |A T M ω|} ≤ δ
 
-/-- (B8.2): sqrt(M) B_{T,M} = O_p(1) uniformly in T and in M >= 2. -/
+/-- Second part of (3.11): sqrt(M) B_{T,M} = O_p(1) uniformly in T and in M >= 2. -/
 def UniformlyRootM (P : Measure Ω) (B : ℕ → ℕ → Ω → ℝ) : Prop :=
   ∀ δ > 0, ∃ K : ℝ, ∀ T M : ℕ, 2 ≤ M → P.real {ω | K < Real.sqrt M * |B T M ω|} ≤ δ
 
@@ -238,7 +238,7 @@ def UniformlyConsistent {Θ : Type*} [TopologicalSpace Θ] (P : Measure Ω)
     (θhat : ℕ → ℕ → Ω → Θ) (θ0 : Θ) : Prop :=
   ∀ U ∈ 𝓝 θ0, ∀ δ > 0, ∀ᶠ T in atTop, ∀ M : ℕ, 2 ≤ M → P.real {ω | θhat T M ω ∉ U} ≤ δ
 
-/-- Hypothesis 2 of B8' in Markov form: if each run has E|V_{T,m} - v_0| <= e_T with
+/-- Hypothesis 2 of B8 in Markov form: if each run has E|V_{T,m} - v_0| <= e_T with
 e_T -> 0, the sample mean of runs 0, ..., M - 1 converges to v_0 uniformly in M, because
 E|mean - v_0| <= e_T for every M by the triangle inequality. -/
 theorem sample_mean_uniformlyToZero (V : ℕ → ℕ → Ω → ℝ) (v0 : ℝ) (e : ℕ → ℝ)
@@ -308,7 +308,7 @@ theorem uniformlyConsistent_pi {I : Type*} [Fintype I] (θhat : ℕ → ℕ → 
         rw [mul_div_assoc', div_le_iff₀ (by positivity)]
         nlinarith
 
-/-! The decomposition of B8'. -/
+/-! The decomposition of B8. -/
 
 /-- If phi is continuous at theta_0 and thetahat is uniformly consistent, each coordinate of
 phi(thetahat) - phi(theta_0) is uniformly o_p(1). -/
@@ -325,12 +325,12 @@ theorem continuous_coord_uniformlyToZero {Θ κ : Type*} [TopologicalSpace Θ] (
   simp only [Set.mem_ofPred_eq, not_lt] at hω ⊢
   exact hω
 
-/-- B8', abstract form. The estimator is F(thetahat, mhat) = sum_k phi_k(thetahat) mhat_k, linear
+/-- B8, abstract form. The estimator is F(thetahat, mhat) = sum_k phi_k(thetahat) mhat_k, linear
 in the moment estimates mhat (C-hat and Sigma-hat) with coefficients phi_k continuous at
-theta_0 = (beta_0, H, R). Hypotheses: thetahat uniformly consistent (hypothesis 2 of B8'),
+theta_0 = (beta_0, H, R). Hypotheses: thetahat uniformly consistent (hypothesis 2 of B8),
 T m_T bounded, each Z_k = T (mhat_k - m_{T,k}) uniformly O_p(M^(-1/2)) (hypothesis 3), and
-T (F(theta_0, m_T) - b_T) -> 0 (B4'). Conclusion: T (bhat - b_T) - B is uniformly o_p(1), and
-B = sum_k phi_k(theta_0) Z_k is uniformly O_p(M^(-1/2)); these are (B8.1) and (B8.2). -/
+T (F(theta_0, m_T) - b_T) -> 0 (B4). Conclusion: T (bhat - b_T) - B is uniformly o_p(1), and
+B = sum_k phi_k(theta_0) Z_k is uniformly O_p(M^(-1/2)); these are the two parts of (3.11). -/
 theorem B8_plugin {Θ κ : Type*} [TopologicalSpace Θ] [Fintype κ] (φ : Θ → κ → ℝ) (θ0 : Θ)
     (hφ : ContinuousAt φ θ0) (θhat : ℕ → ℕ → Ω → Θ) (hθ : UniformlyConsistent P θhat θ0)
     (m : ℕ → κ → ℝ) {Km : ℝ} (hm : ∀ (T : ℕ) k, |(T : ℝ) * m T k| ≤ Km)
@@ -375,7 +375,7 @@ theorem B8_plugin {Θ κ : Type*} [TopologicalSpace Θ] [Fintype κ] (φ : Θ �
   rw [hset]
   exact hT M hM
 
-/-! Hypothesis 3 of B8': with fourth moments, a sample covariance is O_p(M^(-1/2)) uniformly. -/
+/-! Hypothesis 3 of B8: with fourth moments, a sample covariance is O_p(M^(-1/2)) uniformly. -/
 
 omit [IsProbabilityMeasure P] in
 /-- UniformlyRootM depends only on M >= 2. -/
@@ -428,7 +428,7 @@ theorem sum_centered_prod (a b : ℕ → ℝ) (M : ℕ) (hM : 0 < M) :
   field_simp
   ring
 
-/-- Hypothesis 3 of B8', in the form of property (P5). For each T, runs m = 0, 1, ... give
+/-- Hypothesis 3 of B8, in the form of property (P5). For each T, runs m = 0, 1, ... give
 pairs (X_m, Y_m) that are pairwise independent across m, with means mu_X, mu_Y and covariance
 c, all the same for every run, and with the variances of X_m, of Y_m and of the centred product
 (X_m - mu_X)(Y_m - mu_Y) at most K. Then the sample covariance with divisor M - 1,
@@ -675,7 +675,7 @@ theorem second_moments_of_fourth (x y : Ω → ℝ) (c : ℝ) {K : ℝ} (hx : Me
   exact ⟨⟨hx2.1, hx2.2.trans (by linarith [hx4.2])⟩, ⟨hy2.1, hy2.2.trans (by linarith [hy4.2])⟩,
     ⟨hi2, by linarith⟩⟩
 
-/-- Hypothesis 3 of B8' under the sufficient condition: fourth central moments at most K in
+/-- Hypothesis 3 of B8 under the sufficient condition: fourth central moments at most K in
 place of (P5). It is `sample_cov_rootM_of_second_moments` with (P5) from
 `second_moments_of_fourth`. -/
 theorem sample_cov_rootM (X Y : ℕ → ℕ → Ω → ℝ) (μX μY c : ℕ → ℝ) {K : ℝ}

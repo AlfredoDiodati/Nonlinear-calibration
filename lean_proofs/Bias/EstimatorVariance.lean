@@ -1,23 +1,23 @@
 import Bias.StochasticOrder
 
 /-!
-Item B7 of docs/new_theory_for_validation.md (Proposition B.1): Var(betahat) = Sigma + o(T^-1).
+Item B7 of docs/assumptions_propositions_proofs.md (B7): Var(betahat) = Sigma + o(T^-1).
 
-How the note's objects appear here, for each sample length T:
+How the objects of the proofs document appear here, for each sample length T:
 - `U T` is sqrt(T) (betahat_T - beta_0) and `D T` is sqrt(T) delta_1 = -H^{-1} sqrt(T) s_T(beta_0),
   random vectors in R^p with the sup norm.
-- The hypotheses of B7 in the note: U_T - D_T -> 0 in probability (from the expansion (1.1)),
+- The hypotheses of B7: U_T - D_T -> 0 in probability (from the expansion (1.1)),
   E D_T = 0, and ||U_T||^2 and ||D_T||^2 uniformly integrable (property (P3a)):
   `B7_mean_tendsto_zero_of_uniformlyIntegrable`, `B7_variance_of_uniformlyIntegrable`.
 - The sufficient condition: sup_T E||U_T||^q and sup_T E||D_T||^q finite for some q > 2
   (q = 2 + epsilon), which gives (P3a) by `sq_norm_uniformlyIntegrable_of_moment`:
-  `B7_mean_tendsto_zero`, `B7_variance`. `moment_of_linear_bound` turns the note's bound on
+  `B7_mean_tendsto_zero`, `B7_variance`. `moment_of_linear_bound` turns the bound on
   sqrt(T) s_T(beta_0) into the bound on D_T.
 - The conclusion T (Var(betahat_T) - Sigma_T) -> 0 is stated entrywise as
   E[U_a U_b] - E[U_a] E[U_b] - E[D_a D_b] -> 0, since T Cov(betahat_a, betahat_b) is the first
   two terms and T Sigma_ab = E[D_a D_b].
 
-The proof is the note's: the differences U_a U_b - D_a D_b and U_a - D_a tend to zero in
+The proof is that of B7: the differences U_a U_b - D_a D_b and U_a - D_a tend to zero in
 probability and are dominated by ||U_T||^2 + ||D_T||^2 and 2 + ||U_T||^2 + ||D_T||^2, so they
 are uniformly integrable and their expectations tend to zero by Vitali's theorem
 (`tendsto_integral_of_uniformlyIntegrable`). The mean part is needed because the variance
@@ -33,7 +33,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 omit [IsProbabilityMeasure P] in
 /-- If ||D_T|| <= c ||S_T|| with c >= 0 fixed and sup_T E||S_T||^q <= C, then
 sup_T E||D_T||^q <= c^q C. With D_T = -H^{-1} sqrt(T) s_T(beta_0) and c the operator norm of
-H^{-1}, this is the note's route from the moment of the score to the moment of delta_1. -/
+H^{-1}, this is the route from the moment of the score to the moment of delta_1. -/
 theorem moment_of_linear_bound (D S : ℕ → Ω → Fin p → ℝ) (hD : ∀ T, Measurable (D T))
     {c q C : ℝ} (hc : 0 ≤ c) (hq : 0 ≤ q) (hDS : ∀ T ω, ‖D T ω‖ ≤ c * ‖S T ω‖)
     (hSint : ∀ T, Integrable (fun ω => ‖S T ω‖ ^ q) P) (hSC : ∀ T, ∫ ω, ‖S T ω‖ ^ q ∂P ≤ C) :

@@ -502,12 +502,12 @@ full-sample grid is in `old/montecarlo_full_sample_mean_seri/`
 
 ## Removing the finite-sample bias of the responses
 
-The procedure of `docs/bias_expansion_requirements.md` for the linear
+The procedure of `docs/implementation_steps.md` for the linear
 projection and both states of the state-dependent projection under the causal
 HP cycle at the estimated lambda. The loss of
 the grid above removes the variance term of the expected squared error and
 leaves the bias b of the estimated responses on both sides. This grid uses
-that document's loss (3.3): the variance term removed, each configuration's
+that document's loss (5): the variance term removed, each configuration's
 responses less its simulation bias, and the benchmark's responses less their
 own bias, estimated by the circular block bootstrap of the benchmark's series
 alone, as it would be on the US data. It is compared with the naive grid

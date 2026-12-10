@@ -3,14 +3,14 @@ import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
-Section 3 of docs/new_theory_for_validation.md: the exact algebra and linearity steps of
-the bias of the simulated IRF (items B2, B4, B5, B6).
+Items B2, B4, B5 and B6 of docs/assumptions_propositions_proofs.md: the exact algebra and
+linearity steps of the bias of the simulated IRF.
 
 The expansion (1.1)-(1.3) and the covariance identity (3.4) are taken as hypotheses here:
 B3 holds only in the approximate-moment sense and is not formalized. What is checked is
 that (3.2), (3.7), (3.8), the scaling invariance and the OLS special case follow from them.
 
-How the note's objects appear here:
+How the objects of the proofs document appear here:
 - Vectors in R^p are functions from `Fin p` to the reals, p x p matrices are
   `Matrix (Fin p) (Fin p)`, and the third-order array R_acd is a function of three indices.
   `mulVec` (written as a star with subscript v) is the product of a matrix and a vector,
@@ -28,7 +28,7 @@ namespace Bias
 
 variable {p : ℕ}
 
-/-- (R o Sigma)_a = sum_{c,d} R_acd Sigma_cd, the contraction in Section 0. -/
+/-- (R o Sigma)_a = sum_{c,d} R_acd Sigma_cd, the contraction defined in B1. -/
 def contract (R : Fin p → Fin p → Fin p → ℝ) (S : Matrix (Fin p) (Fin p) ℝ) : Fin p → ℝ :=
   fun a => ∑ c, ∑ d, R a c d * S c d
 
@@ -108,7 +108,7 @@ theorem B4_mean_delta2 (A : Matrix (Fin p) (Fin p) ℝ) (R : Fin p → Fin p →
   simp only [Pi.sub_apply]
   ring
 
-/-- B4, eq. (3.7) as stated in the note: -A (C - v) - 1/2 A v = -A C + 1/2 A v. -/
+/-- B4, eq. (3.7): -A (C - v) - 1/2 A v = -A C + 1/2 A v. -/
 theorem B4_algebra (A : Matrix (Fin p) (Fin p) ℝ) (C v : Fin p → ℝ) :
     -(A *ᵥ (C - v)) - (1 / 2 : ℝ) • (A *ᵥ v) = -(A *ᵥ C) + (1 / 2 : ℝ) • (A *ᵥ v) := by
   rw [mulVec_sub]
@@ -130,7 +130,7 @@ theorem B4_bias_formula (A : Matrix (Fin p) (Fin p) ℝ) (C v grad_g : Fin p →
   ring
 
 /-- (lam M)^{-1} = lam^{-1} M^{-1} for a nonzero scalar lam and an invertible matrix M. Used
-for the scaling in B5 and for Hhat_d = X'X / n in Section 4. -/
+for the scaling in B5 and for Hhat_d = X'X / n in DB3. -/
 theorem inv_smul_of_ne_zero (M : Matrix (Fin p) (Fin p) ℝ) (hM : IsUnit M.det) (lam : ℝ)
     (hlam : lam ≠ 0) : (lam • M)⁻¹ = lam⁻¹ • M⁻¹ := by
   simpa [Units.smul_def] using Matrix.inv_smul' M (Units.mk0 lam hlam) hM

@@ -1,7 +1,7 @@
 /*
 The Seri true configuration recovery grids: does the model confidence set
 hold the configuration a benchmark run was simulated from? By default the
-grid under loss (3.3) of docs/bias_expansion_requirements.md
+grid under loss (5) of docs/implementation_steps.md
 (montecarlo/bias_corrected_loss.h): the variance term removed, each
 configuration's responses less its simulation bias, and the benchmark's
 responses less their own bias from the circular block bootstrap of the

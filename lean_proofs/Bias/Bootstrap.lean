@@ -3,10 +3,10 @@ import Mathlib.Data.Fintype.BigOperators
 import Bias.BiasFormula
 
 /-!
-Section 4 of docs/new_theory_for_validation.md: the bias of the data IRF (items DB1, DB2,
+DB1-DB3 of docs/assumptions_propositions_proofs.md: the bias of the data IRF (items DB1, DB2,
 DB3 and eq. (4.4)).
 
-How the note's objects appear here:
+How the objects of the proofs document appear here:
 - A circular-block-bootstrap draw is the vector of K block starting points, each in the
   integers mod n (`ZMod n`); under the bootstrap all n^K vectors are equally likely, so E*
   is the average over them. `cbbCount` is the count W_tt.

@@ -2,16 +2,16 @@ import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.Independence.Integration
 
 /-!
-Section 2 of docs/new_theory_for_validation.md: expected losses, the variance term and the
-errors not covered by the MCS (items T1, T3, T5, T6), at one CoP and one horizon.
+Items T1, T3, T5 and T6 of docs/assumptions_propositions_proofs.md: expected losses, the
+variance term and the errors not covered by the MCS, at one CoP and one horizon.
 
-How the note's objects appear here:
+How the objects of the proofs document appear here:
 - `P` is the probability measure of the simulation, Omega its sample space.
 - The real random variable `X` is the simulated IRF IR_k. `P[X]` is its expectation E IR_k
   and `Var[X; P]` its variance sigma^2. `MemLp X 2 P` says E IR_k^2 is finite.
 - `Y` is the mean IRbar of the M reference runs, independent of `X` (`IndepFun X Y P`).
-- `D` is the data IRF IR^d, or IR^{d*} = IR^d - bhat_d for loss [3.3]. It is a constant,
-  which is the conditioning on the data used in the note, except in
+- `D` is the data IRF IR^d, or IR^{d*} = IR^d - bhat_d for loss (2.11). It is a constant,
+  which is the conditioning on the data used in the proofs document, except in
   `T6_unconditional_mean`, where it is random and independent of the bias estimate.
 - IR_true is not a separate variable: it is E IR_k - b, so it appears as `P[X] - b`.
 
@@ -143,7 +143,7 @@ theorem T5_gap_mean_zero (Y : Ω → ℝ) (hY : MemLp Y 2 P) (mu sigma2 M : ℝ)
   field_simp
   ring
 
-/-- T6, eq. (2.6): conditional mean of loss [3.3] minus target [2.6], from the bias terms at
+/-- T6, eq. (2.6): conditional mean of loss (2.11) minus target (2.9), from the bias terms at
 one horizon. The bias estimate bhat and D = IR^{d*} are fixed (conditioning on the reference
 runs and the data); the variance term is at sigma^2. -/
 theorem T6_bias_term_gap (X : Ω → ℝ) (hX : MemLp X 2 P) (D b bhat : ℝ) :

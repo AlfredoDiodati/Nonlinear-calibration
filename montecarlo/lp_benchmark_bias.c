@@ -1,7 +1,7 @@
 /*
 The finite-sample bias of every benchmark run's own response vectors, b_d, by
 the circular block bootstrap of its series with the control variate of
-docs/bias_expansion_requirements.md, Section 6, (6.1) and (6.2), as it would be
+docs/implementation_steps.md, Section 4, (2) and (3), as it would be
 computed on the US data: from that one series and nothing else.
 
 Benchmarks: runs 0 .. n - REFERENCE_RUNS - 1 of every configuration (0 to 899),

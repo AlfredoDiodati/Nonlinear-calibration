@@ -2,18 +2,19 @@ import Bias.BiasFormula
 import Bias.ExactCovariance
 
 /-!
-B1'(b), B1'(c), (B1.4) and B4' in docs/precise_statements_B1_B3_B8.md: the bias of the IRF
-in terms of exact moments.
+B1(b), B1(c), the exact least squares remainder and B4 in
+docs/assumptions_propositions_proofs.md: the bias of the IRF in terms of exact moments.
 
 How the objects appear here:
-- B1'(b) is an exact identity between expectations of expansion terms; `a` is grad g(beta_0)'
+- B1(b) is an exact identity between expectations of expansion terms; `a` is grad g(beta_0)'
   and `B` the Hessian as a bilinear form, as in `Bias/Expansion.lean`. The double sum
   sum_{c,d} B(e_c, e_d) Sigma_cd is tr(hess g Sigma).
-- B1'(c) relates the exact bias b_T = E g(betahat) - g(beta_0) to the expansion bias through
-  the remainder rho_T of (B1.1). `B1_exact_bias_of_P3` derives the integrability of the
+- B1(c) relates the exact bias b_T = E g(betahat) - g(beta_0) to the expansion bias through
+  the remainder rho_T of (3.1a). `B1_exact_bias_of_P3` derives the integrability of the
   expansion terms from (P3a) and (P3b) instead of assuming it.
-- (B1.4) is the exact OLS remainder; `HTinv` and `Hinv` are inverses of H_T and H.
-- B4' is (3.8) with the exact covariance C_T, written with the matrix A = H^{-1} and the vector
+- The exact least squares remainder is the one in Part 4 of the proofs document, under P3c;
+  `HTinv` and `Hinv` are inverses of H_T and H.
+- B4 is (3.8) with the exact covariance C_T, written with the matrix A = H^{-1} and the vector
   grad g as in `Bias/BiasFormula.lean`, so that the identity B4 (`B4_mean_delta2`) can be
   plugged in.
 -/
@@ -47,8 +48,8 @@ theorem amgm_three (x y z : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
     mul_nonneg (add_nonneg (add_nonneg hx hy) hz) (sq_nonneg (y - z)),
     mul_nonneg (add_nonneg (add_nonneg hx hy) hz) (sq_nonneg (z - x))]
 
-/-- (B1.4), exact OLS remainder. With x = -H_T^{-1} s, delta_1 = -H^{-1} s and
-delta_2 = -H^{-1} (H_T - H) delta_1 as in (1.2)-(1.3),
+/-- The exact least squares remainder (Part 4 of the proofs document). With x = -H_T^{-1} s,
+delta_1 = -H^{-1} s and delta_2 = -H^{-1} (H_T - H) delta_1 as in (1.2)-(1.3),
 x - delta_1 - delta_2 = -H_T^{-1} (H_T - H) H^{-1} (H_T - H) H^{-1} s. Only a left inverse of H_T
 and a right inverse of H are used. -/
 theorem B1_ols_remainder (HT H HTinv Hinv : E →L[ℝ] E) (hHT : ∀ v, HTinv (HT v) = v)
@@ -70,9 +71,9 @@ theorem B1_ols_remainder (HT H HTinv Hinv : E →L[ℝ] E) (hHT : ∀ v, HTinv (
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
 omit [IsProbabilityMeasure P] in
-/-- Sufficient condition for B1'(c) for OLS with a linear g: with
-rho^beta_T = -H_T^{-1} (H_T - H) H^{-1} (H_T - H) H^{-1} s_T(beta_0) from (B1.4),
-T^(3/2) E|a rho^beta_T| <= ||a|| ||H^{-1}||^2 (C1 + C2 + C3) / 3 when
+/-- Sufficient condition for B1(c) for OLS with a linear g: with
+rho^beta_T = -H_T^{-1} (H_T - H) H^{-1} (H_T - H) H^{-1} s_T(beta_0), the exact least squares
+remainder, T^(3/2) E|a rho^beta_T| <= ||a|| ||H^{-1}||^2 (C1 + C2 + C3) / 3 when
 E||H_T^{-1}||^3 <= C1, E(sqrt(T) ||H_T - H||)^6 <= C2 and E(sqrt(T) ||s_T(beta_0)||)^3 <= C3. -/
 theorem B1_ols_remainder_moment (a : E →L[ℝ] ℝ) (HT HTinv : ℕ → Ω → (E →L[ℝ] E))
     (H Hinv : E →L[ℝ] E) (s : ℕ → Ω → E) {C1 C2 C3 : ℝ}
@@ -148,7 +149,7 @@ theorem B1_ols_remainder_moment (a : E →L[ℝ] ℝ) (HT HTinv : ℕ → Ω →
         · exact (hX3 T).2
         · exact (hZ3 T).2
 
-/-- B1'(b), eq. (B1.2): with E delta_1 = 0, the expansion bias is
+/-- B1(b), eq. (3.0): with E delta_1 = 0, the expansion bias is
 E[a(delta_1 + delta_2) + (1/2) B(delta_1, delta_1)] = a(E delta_2) + (1/2) sum_{c,d} B(e_c, e_d) Sigma_cd,
 Sigma_cd = E[delta_1c delta_1d]; the double sum is tr(hess g Sigma). -/
 theorem B1_expansion_bias (a : E →L[ℝ] ℝ) (B : E →L[ℝ] E →L[ℝ] ℝ) (δ1 δ2 : Ω → E)
@@ -180,7 +181,7 @@ theorem B1_expansion_bias (a : E →L[ℝ] ℝ) (B : E →L[ℝ] E →L[ℝ] ℝ
   rw [integral_mul_const, mul_comm]
 
 omit [IsProbabilityMeasure P] in
-/-- B1'(c), eq. (B1.3), under the condition of Section 7.4 of the full document: if
+/-- B1(c), eq. (3.1), under the condition of B1(c): if
 T E rho_T -> 0, where rho_T = G_T - X_T is the difference between g(betahat) - g(beta_0) and
 its second-order expansion, then T (b_T - b-tilde_T) -> 0, with b_T = E G_T the exact bias and
 b-tilde_T = E X_T the expansion bias. The condition is also necessary, because
@@ -192,7 +193,7 @@ theorem B1_exact_bias_of_mean_remainder (G X : ℕ → Ω → ℝ) (hG : ∀ T, 
   hρ.congr fun T => by rw [integral_sub (hG T) (hX T)]
 
 omit [IsProbabilityMeasure P] in
-/-- Sufficient condition for B1'(c): T E|rho_T| -> 0 implies T E rho_T -> 0, since
+/-- Sufficient condition for B1(c): T E|rho_T| -> 0 implies T E rho_T -> 0, since
 |E rho_T| <= E|rho_T|. -/
 theorem tendsto_scaled_mean_of_abs (ρ : ℕ → Ω → ℝ)
     (h : Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, |ρ T ω| ∂P) atTop (𝓝 0)) :
@@ -202,7 +203,7 @@ theorem tendsto_scaled_mean_of_abs (ρ : ℕ → Ω → ℝ)
   exact mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) (Nat.cast_nonneg T)
 
 omit [IsProbabilityMeasure P] in
-/-- B1'(c), eq. (B1.3), under the sufficient condition T E|rho_T| -> 0. -/
+/-- B1(c), eq. (3.1), under the sufficient condition T E|rho_T| -> 0. -/
 theorem B1_exact_bias (G X : ℕ → Ω → ℝ) (hG : ∀ T, Integrable (G T) P)
     (hX : ∀ T, Integrable (X T) P)
     (hρ : Tendsto (fun T : ℕ => (T : ℝ) * ∫ ω, |G T ω - X T ω| ∂P) atTop (𝓝 0)) :
@@ -210,8 +211,8 @@ theorem B1_exact_bias (G X : ℕ → Ω → ℝ) (hG : ∀ T, Integrable (G T) P
   B1_exact_bias_of_mean_remainder G X hG hX
     (tendsto_scaled_mean_of_abs (fun T ω => G T ω - X T ω) hρ)
 
-/-- B1'(c) with the integrability of the expansion terms derived from (P3a) and (P3b), as
-Section 7.4 of the full document states it. The expansion is
+/-- B1(c) with the integrability of the expansion terms derived from (P3a) and (P3b), as
+B1(b) and B1(c) of the proofs document state it. The expansion is
 X_T = a(delta_1 + delta_2) + (1/2) B(delta_1, delta_1), with delta_2 from (1.3):
 delta_2 = -H^{-1}((H_T(beta_0) - H) delta_1) - (1/2) H^{-1} R(delta_1, delta_1). If
 T ||delta_1||^2 is uniformly integrable (P3a) and the coordinates of T (H_T(beta_0) - H) delta_1
@@ -267,7 +268,7 @@ theorem B1_exact_bias_of_P3 (G : ℕ → Ω → ℝ) (a : E →L[ℝ] ℝ) (B : 
   filter_upwards [eventually_ge_atTop 1] with T hT
   rw [integral_sub (hG T) (hX T hT)]
 
-/-- B1'(c), rate: sup_T T^(3/2) E|rho_T| <= K gives T E|rho_T| -> 0, so B1_exact_bias applies,
+/-- B1(c), rate: sup_T T^(3/2) E|rho_T| <= K gives T E|rho_T| -> 0, so B1_exact_bias applies,
 and then |b_T - b-tilde_T| <= K T^(-3/2). -/
 theorem B1_remainder_rate (G X : ℕ → Ω → ℝ) {K : ℝ}
     (hK : ∀ T : ℕ, (T : ℝ) * Real.sqrt T * ∫ ω, |G T ω - X T ω| ∂P ≤ K) :
@@ -283,11 +284,11 @@ theorem B1_remainder_rate (G X : ℕ → Ω → ℝ) {K : ℝ}
       = (T : ℝ) * Real.sqrt T * ∫ ω, |G T ω - X T ω| ∂P := by ring
     _ ≤ K := hK T
 
-/-- B4', eq. (B4.1): the bias formula (3.8) with the exact covariance C_T. Inputs: B1'(c)
-(T (b_T - b-tilde_T) -> 0), B1'(b) (b-tilde_T = grad g . E delta_2 + q_T / 2 with
+/-- B4, eq. (3.8): the bias formula (3.8) with the exact covariance C_T. Inputs: B1(c)
+(T (b_T - b-tilde_T) -> 0), B1(b) (b-tilde_T = grad g . E delta_2 + q_T / 2 with
 q_T = tr(hess g Sigma_T)), the identity B4 with C-tilde_T in place of C
 (E delta_2 = -A C-tilde_T + A v_T / 2, `B4_mean_delta2`, since C-tilde_T - v_T = E[V delta_1] by
-(B3.1)), and B3'(b) (T (C_T - C-tilde_T) -> 0). -/
+the definition of C-tilde in B3), and B3(b) (T (C_T - C-tilde_T) -> 0). -/
 theorem B4_exact_bias_formula (grad_g : E) (A : Matrix (Fin p) (Fin p) ℝ) (b btil q : ℕ → ℝ)
     (Ed2 C Ctil v : ℕ → E)
     (hB1c : Tendsto (fun T : ℕ => (T : ℝ) * (b T - btil T)) atTop (𝓝 0))
@@ -313,7 +314,7 @@ theorem B4_exact_bias_formula (grad_g : E) (A : Matrix (Fin p) (Fin p) ℝ) (b b
     dotProduct_smul, smul_eq_mul]
   ring
 
-/-- B4': Sigma_T can be replaced by Var(betahat_T) in tr(hess g Sigma) and in v = R o Sigma,
+/-- B4: Sigma_T can be replaced by Var(betahat_T) in tr(hess g Sigma) and in v = R o Sigma,
 because both are linear in Sigma and T (Var(betahat_T) - Sigma_T) -> 0 entrywise (B7). -/
 theorem sigma_replacement (K : Fin p → Fin p → ℝ) (S S' : ℕ → Matrix (Fin p) (Fin p) ℝ)
     (h : ∀ c d, Tendsto (fun T : ℕ => (T : ℝ) * (S' T c d - S T c d)) atTop (𝓝 0)) :

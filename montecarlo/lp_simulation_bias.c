@@ -1,8 +1,8 @@
 /*
 Each configuration's finite-sample bias of the response vectors of the linear
 projection and of both states of the state-dependent projection under the
-causal HP cycle at the estimated lambda, docs/bias_expansion_requirements.md,
-Section 5, from its reference runs (the last REFERENCE_RUNS = 100, runs 900 to
+causal HP cycle at the estimated lambda, docs/implementation_steps.md,
+Section 3, from its reference runs (the last REFERENCE_RUNS = 100, runs 900 to
 999), on the rows of montecarlo/bias_expansion_files.h's setting.
 
 Every reference run is fitted again (bias_expansion_fit) and its regressions of

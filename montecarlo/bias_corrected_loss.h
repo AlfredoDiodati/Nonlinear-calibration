@@ -2,7 +2,7 @@
 #define MONTECARLO_BIAS_CORRECTED_LOSS_H
 
 /*
-The corrected loss (3.3) of docs/bias_expansion_requirements.md, Section 3,
+The corrected loss (5) of docs/implementation_steps.md, Section 6,
 over a response cache: for run s of configuration i against benchmark d,
 
     L_is = (1/H) sum_h [ (IR_ish - IR*_dh)^2 - c (IR_ish - IR_bar_ih)^2

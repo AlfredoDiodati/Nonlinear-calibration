@@ -89,7 +89,8 @@ theorem ols_expansion_orders (HT HTinv : ℕ → Ω → (E →L[ℝ] E)) (H Hinv
           mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg T)
       _ = ‖Hinv‖ ^ 2 * (Real.sqrt T * ‖HT T ω - H‖) * (Real.sqrt T * ‖s T ω‖) := by
           linear_combination (‖Hinv‖ ^ 2 * ‖HT T ω - H‖ * ‖s T ω‖) * hT2 T
-  · -- With (B1.4), T^(3/2) ||rho|| <= ||H_T^{-1}|| ||H^{-1}||^2 (sqrt(T) ||H_T - H||)^2 sqrt(T) ||s||.
+  · -- With the exact least squares remainder,
+    -- T^(3/2) ||rho|| <= ||H_T^{-1}|| ||H^{-1}||^2 (sqrt(T) ||H_T - H||)^2 sqrt(T) ||s||.
     have hn0 : ∀ (T : ℕ) (ω : Ω), 0 ≤ ‖HTinv T ω‖ := fun T ω => norm_nonneg _
     refine boundedInProbability_mono (fun T ω => ?_)
       (boundedInProbability_mul hs0 (boundedInProbability_mul hg0 (boundedInProbability_mul hg0

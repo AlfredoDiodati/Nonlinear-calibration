@@ -2,19 +2,19 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Bias.StochasticOrder
 
 /-!
-Stochastic parts of B1' and B3' in docs/precise_statements_B1_B3_B8.md: the remainders of the
+Stochastic parts of B1 and B3 in docs/assumptions_propositions_proofs.md: the remainders of the
 second-order expansions of g(betahat) and of (H_T(betahat) - H)(betahat - beta_0) are
 O_p(T^(-3/2)), stated as T^(3/2) |remainder| = O_p(1); with R_T(beta_0) -> R only in
 probability the second remainder is o_p(T^-1) (`B3_expansion_remainder_of_tendsto`). Also the
-exact OLS remainder (B1.4) and the moment bound it gives for a linear g.
+exact least squares remainder and the moment bound it gives for a linear g.
 
 How the objects appear here, for each sample length T and outcome omega, on R^p with the sup
 norm:
 - The random vectors named delta 1 and delta 2 are delta_1, delta_2 of (1.2)-(1.3); the
   expansion (1.1) is written as betahat - beta_0 = delta_1 + e with e = delta_2 + rho^beta, so
   `e` is O_p(T^-1).
-- B1'(a) takes the orders of delta_1, delta_2 and rho^beta from (1.1). B3'(a) takes, as
-  Proposition A.1(a) of the full document lists them, root-T consistency,
+- B1(a) takes the orders of delta_1, delta_2 and rho^beta from (1.1). B3(a) takes, as
+  B3(a) lists them, root-T consistency,
   sqrt(T) ||delta_1 + e|| = O_p(1), and T ||e|| = O_p(1); the order of delta_1 follows
   (`bounded_scaled_delta1`).
 - Linear and bilinear maps are continuous linear maps, so operator norms bound them:
@@ -88,7 +88,7 @@ theorem bounded_scaled_delta1 (δ1 e : ℕ → Ω → E)
         mul_le_mul_of_nonneg_left hx (Real.sqrt_nonneg _)
     _ ≤ _ := by rw [mul_add]; linarith
 
-/-- Deterministic bound behind B1'(a). With h = delta_1 + e, e = delta_2 + rho, s = sqrt(T)
+/-- Deterministic bound behind B1(a). With h = delta_1 + e, e = delta_2 + rho, s = sqrt(T)
 in {0} or [1, infinity), and the Taylor bound at h, the expansion remainder of g satisfies
 s^3 |remainder| <= L (u + w)^3 + ||a|| v + (1/2) ||B|| (2 u w + w^2), where
 u = s ||delta_1||, v = s^3 ||rho|| and w = s^2 ||delta_2|| + s^3 ||rho||. -/
@@ -161,10 +161,10 @@ theorem B1_remainder_bound (g : E → ℝ) (β0 : E) (a : E →L[ℝ] ℝ) (B : 
         + (1 / 2) * ‖B‖ * (s ^ 3 * (2 * ‖δ1‖ * ‖e‖ + ‖e‖ ^ 2)) := by ring
     _ ≤ _ := by gcongr
 
-/-- B1'(a): if sqrt(T) ||delta_1||, T ||delta_2|| and T^(3/2) ||rho^beta|| are O_p(1), and g has
+/-- B1(a): if sqrt(T) ||delta_1||, T ||delta_2|| and T^(3/2) ||rho^beta|| are O_p(1), and g has
 the second-order Taylor bound |g(beta_0 + h) - g(beta_0) - a h - (1/2) B h h| <= L ||h||^3 on
 the ball ||h|| < r0 (which a three times continuously differentiable g satisfies), then the
-remainder rho_T of (B1.1) satisfies T^(3/2) |rho_T| = O_p(1). Here betahat = beta_0 + delta_1 +
+remainder rho_T of (3.1a) satisfies T^(3/2) |rho_T| = O_p(1). Here betahat = beta_0 + delta_1 +
 delta_2 + rho^beta, which defines rho^beta. -/
 theorem B1_expansion_remainder (g : E → ℝ) (β0 : E) (a : E →L[ℝ] ℝ) (B : E →L[ℝ] E →L[ℝ] ℝ)
     {r0 L : ℝ} (hr0 : 0 < r0) (hL : 0 ≤ L)
@@ -252,7 +252,7 @@ theorem boundedInProbability_const (c : ℝ) : BoundedInProbability P fun (_ : �
 /-- Mean value inequality with a Lipschitz derivative (Assumption C): if f has derivative f'
 on the ball of radius rho around beta_0 and ||f'(beta) - f'(beta_0)|| <= M ||beta - beta_0||
 there, then ||f(b) - f(beta_0) - f'(beta_0)(b - beta_0)|| <= M ||b - beta_0||^2 for b in the
-ball. This is (3.5) of the note with its remainder bound. -/
+ball. This is (3.5) of B3 with its remainder bound. -/
 theorem lipschitz_derivative_remainder {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (f : E → F) (f' : E → (E →L[ℝ] F)) (β0 b : E) {ρ M : ℝ} (hM : 0 ≤ M)
     (hderiv : ∀ β ∈ Metric.ball β0 ρ, HasFDerivAt f (f' β) β)
@@ -273,7 +273,7 @@ theorem lipschitz_derivative_remainder {F : Type*} [NormedAddCommGroup F] [Norme
   calc _ ≤ M * r * ‖b - β0‖ := h
     _ = M * ‖b - β0‖ ^ 2 := by rw [hr_def]; ring
 
-/-- Deterministic bound behind B3'(a), also used when R_T(beta_0) -> R only in probability.
+/-- Deterministic bound behind B3(a), also used when R_T(beta_0) -> R only in probability.
 With x = delta_1 + e, s = sqrt(T) in {0} or [1, infinity), Hb = H_T(betahat),
 H0 = H_T(beta_0), Rt = R_T(beta_0) and ||Hb - H0 - Rt x|| <= Mb ||x||^2,
 s^3 ||(Hb - H) x - (H0 - H) delta_1 - R delta_1 delta_1|| <= g0 w + dr u^2 + ||Rt|| u w
@@ -337,7 +337,7 @@ theorem B3_remainder_bound_norm (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
           mul_le_mul_of_nonneg_left h3 hMb
         linarith
 
-/-- Deterministic bound behind B3'(a): `B3_remainder_bound_norm` with
+/-- Deterministic bound behind B3(a): `B3_remainder_bound_norm` with
 ||Rt|| <= ||R|| + dr, which holds for s >= 1. -/
 theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
     (Hb H0 H : E →L[ℝ] E) (Rt R : E →L[ℝ] E →L[ℝ] E) {Mb : ℝ} (hMb : 0 ≤ Mb)
@@ -361,9 +361,9 @@ theorem B3_remainder_bound (s : ℝ) (hs : s = 0 ∨ 1 ≤ s) (δ1 e : E)
       ≤ (‖R‖ + s * ‖Rt - R‖) * (s ^ 2 * ‖e‖) * (s * ‖δ1‖ + s ^ 2 * ‖e‖) := by gcongr
   linarith
 
-/-- B3'(a), the vector form of (3.6) summed over c: with betahat = beta_0 + delta_1 + e,
+/-- B3(a), the vector form of (3.6) summed over c: with betahat = beta_0 + delta_1 + e,
 T^(3/2) ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1||
-is O_p(1). Hypotheses, those of Proposition A.1(a) of the full document: H_T has derivative
+is O_p(1). Hypotheses, those of B3(a): H_T has derivative
 R_T on the ball of radius rho around beta_0 with
 ||R_T(beta) - R_T(beta_0)|| <= Mbar_T ||beta - beta_0|| and Mbar_T = O_p(1) (Assumption C),
 root-T consistency sqrt(T) ||betahat - beta_0|| = O_p(1), the expansion (1.1) in the form
@@ -429,10 +429,10 @@ theorem B3_expansion_remainder (Hfun : ℕ → Ω → E → (E →L[ℝ] E))
   simp only [u, w, g0, dr]
   ring
 
-/-- B3'(a) with property (P1), R_T(beta_0) -> R in probability, in place of the rate
-sqrt(T) ||R_T(beta_0) - R|| = O_p(1): the remainder of (A.4) is then o_p(T^-1), that is
+/-- B3(a) with property (P1), R_T(beta_0) -> R in probability, in place of the rate
+sqrt(T) ||R_T(beta_0) - R|| = O_p(1): the remainder of (3.6) is then o_p(T^-1), that is
 T ||(H_T(betahat) - H)(betahat - beta_0) - (H_T(beta_0) - H) delta_1 - R delta_1 delta_1|| -> 0
-in probability. This is the form Proposition A.1(b) uses
+in probability. This is the form B3(b) uses
 (`B3_exact_covariance_of_uniformlyIntegrable`,
 hypothesis `hrem`). The other hypotheses are those of `B3_expansion_remainder`. -/
 theorem B3_expansion_remainder_of_tendsto (Hfun : ℕ → Ω → E → (E →L[ℝ] E))

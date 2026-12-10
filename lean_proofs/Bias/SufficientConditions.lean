@@ -2,10 +2,10 @@ import Bias.ExactCovariance
 import Bias.PlugIn
 
 /-!
-The steps of Section 7.3 of docs/bias_expansion_requirements.md that lead from sufficient
-conditions to property (P1) and to the rate used by Proposition A.1(a), from (P1) and (P4) to
-the convergence of R_T(betahat), and from (P3a), (P3b) and (P4) to hypotheses 2 and 3 of B8'
-(Proposition C.1).
+The steps of Part 4 of docs/assumptions_propositions_proofs.md that lead from sufficient
+conditions to property (P1) and to the rate used by B3(a), from (P1) and (P4) to
+the convergence of R_T(betahat), and from (P3a), (P3b) and (P4) to hypotheses 2 and 3 of B8
+(B8).
 
 How the objects appear here, on R^p with the sup norm:
 - `Rfun T omega beta` is R_T(beta) as a bilinear map, `R` its limit; the entry (a, c, d) of a
@@ -18,13 +18,13 @@ How the objects appear here, on R^p with the sup norm:
   is stationary and does not require stationarity.
 - (P4) is uniform integrability of R_T(betahat). With Assumption C, consistency of betahat and
   (P1) it gives R_T(betahat) -> R in probability (`P4_tendsto_of_P1`).
-- Hypothesis 2 of B8' asks E|V_{T,m} - v_0| <= e_T -> 0 for each coordinate V of
+- Hypothesis 2 of B8 asks E|V_{T,m} - v_0| <= e_T -> 0 for each coordinate V of
   (betahat, H_T(betahat), R_T(betahat)). Since every reference run has the distribution of
   the single run, it is E|V_T - v_0| -> 0 for one run: from (P3a) for betahat (`hyp2_beta`),
   from (P3b) for H_T(betahat) (`hyp2_H`), and from (P4) with the convergence above by Vitali's
   theorem for R_T(betahat) (`hyp2_R`). `hyp2_sample_mean` passes it to
   `sample_mean_uniformlyToZero`.
-- Hypothesis 3 of B8' needs bounded second moments of the coordinates of
+- Hypothesis 3 of B8 needs bounded second moments of the coordinates of
   sqrt(T) (betahat - beta_0); they follow from (P3a) (`second_moment_of_P3a`), so (P5) does not
   list them. `sample_cov_rootM_Chat` and `sample_cov_rootM_Sigmahat` give the rate sqrt(M) of
   the two sample covariances under (P3a) and (P5).
@@ -183,7 +183,7 @@ theorem opNorm_le_sum_entries (B : E →L[ℝ] E →L[ℝ] E) :
 R_T(beta_0) is the sample mean T^-1 sum_{t<T} X_t of entries X_t = nabla^2 q_t(beta_0)_acd,
 and these have covariances around the entry of R bounded by gamma_acd(|s - t|) with
 sum_k gamma_acd(k) <= Gamma, then sqrt(T) ||R_T(beta_0) - R|| = O_p(1). This rate is the
-hypothesis of Proposition A.1(a), and it implies (P1) (`P1_of_rate`). -/
+hypothesis of B3(a), and it implies (P1) (`P1_of_rate`). -/
 theorem P1_of_summable_autocovariances (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E))
     (R : E →L[ℝ] E →L[ℝ] E) (β0 : E) (X : Fin p → Fin p → Fin p → ℕ → Ω → ℝ)
     (hrep : ∀ (T : ℕ) ω a c d, Rfun T ω β0 (Pi.single c 1) (Pi.single d 1) a
@@ -211,7 +211,7 @@ theorem P1_of_summable_autocovariances (Rfun : ℕ → Ω → E → (E →L[ℝ]
       from rfl, hrep T ω a c d, Finset.mul_sum]
 
 /-- (P1), R_T(beta_0) -> R in probability, from the rate sqrt(T) ||R_T(beta_0) - R|| = O_p(1)
-that `P1_of_summable_autocovariances` gives and Proposition A.1(a) uses. -/
+that `P1_of_summable_autocovariances` gives and B3(a) uses. -/
 theorem P1_of_rate (Rfun : ℕ → Ω → E → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E) (β0 : E)
     (hrate : BoundedInProbability P fun (T : ℕ) ω => Real.sqrt T * ‖Rfun T ω β0 - R‖) :
     TendstoInMeasure P (fun T ω => ‖Rfun T ω β0 - R‖) atTop 0 :=
@@ -269,7 +269,7 @@ theorem integral_abs_tendsto_zero_of_scaled {W : ℕ → Ω → ℝ} {C : ℝ}
   rw [le_div_iff₀ hs, mul_comm, ← integral_const_mul]
   exact hC T
 
-/-- Hypothesis 2 of B8' for the coordinates of betahat, from (P3a): if T ||betahat - beta_0||^2
+/-- Hypothesis 2 of B8 for the coordinates of betahat, from (P3a): if T ||betahat - beta_0||^2
 is uniformly integrable, written with x_T = betahat_T - beta_0, then E|x_{T,c}| -> 0. -/
 theorem hyp2_beta (x : ℕ → Ω → E)
     (hui : UniformlyIntegrable P fun (T : ℕ) ω => (Real.sqrt T * ‖x T ω‖) ^ 2) (c : Fin p) :
@@ -294,7 +294,7 @@ theorem hyp2_beta (x : ℕ → Ω → E)
     linarith
 
 omit [IsProbabilityMeasure P] in
-/-- Hypothesis 2 of B8' for the entries of H_T(betahat), from (P3b): if
+/-- Hypothesis 2 of B8 for the entries of H_T(betahat), from (P3b): if
 sup_T E(sqrt(T) ||H_T(betahat) - H||) <= C, written with A_T = H_T(betahat) - H, then
 E|A_{T,ac}| -> 0. -/
 theorem hyp2_H (A : ℕ → Ω → (E →L[ℝ] E)) {C : ℝ}
@@ -310,7 +310,7 @@ theorem hyp2_H (A : ℕ → Ω → (E →L[ℝ] E)) {C : ℝ}
       (Eventually.of_forall fun ω => mul_le_mul_of_nonneg_left (hpt T ω)
         (Real.sqrt_nonneg _))).trans (hmomA T).2
 
-/-- Hypothesis 2 of B8' for the entries of R_T(betahat), from (P4) by Vitali's theorem: if
+/-- Hypothesis 2 of B8 for the entries of R_T(betahat), from (P4) by Vitali's theorem: if
 ||R_T(betahat) - R|| -> 0 in probability (`P4_tendsto_of_P1`) and the entry R_T(betahat)_acd
 is uniformly integrable over T (P4), then E|R_T(betahat)_acd - R_acd| -> 0. -/
 theorem hyp2_R (Rb : ℕ → Ω → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ] E →L[ℝ] E) (a c d : Fin p)
@@ -335,7 +335,7 @@ theorem hyp2_R (Rb : ℕ → Ω → (E →L[ℝ] E →L[ℝ] E)) (R : E →L[ℝ
     (fun T => continuous_abs.measurable.comp ((hmeas T).sub_const _)) hWui
     hWconv
 
-/-- Hypothesis 2 of B8' for the sample means over the reference runs: if run m at length T has
+/-- Hypothesis 2 of B8 for the sample means over the reference runs: if run m at length T has
 E|V_{T,m} - v_0| equal to E|V_T - v_0| for a single run V_T (the runs share its distribution)
 and E|V_T - v_0| -> 0, which the three theorems above give, then the sample mean converges to
 v_0 in probability uniformly in M. -/
@@ -346,7 +346,7 @@ theorem hyp2_sample_mean (V : ℕ → ℕ → Ω → ℝ) (Z : ℕ → Ω → �
     UniformlyToZero P fun T M ω => (1 / (M : ℝ)) * ∑ m ∈ Finset.range M, V T m ω - v0 :=
   sample_mean_uniformlyToZero V v0 _ hZ hint fun T m => (hsame T m).le
 
-/-- The bounded second moments of sqrt(T) (betahat - beta_0) that hypothesis 3 of B8' uses,
+/-- The bounded second moments of sqrt(T) (betahat - beta_0) that hypothesis 3 of B8 uses,
 from (P3a). Write x_{T,m} = betahat_{T,m} - beta_0 for reference run m, with
 E(sqrt(T) ||x_{T,m}||)^2 equal to E(sqrt(T) ||z_T||)^2 for a single run z_T (the runs share its
 distribution). If (sqrt(T) ||z_T||)^2 is uniformly integrable, then the variance of every
@@ -396,7 +396,7 @@ theorem second_moment_of_P3a (x : ℕ → ℕ → Ω → E) (z : ℕ → Ω → 
   simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
   nlinarith [sq_nonneg (μ T)]
 
-/-- Hypothesis 3 of B8' for T C-hat under (P3a) and (P5): the sample covariance of
+/-- Hypothesis 3 of B8 for T C-hat under (P3a) and (P5): the sample covariance of
 X_m = sqrt(T) (H_T(betahat_m) - H)_ac and Y_m = sqrt(T) (betahat_m - beta_0)_c over the
 reference runs satisfies sqrt(M) (S_M - c_T) = O_p(1) uniformly in T and M >= 2. (P5) bounds
 the variance of X_m and of the centred product; the variance of Y_m is bounded by (P3a)
@@ -432,7 +432,7 @@ theorem sample_cov_rootM_Chat (X : ℕ → ℕ → Ω → ℝ) (x : ℕ → ℕ 
     (fun T m => ⟨(hK1 T m).1, (hK1 T m).2.trans (le_max_right _ _)⟩)
     (fun T m => ⟨(hXY2 T m).1, (hXY2 T m).2.trans (le_max_left _ _)⟩)
 
-/-- Hypothesis 3 of B8' for T Sigma-hat under (P3a) and (P5): the sample covariance of the
+/-- Hypothesis 3 of B8 for T Sigma-hat under (P3a) and (P5): the sample covariance of the
 coordinates c and d of sqrt(T) (betahat_m - beta_0) over the reference runs satisfies
 sqrt(M) (S_M - Sigma_T,cd) = O_p(1) uniformly in T and M >= 2. (P5) bounds the variance of the
 centred product; the variances of the two coordinates are bounded by (P3a). -/

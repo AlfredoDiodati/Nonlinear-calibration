@@ -2,7 +2,7 @@ import Mathlib.Probability.Moments.Variance
 import Mathlib.Probability.Independence.Integration
 
 /-!
-Section 2, item T5 of docs/new_theory_for_validation.md: moments of the mean of the M
+Item T5 of docs/assumptions_propositions_proofs.md: moments of the mean of the M
 reference runs, eqs. (2.5a) and (2.5b), and the standard deviation of the gap (2.5).
 
 `Z i = IR_i - mu` are the centred reference IRFs. They are mutually independent

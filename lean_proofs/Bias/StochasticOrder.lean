@@ -4,7 +4,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 Stochastic orders and uniform integrability used by B1, B3, B7 and B8 of
-docs/new_theory_for_validation.md. Nothing here is specific to the model; Mathlib has
+docs/assumptions_propositions_proofs.md. Nothing here is specific to the model; Mathlib has
 convergence in probability (`TendstoInMeasure`) but no notion of a sequence bounded in
 probability, so it is defined here.
 
@@ -21,7 +21,7 @@ The results:
   `tendstoInMeasure_mul_bounded`).
 - `UniformlyIntegrable P W`: every W_T is integrable and
   sup_T E[|W_T| 1{|W_T| >= K}] -> 0 as K -> infinity, the definition used in properties
-  (P3a)-(P4) of the full document. It is Mathlib's `UniformIntegrable W 1 P`
+  P3a, P3b and P4 of the proofs document. It is Mathlib's `UniformIntegrable W 1 P`
   (`uniformlyIntegrable_iff_uniformIntegrable` in `Bias/UniformIntegrability.lean`).
 - Vitali: if W_T -> 0 in probability and W is uniformly integrable, then E W_T -> 0
   (`tendsto_integral_of_uniformlyIntegrable`). Uniform integrability is preserved by sums,
